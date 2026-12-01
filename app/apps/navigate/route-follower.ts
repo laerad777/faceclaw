@@ -118,14 +118,14 @@ export class RouteFollower {
   routeSliceAround(alongMeters: number, behindMeters: number, aheadMeters: number): Array<[number, number]> {
     const from = Math.max(0, alongMeters - behindMeters);
     const to = Math.min(this.totalMeters, alongMeters + aheadMeters);
-    const slice: Array<[number, number]> = [];
-    for (let i = 0; i < this.route.coordinates.length; i++) {
-      const at = this.vertexMeters[i]!;
-      if (at < from) continue;
-      if (at > to) break;
-      slice.push(this.route.coordinates[i]!);
-    }
-    return slice.length >= 2 ? slice : this.route.coordinates.slice(0, 2);
+    // Include the endpoints of segments crossing the window, even when
+    // there are no vertices inside it (a long, straight leg).
+    const last = this.route.coordinates.length - 1;
+    let first = 0;
+    while (first < last - 1 && this.vertexMeters[first + 1]! <= from) first++;
+    let end = first + 1;
+    while (end < last && this.vertexMeters[end]! < to) end++;
+    return this.route.coordinates.slice(first, end + 1);
   }
 
   /**

@@ -41,8 +41,6 @@ import {
   convertRecords,
   type WireHourlyRecord,
   type WireRecord,
-  type WireSleepRecord,
-  type WireStepsRecord,
 } from "./health-ingest";
 import { markLiveData, purgeFixtureData } from "./health-seed";
 import { checkedFileOperation, healthStore } from "./health-store-files";

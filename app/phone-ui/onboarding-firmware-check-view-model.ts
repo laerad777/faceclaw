@@ -3,7 +3,7 @@ import { finishOnboardingNavigation } from "./onboarding-navigation";
 import { Frame, Observable } from "@nativescript/core";
 
 import { ensureBlePermissions } from "../native/ble-permissions";
-import { isValidMacAddress, loadDeviceAddresses } from "../g2/device-addresses";
+import { isValidMacAddress, loadDeviceAddresses, loadPairedGlassesIdentity } from "../g2/device-addresses";
 import {
   downloadAndExtractEvenHubFonts,
   hasExtractedEvenHubFonts,
@@ -31,7 +31,6 @@ import {
   type G1FlashResult,
   type G1Side,
 } from "../g1/flash-plan";
-import { loadPairedGlassesIdentity } from "../g2/device-addresses";
 import { glassesTypeSetting } from "../ui/dashboard-settings";
 import { setOnboardingCompleted, setPreviewOnlyMode } from "./onboarding-state";
 import { formatErrorMessage } from "../util/format-error";

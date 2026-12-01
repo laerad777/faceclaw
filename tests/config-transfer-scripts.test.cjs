@@ -2,10 +2,10 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { execFileSync } = require('node:child_process');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
-const { join } = require('node:path');
+const { posix } = require('node:path');
 
 test('config_document converts Android XML, passes JSON documents through and rejects unusable files', () => {
-  execFileSync('python3', ['-c', `
+  execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', `
 import importlib.util, json, pathlib, sys, tempfile
 sys.path.insert(0, 'scripts')
 spec = importlib.util.spec_from_file_location('ios_config', 'scripts/ios_config.py')
@@ -66,7 +66,7 @@ test('settings stored outside FaceclawSettings are the ones the Android config p
   const users = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
-      const path = join(dir, name);
+      const path = posix.join(dir, name);
       if (statSync(path).isDirectory()) walk(path);
       else if (path.endsWith('.ts') && /\bApplicationSettings\b/.test(readFileSync(path, 'utf8'))) users.push(path);
     }
