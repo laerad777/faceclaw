@@ -42,9 +42,15 @@ def atomic_write(path, data):
             output.write(data)
             output.flush()
             os.fsync(output.fileno())
-            os.replace(temporary, path)
-        finally:
+        except BaseException:
+            output.close()
             temporary.unlink(missing_ok=True)
+            raise
+    # Replace only after the handle is closed: Windows refuses to rename an open file.
+    try:
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def resolve_device(args, work):
