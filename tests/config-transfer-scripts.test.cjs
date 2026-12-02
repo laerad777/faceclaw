@@ -1,11 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { execFileSync } = require('node:child_process');
+const { execFileSync, spawnSync } = require('node:child_process');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
-const { join } = require('node:path');
+const { join, sep } = require('node:path');
 
 test('config_document converts Android XML, passes JSON documents through and rejects unusable files', () => {
-  execFileSync('python3', ['-c', `
+  const python = ['python3', 'python'].find(command =>
+    spawnSync(command, ['-c', 'import sys; sys.exit(sys.version_info.major != 3)']).status === 0);
+  assert.ok(python, 'Python 3 is required');
+  execFileSync(python, ['-c', `
 import importlib.util, json, pathlib, sys, tempfile
 sys.path.insert(0, 'scripts')
 spec = importlib.util.spec_from_file_location('ios_config', 'scripts/ios_config.py')
@@ -30,7 +33,24 @@ with tempfile.TemporaryDirectory() as d:
   p.write_text(text)
   assert m.read_document(p) == text
   ios.atomic_write(p, b'{}')
-  assert p.stat().st_mode & 0o777 == 0o600
+  assert p.read_bytes() == b'{}'
+  if sys.platform != 'win32': assert p.stat().st_mode & 0o777 == 0o600  # POSIX permissions, not Windows ACLs
+  if sys.platform == 'win32':
+    from unittest.mock import patch
+    replace = ios.os.replace
+    attempts = []
+    def temporarily_busy(src, dst):
+      attempts.append(src)
+      if len(attempts) == 1: raise PermissionError('fixture busy')
+      replace(src, dst)
+    with patch.object(ios.os, 'replace', temporarily_busy): ios.atomic_write(p, b'new')
+    assert p.read_bytes() == b'new' and len(attempts) == 2
+    with p.open('rb') as locked:
+      try: ios.atomic_write(p, b'not committed')
+      except PermissionError: pass
+      else: raise AssertionError('replaced a locked destination')
+      assert locked.read() == b'new'
+    assert list(p.parent.iterdir()) == [p]
   for invalid in [b'{}', b'[]', b'{"schema":3,"settings":{}}', b'{"schema":true,"settings":{}}', b'{"schema":2.0,"settings":{}}', b'{"schema":2}',
                   b'{"schema":2,"settings":{"x":null}}', b'{"schema":2,"settings":{"x":NaN}}', b'{"schema":2,"settings":{"x":1e999}}',
                   b'{"schema":2,"settings":{"x":1,"x":2}}', b'{"schema":2,"settings":{},"platformSettings":[]}',
@@ -68,7 +88,7 @@ test('settings stored outside FaceclawSettings are the ones the Android config p
     for (const name of readdirSync(dir)) {
       const path = join(dir, name);
       if (statSync(path).isDirectory()) walk(path);
-      else if (path.endsWith('.ts') && /\bApplicationSettings\b/.test(readFileSync(path, 'utf8'))) users.push(path);
+      else if (path.endsWith('.ts') && /\bApplicationSettings\b/.test(readFileSync(path, 'utf8'))) users.push(path.split(sep).join('/'));
     }
   };
   walk('app');
