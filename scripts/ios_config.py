@@ -19,6 +19,8 @@ REMOTE = 'Library/FaceclawConfigPort'
 # The app reads requests of up to 8 MiB: a 2 MiB document embedded as an escaped JSON string.
 REQUEST_LIMIT = 8 * 1024 * 1024
 ONBOARDING_PREFIX = 'onboarding.'
+WINDOWS_REPLACE_RETRIES = 3
+REPLACE_RETRY_DELAY_SEC = 0.05
 
 
 def run(args, tolerate=False):
@@ -35,16 +37,25 @@ def run(args, tolerate=False):
 
 def atomic_write(path, data):
     path = Path(path).absolute()
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as output:
-        temporary = Path(output.name)
-        try:
+    output = tempfile.NamedTemporaryFile(dir=path.parent, delete=False)
+    temporary = Path(output.name)
+    try:
+        with output:
             os.chmod(temporary, 0o600)
             output.write(data)
             output.flush()
             os.fsync(output.fileno())
-            os.replace(temporary, path)
-        finally:
-            temporary.unlink(missing_ok=True)
+        # Windows cannot rename our open handle. Other readers may also briefly hold it.
+        for attempt in range(WINDOWS_REPLACE_RETRIES + 1):
+            try:
+                os.replace(temporary, path)
+                break
+            except PermissionError:
+                if os.name != 'nt' or attempt == WINDOWS_REPLACE_RETRIES:
+                    raise
+                time.sleep(REPLACE_RETRY_DELAY_SEC)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def resolve_device(args, work):

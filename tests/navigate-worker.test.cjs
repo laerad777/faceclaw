@@ -78,6 +78,19 @@ function fixture() {
     holdRoute: () => { let resolve; delayRoute = new Promise(done => { resolve = done; }); return () => resolve(route); } };
 }
 
+test('route slices include coincident boundary vertices and keep the short-window fallback', () => {
+  const { RouteFollower, haversineMeters } = loader()('app/apps/navigate/route-follower.ts');
+  const points = [[0, 0], [0.001, 0], [0.001, 0], [0.002, 0], [0.003, 0]];
+  const follower = new RouteFollower({ coordinates: points, steps: [] });
+  const start = haversineMeters(points[0], points[1]);
+  const next = haversineMeters(points[2], points[3]);
+  const slice = (along, behind, ahead) => Array.from(follower.routeSliceAround(along, behind, ahead));
+  assert.deepEqual(slice(start, 0, 0), points.slice(1, 3));
+  assert.deepEqual(slice(start, 0, next), points.slice(1, 4));
+  assert.deepEqual(slice(follower.totalRouteMeters(), 0, 0), points.slice(0, 2));
+  assert.deepEqual(slice(-10, 0, 1), points.slice(0, 2));
+});
+
 test('shared Navigate worker follows streamed GPS, uses calibrated true heading and stops at arrival', async () => {
   const h = fixture(); const starting = h.startNavigation('Test park', 'walking');
   h.fix(37.7); assert.match(await starting, /Navigating to Test park/); await flush();

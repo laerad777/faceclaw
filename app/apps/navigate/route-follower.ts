@@ -118,10 +118,18 @@ export class RouteFollower {
   routeSliceAround(alongMeters: number, behindMeters: number, aheadMeters: number): Array<[number, number]> {
     const from = Math.max(0, alongMeters - behindMeters);
     const to = Math.min(this.totalMeters, alongMeters + aheadMeters);
+    // Distances are cumulative. Find the first vertex in range without rescanning
+    // the traveled prefix on every fix; equal-distance vertices stay in order.
+    let first = 0;
+    let end = this.route.coordinates.length;
+    while (first < end) {
+      const mid = Math.floor((first + end) / 2);
+      if (this.vertexMeters[mid]! < from) first = mid + 1;
+      else end = mid;
+    }
     const slice: Array<[number, number]> = [];
-    for (let i = 0; i < this.route.coordinates.length; i++) {
+    for (let i = first; i < this.route.coordinates.length; i++) {
       const at = this.vertexMeters[i]!;
-      if (at < from) continue;
       if (at > to) break;
       slice.push(this.route.coordinates[i]!);
     }
