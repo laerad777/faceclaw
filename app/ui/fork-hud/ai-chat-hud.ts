@@ -10,7 +10,7 @@ import { wrapText } from "../../graphics/textwrap";
 import type { AssistantTranscriptEntry } from "../../assistant/session";
 import { tr } from "../../i18n/ko";
 import { HUD_SIZE_BODY, HUD_SIZE_LEAD, hudFont } from "./hud-fonts";
-import { drawHudIcon } from "./hud-icons";
+import { drawHudIcon, HUD_ROW_ICON_INK_PX, hudIconSizeForInk } from "./hud-icons";
 import { drawHudChrome, HUD_HI, HUD_LO, HUD_MID, HUD_RULE, HUD_X0, hudFit, hudRight, hudText, type HudStatus } from "./hud";
 import { forkHudEnabled } from "./hud-mode";
 import { hudStatus } from "./hud-status";
@@ -18,10 +18,10 @@ import { hudStatus } from "./hud-status";
 /** Baselines: the question, the answer's two lines. */
 const QUESTION_BASELINE = 70;
 const ANSWER_BASELINES = [114, 144] as const;
-/** The dock: its rule's row, the mic (size, top), the level mark and the heard words' baseline and x. */
+/** The dock: its rule's row, the mic (the ring menu's row size, its centre row), the level mark and the heard words' baseline and x. */
 const DOCK_RULE_Y = 184;
-const MIC_SIZE = 20;
-const MIC_TOP = 203;
+const MIC_SIZE = hudIconSizeForInk("mic", HUD_ROW_ICON_INK_PX);
+const MIC_CENTER_Y = 213;
 const DOCK_BASELINE = 220;
 const HEARD_X = 82;
 /**
@@ -85,7 +85,7 @@ export function paintAiChatHud(image: GrayImage, state: AiChatHudState): void {
   }
 
   image.fillRect(HUD_X0, DOCK_RULE_Y, width, HUD_RULE, HUD_LO);
-  drawHudIcon(image, "mic", HUD_X0, MIC_TOP, MIC_SIZE, state.listening ? HUD_HI : HUD_LO);
+  drawHudIcon(image, "mic", HUD_X0, MIC_CENTER_Y - Math.round(MIC_SIZE / 2), MIC_SIZE, state.listening ? HUD_HI : HUD_LO);
   if (!state.listening) return;
   LEVEL_BAR_HEIGHTS.forEach((height, index) => {
     image.fillRect(LEVEL_X + index * BAR_PITCH, LEVEL_CENTER_Y - Math.floor(height / 2), BAR_WIDTH, height, HUD_MID);

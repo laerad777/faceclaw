@@ -265,15 +265,16 @@ test('the launcher is one row of seven outline icons with names, the selected on
   const { image, apps, layer } = preview.renderLauncher(env);
   assert.deepEqual(apps.map((app) => tr(app.title)).sort(), ['AI 대화', 'EvenHub', '내비', '알림', '음악', '터미널', '대시보드'].sort());
   const pixels = image.withDrawsBaked().pixels;
+  // Cells on whole pixels, the last ending on the right axis.
   const pitch = (X1 - X0) / 7;
   for (let column = 0; column < 7; column++) {
-    const x = Math.round(X0 + column * pitch);
+    const x = X0 + Math.round(column * pitch);
     assert.ok(litPixels(image, { x, y: 104, width: Math.floor(pitch), height: 48 }) > 100, `icon ${column}`);
     assert.ok(litPixels(image, { x, y: 160, width: Math.floor(pitch), height: 22 }) > 20, `name ${column}`);
   }
-  // The first cell (AI chat, the design's order) is selected: its underline, 20px at the name's baseline + 9.
+  // The first cell (AI chat, the design's order) is selected: its underline, 28px at the name's baseline + 7.
   const center = Math.round(X0 + pitch / 2);
-  for (let x = center - 10; x < center + 10; x++) assert.equal(pixels[187 * image.width + x], LEVEL_HI);
+  for (let x = center - 14; x < center + 14; x++) assert.equal(pixels[185 * image.width + x], LEVEL_HI);
   assert.equal(litPixels(image, { x: Math.round(X0 + pitch), y: 186, width: 400, height: 4 }), 0, 'only the selected cell is underlined');
   assert.equal(litPixels(image, { x: 0, y: 31, width: image.width, height: 70 }), 0, 'no description or count line over the row');
   assert.equal(litPixels(image, { x: 0, y: 190, width: image.width, height: 70 }), 0, 'and none under it');
