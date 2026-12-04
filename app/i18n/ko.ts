@@ -785,7 +785,6 @@ const TABLE: Record<string, string> = {
   // ---- iPhone design A (phone-ui/fork-shell/) ----
   "Home": "홈",
   "Controls": "조작",
-  "Assist": "비서",
   "Launcher": "런처",
   "On the glasses now": "지금 안경에 표시 중",
   "Speak": "말하기",

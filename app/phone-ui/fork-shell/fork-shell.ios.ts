@@ -28,7 +28,7 @@ type Tab = { mode: ShellMode; label: string };
 const TABS: readonly Tab[] = [
   { mode: "home", label: "Home" },
   { mode: "ring", label: "Ring" },
-  { mode: "assistant", label: "Assist" },
+  { mode: "assistant", label: "Assistant" },
   { mode: "settings", label: "Settings" },
 ];
 
@@ -39,8 +39,8 @@ const TITLES: Record<Exclude<ShellMode, "glasses">, string> = {
   home: "Home",
   // Not "Ring controls": the tab under it and the Ring/Watch choice already say 링 (owner, item 712).
   ring: "Controls",
-  // The tab's word: "AI 비서" over a tab reading "비서" said the same thing twice (item 712).
-  assistant: "Assist",
+  // The tab's word, the app's one word for the assistant (어시스턴트, ko.ts glossary).
+  assistant: "Assistant",
   settings: "Settings",
   apps: "Apps on the glasses",
 };
