@@ -117,6 +117,8 @@ function createEnv(root, { language = null, settings = [], overrides: extraOverr
     'native/lvgl-font': { lvglMetrics: lvgl.lvglMetrics, lvglGlyph: lvgl.lvglGlyph },
     // TrueType faces (the HUD's Roboto, Hangul from Noto Sans KR) as the phone's native renderer draws them.
     'native/font-renderer': { fontRenderer },
+    // Layer stacks time each layer's paint; here it just runs.
+    'native/frame-timings': partial('frame-timings', { spanCurrent: (_name, paint) => paint() }),
     get 'native/svg-rasterizer'() {
       const { GrayImage } = load('app/graphics/image.ts');
       return {
@@ -245,21 +247,30 @@ function renderSettings(env, { section = null, openRight = false } = {}) {
 }
 
 /**
- * The ring menu (ui/fork-hud/ring-menu.ts) as a long press opens it over a
- * window, moved up to Screen brightness as in the design. `closeable: false`
- * is the launcher, which Close window cannot close.
+ * The ring menu (ui/fork-hud/ring-menu.ts) as a long press opens it, on a
+ * real LayerStack the size of the window (the shell's is the whole screen,
+ * with the window's rect handed in), moved up to Screen brightness as in the
+ * design. `closeable: false` is the launcher, which Close window cannot
+ * close. `planes` are the surfaces the shell would send.
  */
 function renderRingMenu(env, { closeable = true } = {}) {
-  const { RingMenuLayer } = env.load('app/ui/fork-hud/ring-menu.ts');
+  const { openRingMenu } = env.load('app/ui/fork-hud/ring-menu.ts');
+  const { LayerStack } = env.load('app/ui/layers.ts');
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const { flattenPlanes } = env.load('app/graphics/plane.ts');
   const runs = [];
-  const layer = new RingMenuLayer({
+  const base = { paint: () => new GrayImage(WINDOW_WIDTH, WINDOW_HEIGHT, 0), handleInput() {} };
+  const stack = new LayerStack(base, inert('actions'), { width: WINDOW_WIDTH, height: WINDOW_HEIGHT });
+  const layer = openRingMenu(stack, {
     voiceInput: () => runs.push('voice'), closeWindow: closeable ? () => runs.push('close') : null,
     openSettings: () => runs.push('settings'), openDebug: () => runs.push('debug'),
-    batteries: () => SAMPLE_BATTERY, onClosed: () => runs.push('closed'),
+    batteries: () => SAMPLE_BATTERY, windowRect: () => ({ x: 0, y: 0, width: WINDOW_WIDTH, height: WINDOW_HEIGHT }),
+    onClosed: () => runs.push('closed'),
   });
-  const ctx = context(env);
-  layer.handleInput({ type: 'scroll-up', timestampMs: 0 }, ctx);
-  return { image: layer.paint(ctx), layer, runs };
+  const input = (type) => stack.handleInput({ type, timestampMs: 0, source: 'ring' });
+  input('scroll-up');
+  const paint = () => { const planes = stack.paint(); return { planes, image: flattenPlanes(planes, { width: WINDOW_WIDTH, height: WINDOW_HEIGHT }) }; };
+  return { ...paint(), paint, layer, stack, input, runs };
 }
 
 /** The Notifications app's list (the real NotificationsListLayer) over the sample notifications, the last one opened. */

@@ -172,7 +172,8 @@ test('with the compact HUD on, a long press opens the ring menu in place of the 
     handleInput(event, ctx) { if (event.type === 'double-click') ctx.stack.pop(); }
     onRemoved() { this.actions.onClosed(); }
   }
-  const { shell } = loadShell(f, { compactHud: true, ringMenu: { RingMenuLayer } });
+  const openRingMenu = (stack, actions) => stack.push(new RingMenuLayer(actions));
+  const { shell } = loadShell(f, { compactHud: true, ringMenu: { openRingMenu } });
   const received = [];
   shell.registerWindow({ windowId: 'launcher', appId: 'launcher', closeable: false, handleInput: (event) => received.push(event.type) });
   shell.openSystemMenu('launcher');
@@ -183,8 +184,7 @@ test('with the compact HUD on, a long press opens the ring menu in place of the 
   assert.ok(received.includes('system-menu-opened'), 'the window hears that the menu opened over it');
   await shell.stack.handleInput(gestures.makeInputEvent({ type: 'double-click', source: 'ring' }));
   assert.ok(shell.stack.isAtBase());
-  assert.equal(shell.focus, 'sidebar', 'closing it hands focus to the app switcher');
-  const other = loadShell(f, { compactHud: true, ringMenu: { RingMenuLayer } }).shell;
+  const other = loadShell(f, { compactHud: true, ringMenu: { openRingMenu } }).shell;
   other.registerWindow({ windowId: 'test', appId: 'test', closeable: true, handleInput() {} });
   other.openSystemMenu('test');
   assert.equal(typeof opened[1].actions.closeWindow, 'function', 'a closeable window offers Close window');

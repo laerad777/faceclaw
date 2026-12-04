@@ -286,30 +286,40 @@ test('the launcher is one row of seven outline icons with names, the selected on
 
 test('the ring menu opens on the app switcher; scrolling skips Close window where nothing can close, and taps run each entry', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
-  const { layer, runs } = preview.renderRingMenu(env, { closeable: false });
-  let pops = 0;
-  const ctx = { stack: { getBaseSize: () => ({ width: 576, height: 288 }), pop: () => { pops++; layer.onRemoved(); } } };
-  const input = (type) => layer.handleInput({ type, timestampMs: 0 }, ctx);
-  // renderRingMenu moved up to Screen brightness: a tap steps it in place.
+  // renderRingMenu has moved up to Screen brightness: a tap steps it in place.
+  const menu = preview.renderRingMenu(env, { closeable: false });
   assert.equal(env.store.get('display.brightness'), undefined);
-  input('click');
+  menu.input('click');
   assert.notEqual(env.store.get('display.brightness'), undefined, 'the brightness setting moved on');
-  assert.equal(pops, 0, 'the menu stays open on it');
-  input('scroll-down');
-  input('scroll-down');
-  input('click');
-  assert.deepEqual(runs, ['closed', 'settings'], 'Close window was skipped: the tap opened Settings');
-  input('scroll-down');
-  input('click');
-  assert.deepEqual(runs.slice(2), ['closed', 'debug'], 'Debug sits past the fold, still in reach');
+  assert.equal(menu.stack.isAtBase(), false, 'the menu stays open on it');
+  menu.input('scroll-down');
+  menu.input('scroll-down');
+  menu.input('click');
+  assert.deepEqual(menu.runs, ['closed', 'settings'], 'Close window was skipped: the tap opened Settings');
+  assert.equal(menu.stack.isAtBase(), true, 'the backdrop went with the rows');
+  const debug = preview.renderRingMenu(env, { closeable: false });
+  for (const type of ['scroll-down', 'scroll-down', 'scroll-down', 'click']) debug.input(type);
+  assert.deepEqual(debug.runs, ['closed', 'debug'], 'Debug sits past the fold, still in reach');
   const voice = preview.renderRingMenu(env);
-  const voiceCtx = { stack: { getBaseSize: () => ({ width: 576, height: 288 }), pop: () => voice.layer.onRemoved() } };
-  voice.layer.handleInput({ type: 'scroll-up', timestampMs: 0 }, voiceCtx);
-  voice.layer.handleInput({ type: 'click', timestampMs: 0 }, voiceCtx);
+  voice.input('scroll-up');
+  voice.input('click');
   assert.deepEqual(voice.runs, ['voice'], 'Voice input keeps the window focused for its transcript');
   const closing = preview.renderRingMenu(env);
-  closing.layer.handleInput({ type: 'double-click', timestampMs: 0 }, { stack: { pop: () => closing.layer.onRemoved() } });
-  assert.deepEqual(closing.runs, ['closed'], 'a double tap closes it, to the app switcher');
+  closing.input('double-click');
+  assert.deepEqual(closing.runs, [], 'a double tap closes it back to the window, not to the app switcher');
+  assert.equal(closing.stack.isAtBase(), true);
+});
+
+test('the ring menu covers the window in shell surfaces of at most 64 KiB each, darkening what is under it', () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const { encodeShellScene } = env.load('app/graphics/shell-scene.ts');
+  const { planes, stack } = preview.renderRingMenu(env);
+  assert.doesNotThrow(() => encodeShellScene(planes));
+  // Opaque black (1) over the whole window, so nothing of it shows through on any host.
+  const backdrop = planes.at(-2).image.withDrawsBaked(false).pixels;
+  const rows = planes.at(-1).image.withDrawsBaked(false).pixels;
+  assert.ok(backdrop.every((value, index) => value !== 0 || rows[index] !== 0), 'no transparent pixel left');
+  assert.ok(stack.baseDim() < 0.01, `the window under it dims to ${stack.baseDim()}`);
 });
 
 test('Close window is drawn dim over a window it cannot close', () => {

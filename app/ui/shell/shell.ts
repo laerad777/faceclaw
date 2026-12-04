@@ -77,7 +77,7 @@ import { ToolDebugMenuLayer } from "./tool-debug-layer";
 import type { InProcessWindow } from "./in-process-window";
 import { BrightnessPickerLayer } from "./brightness-picker-layer";
 import { forkHudEnabled } from "../fork-hud/hud";
-import { RingMenuLayer } from "../fork-hud/ring-menu";
+import { openRingMenu } from "../fork-hud/ring-menu";
 import { toolRegistry } from "../../assistant/tool-registry";
 import { formatDateTime } from "../../assistant/date-format";
 import {
@@ -2002,15 +2002,16 @@ class Shell {
     const foreground = this.foregroundWindow();
     if (!foreground) return;
     if (forkHudEnabled()) {
-      // Compact HUD (fork): the same entries as the ring menu in the HUD's design.
-      this.stack.push(new RingMenuLayer({
+      // Compact HUD (fork): the same entries as the ring menu in the HUD's design, covering the window.
+      openRingMenu(this.stack, {
         voiceInput: this.config.voiceInputEnabled === false ? null : () => this.startVoiceInput(),
         closeWindow: foreground.closeable ? () => this.closeForegroundWindow() : null,
         openSettings: this.config.openSettings ?? null,
         openDebug: () => this.openToolDebugDialog(),
         batteries: () => this.battery,
+        windowRect: () => appViewportRect(foreground.heightMode, foreground.appId),
         onClosed: () => this.yieldFocusToSidebar(),
-      }));
+      });
       void foreground.handleInput(makeInputEvent({ type: "system-menu-opened" }), 0);
       this.config.requestShellRender();
       return;

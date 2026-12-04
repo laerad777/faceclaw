@@ -64,13 +64,14 @@ function pageStart(selected: number | null): number {
   return selected === null ? 0 : Math.floor(selected / LAUNCHER_HUD_COLUMNS) * LAUNCHER_HUD_COLUMNS;
 }
 
+/** The core apps' own outline first, then an installed app's artwork, then its launcher icon. */
 function drawCellIcon(image: GrayImage, cell: LauncherHudCell, x: number, value: number): void {
+  const own = cell.appId ? APP_ICONS[cell.appId] : undefined;
+  if (own && drawHudIcon(image, own, x, ICON_TOP, LAUNCHER_HUD_ICON_SIZE, value)) return;
   if (cell.artwork) {
     image.drawImage(tintedImage(cell.artwork, value), x, ICON_TOP);
     return;
   }
-  const own = cell.appId ? APP_ICONS[cell.appId] : undefined;
-  if (own && drawHudIcon(image, own, x, ICON_TOP, LAUNCHER_HUD_ICON_SIZE, value)) return;
   drawHudIcon(image, cell.icon, x, ICON_TOP, LAUNCHER_HUD_ICON_SIZE, value);
 }
 

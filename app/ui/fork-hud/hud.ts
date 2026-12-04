@@ -187,6 +187,11 @@ export function gestureMark(gesture: HudGesture, value: number): GrayImage {
   return image;
 }
 
+/** The top of the gesture hints' marks in a window `height` tall: content above it keeps clear. */
+export function hudHintsTop(height: number): number {
+  return height - HINT_BASELINE_FROM_BOTTOM - MARK_RISE;
+}
+
 /** The gesture hints along the bottom, from the left axis. */
 export function drawHudHints(image: GrayImage, hints: readonly HudHint[]): void {
   const baseline = image.height - HINT_BASELINE_FROM_BOTTOM;
@@ -217,11 +222,16 @@ function drawHudStatus(image: GrayImage, status: HudStatus): void {
   }
 }
 
-/** The top bar (title, status, rule) and the gesture hints; titles and hint words are English source. */
-export function drawHudChrome(image: GrayImage, chrome: { title: string; status: HudStatus; hints: readonly HudHint[] }): void {
-  hudText(image, HUD_X0, HUD_CHROME_BASELINE, tr(chrome.title), HUD_SIZE_CHROME, HUD_MID);
-  drawHudStatus(image, chrome.status);
+/** The top bar: the title (English source), the status, and the rule under them. */
+export function drawHudTopBar(image: GrayImage, title: string, status: HudStatus): void {
+  hudText(image, HUD_X0, HUD_CHROME_BASELINE, tr(title), HUD_SIZE_CHROME, HUD_MID);
+  drawHudStatus(image, status);
   image.fillRect(HUD_X0, HUD_CHROME_RULE_Y, hudRight(image) - HUD_X0, HUD_RULE, HUD_LO);
+}
+
+/** The top bar and the gesture hints; titles and hint words are English source. */
+export function drawHudChrome(image: GrayImage, chrome: { title: string; status: HudStatus; hints: readonly HudHint[] }): void {
+  drawHudTopBar(image, chrome.title, chrome.status);
   drawHudHints(image, chrome.hints);
 }
 
