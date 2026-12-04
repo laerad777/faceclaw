@@ -1111,8 +1111,8 @@ const TABLE: Record<string, string> = {
   "Enter the code the keyboard shows.": "키보드에 보이는 코드를 입력하세요.",
   "Pair with this code": "이 코드로 페어링",
   "Cancel pairing": "페어링 취소",
-  "scanning": "키보드를 찾지 못했습니다.",
-  "No keyboards found.": "페어링 모드로 전환하세요.",
+  "No keyboards found.": "키보드를 찾지 못했습니다.",
+  "Put it in pairing mode.": "키보드를 페어링 모드로 전환하세요.",
   "Forget this keyboard": "이 키보드 등록 해제",
   "Pair a different keyboard": "다른 키보드 페어링",
   "Reconnect now": "지금 다시 연결",
@@ -1156,7 +1156,6 @@ const TABLE: Record<string, string> = {
   "Select at least one permission.": "권한을 하나 이상 선택하세요.",
   "Revoke a token before creating more (maximum 32).": "새 토큰을 만들려면 기존 토큰을 폐기하세요(최대 32개).",
   "Secure random token generation failed.": "보안 토큰을 만들지 못했습니다.",
-  "Invalid permission.": "잘못된 권한입니다.",
   "No tokens; listener stopped.": "토큰이 없어 수신을 중지했습니다.",
   "no addresses": "주소 없음",
   "Listening on {0}.": "수신 주소: {0}.",
@@ -1246,7 +1245,6 @@ const TABLE: Record<string, string> = {
   "No Android application context is available": "Android 앱에 접근할 수 없습니다.",
 
   // ---- Firmware download and keyboard errors ----
-  "uninstall": "맞춤 펌웨어 제거",
   "Patched firmware failed verification.\nexpected {0}\ngot      {1}": "패치한 펌웨어를 확인하지 못했습니다.\n예상: {0}\n실제: {1}",
   "Downloaded stock firmware failed verification.\nexpected {0}\ngot      {1}": "내려받은 기본 펌웨어를 확인하지 못했습니다.\n예상: {0}\n실제: {1}",
   "Could not reach Even's firmware CDN: {0}": "Even 펌웨어 CDN에 연결하지 못했습니다: {0}",

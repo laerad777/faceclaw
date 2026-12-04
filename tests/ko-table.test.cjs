@@ -14,8 +14,11 @@ const { i18n } = require('./helpers/i18n.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
-// PR #12's table at the merge commit has 609 entries (the PR body counted 618 before merge).
-const ORIGINAL_KEY_COUNT = 609;
+// PR #12 is the branch point. PR CI also tests GitHub's merge with main, where
+// PR #13 renames Glanceboard in Korean and replaces "New notifications" with
+// the "No events" and "No notifications" empty states. Pin each full baseline.
+const PR12 = { count: 609, hash: '35723a7eb0fbfacfd9210adbf68a783601536cc8394a055989a1ea0a40f83cba' };
+const PR13 = { count: 610, hash: 'fd7168c87a97a035a482ae1729fed1fdd5c6ff2408d24ee1371969384adb02b6' };
 
 /** TABLE's entries, read from the source (the module keeps the table private). */
 function tableEntries() {
@@ -84,15 +87,17 @@ function appStrings() {
   return { literals, templates };
 }
 
+const { literals, templates } = appStrings();
+const inherited = literals.has('No events') ? PR13 : PR12;
+
 test('every key of the Korean table is a string the app draws, character for character', () => {
   const entries = tableEntries();
-  const baseline = entries.slice(0, ORIGINAL_KEY_COUNT);
+  const baseline = entries.slice(0, inherited.count);
   assert.equal(createHash('sha256').update(JSON.stringify(baseline)).digest('hex'),
-    '35723a7eb0fbfacfd9210adbf68a783601536cc8394a055989a1ea0a40f83cba', 'the merged PR #12 table is unchanged');
-  const extra = entries.slice(ORIGINAL_KEY_COUNT);
+    inherited.hash, 'the inherited Korean table is unchanged');
+  const extra = entries.slice(inherited.count);
   assert.ok(extra.length > 0);
   assert.equal(new Set(entries.map(([key]) => key)).size, entries.length, 'no duplicate keys');
-  const { literals, templates } = appStrings();
   // A rendered template (e.g. "Below 50%") counts when the template's fixed text is most of the key.
   const unknown = baseline.map(([key]) => key).filter((key) => !literals.has(key)
     && !templates.some((template) => template.fixed >= key.length * 0.4 && template.pattern.test(key)));
@@ -103,7 +108,7 @@ test('every key of the Korean table is a string the app draws, character for cha
 test('Korean values keep the slots of their keys and only the characters the glasses font draws', () => {
   for (const [index, [key, value]] of tableEntries().entries()) {
     const ordered = (text) => text.match(/\{\d+\}/g) ?? [];
-    if (index >= ORIGINAL_KEY_COUNT) {
+    if (index >= inherited.count) {
       assert.deepEqual(ordered(value), ordered(key), `slots of ${key}`);
     } else {
       const slots = (text) => [...new Set(ordered(text))].sort().join();
@@ -122,7 +127,7 @@ test('the Korean table keeps one glossary', () => {
   assert.deepEqual(offenders(/시계 (리모컨|앱|입력)|시계에|시계로/), []);
   assert.deepEqual(offenders(/비서/), []);
   assert.deepEqual(offenders(/블루투스|스와이프|달력|연결 끊/), []);
-  assert.deepEqual(values.slice(ORIGINAL_KEY_COUNT).filter(value => value.includes('한눈보드')), []);
+  assert.deepEqual(values.slice(inherited.count).filter(value => value.includes('한눈보드')), []);
   // Product names stay as written.
   const { tr } = i18n('ko');
   for (const name of ['EvenHub', 'Faceclaw', 'Apple Watch']) assert.equal(tr(name), name);
