@@ -76,8 +76,9 @@ function loadSpotify({ settings = fakeSettings(), timers = null } = {}) {
   const types = load('app/native/media-types.ts');
   const api = load('app/native/spotify-web-api.ts', {}, globals);
   const auth = load('app/native/spotify-auth.ts', { './settings-store': settings, './spotify-web-api': api }, globals);
-  const player = load('app/native/spotify-player.ts', { './media-types': types, './spotify-web-api': api }, globals);
-  const library = load('app/native/spotify-library.ts', { './spotify-player': player }, globals);
+  const englishCopy = require('./helpers/i18n.cjs').englishCopy;
+  const player = load('app/native/spotify-player.ts', { '../i18n/ko': englishCopy, './media-types': types, './spotify-web-api': api }, globals);
+  const library = load('app/native/spotify-library.ts', { '../i18n/ko': englishCopy, './spotify-player': player }, globals);
   const service = load('app/native/spotify-service.ts', {
     './settings-store': settings, './spotify-auth': auth, './spotify-library': library, './spotify-player': player, './spotify-web-api': api,
   }, globals);
@@ -455,6 +456,7 @@ function composite(appleState, spotifyState, spotifyLastPlayingAtMs = 0) {
   spotify.lastPlayingAtMs = spotifyLastPlayingAtMs;
   const api = load('app/native/media-controller.ios.ts', {
     '@nativescript/core': { Dialogs: {}, Utils: {} }, './image-files': {}, './kotlin-data': {}, './media-types': types,
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     './spotify.ios': { spotifyService: () => null },
   });
   const bridge = new api.IosMediaControllerBridge(apple, () => (spotifyState ? spotify : null), () => 50);

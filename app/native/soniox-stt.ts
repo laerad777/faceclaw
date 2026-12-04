@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../i18n/ko";
 import { CLOUD_STT_SAMPLE_RATE, CloudSttClient, CloudSttOptions } from "./cloud-stt";
 import { openSocket, type SocketConnection } from "./socket";
 import { TimedTranscript } from "./transcript-format";
@@ -71,18 +72,18 @@ export class SonioxSttClient implements CloudSttClient {
       },
       onClosed: () => {
         this.open = false;
-        if (!this.closed) this.options.onDisconnected?.("Soniox connection closed.");
+        if (!this.closed) this.options.onDisconnected?.(tr("Soniox connection closed."));
       },
       onFailure: (message: string) => {
         if (this.closed) return;
-        this.options.onDisconnected?.(`Soniox connection failed: ${String(message)}`);
+        this.options.onDisconnected?.(trFormat("Soniox connection failed: {0}", String(message)));
       },
     };
     try {
       this.ws = openSocket(WS_URL, listener);
       this.options.onStatus("Connecting to Soniox...");
     } catch (error) {
-      this.options.onDisconnected?.(`Soniox connection failed: ${String((error as Error)?.message ?? error)}`);
+      this.options.onDisconnected?.(trFormat("Soniox connection failed: {0}", String((error as Error)?.message ?? error)));
     }
   }
 
@@ -128,20 +129,20 @@ export class SonioxSttClient implements CloudSttClient {
   private sendPcm(pcm: Uint8Array): void {
     try {
       if (this.ws?.sendBinary(pcm) === false) {
-        this.options.onDisconnected?.("Soniox audio send failed.");
+        this.options.onDisconnected?.(tr("Soniox audio send failed."));
       }
     } catch (error) {
-      this.options.onDisconnected?.(`Soniox send failed: ${String(error)}`);
+      this.options.onDisconnected?.(trFormat("Soniox send failed: {0}", String(error)));
     }
   }
 
   private trySendText(message: string): void {
     try {
       if (this.ws?.sendText(message) === false) {
-        this.options.onDisconnected?.("Soniox send failed.");
+        this.options.onDisconnected?.(tr("Soniox send failed."));
       }
     } catch (error) {
-      this.options.onDisconnected?.(`Soniox send failed: ${String(error)}`);
+      this.options.onDisconnected?.(trFormat("Soniox send failed: {0}", String(error)));
     }
   }
 
@@ -184,7 +185,7 @@ export class SonioxSttClient implements CloudSttClient {
     if (message?.finished) {
       this.options.onTranscript({ text: this.finalText, transcribeText: this.formatted.text, isFinal: true });
       if (this.finishing) this.stop();
-      else this.options.onDisconnected?.("Soniox session ended; restarting transcription.");
+      else this.options.onDisconnected?.(tr("Soniox session ended; restarting transcription."));
       return;
     }
     if (tokens.length > 0) {

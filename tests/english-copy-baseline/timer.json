@@ -25,7 +25,6 @@
   ["app/apps/timer/timer-app.ts","Phone alarm check"],
   ["app/apps/timer/timer-app.ts","Phone: {0}"],
   ["app/apps/timer/timer-app.ts","Repeat"],
-  ["app/apps/timer/timer-app.ts","Repeat: {0}"],
   ["app/apps/timer/timer-app.ts","Reset"],
   ["app/apps/timer/timer-app.ts","Restart"],
   ["app/apps/timer/timer-app.ts","Resume"],

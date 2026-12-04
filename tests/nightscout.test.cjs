@@ -283,6 +283,7 @@ test('main page puts its title, readout and graph at the padding suggested for e
 test('bridge exposes numeric measurements and treats absent values as unknown', async () => {
   let pump = { reservoir: '10.5', battery: { voltage: '1.15' } };
   const module = load('app/native/nightscout-bridge.ts', {
+    '../i18n/ko': englishCopy,
     '../ui/dashboard-settings': { nightscoutSiteUrlSetting: { get: () => 'https://example.test' }, nightscoutApiTokenSetting: { get: () => 'test' } },
     '../apps/nightscout/missed-bolus-detector': detector,
     '../util/http': { async fetchTextWithUserAgent(url) {
@@ -308,6 +309,7 @@ test('bridge tags bolus kinds and falls back to the last reading when the window
   const urls = [];
   let recent = [];
   const module = load('app/native/nightscout-bridge.ts', {
+    '../i18n/ko': englishCopy,
     '../ui/dashboard-settings': { nightscoutSiteUrlSetting: { get: () => 'https://example.test' }, nightscoutApiTokenSetting: { get: () => 'test' } },
     '../apps/nightscout/missed-bolus-detector': detector,
     '../util/http': { async fetchTextWithUserAgent(url) {
@@ -340,6 +342,7 @@ test('polling starts once and stops even while the initial HTTP request is pendi
   const pending = new Promise(resolve => { resolveHttp = resolve; });
   const timers = new Map();
   const module = load('app/native/nightscout-bridge.ts', {
+    '../i18n/ko': englishCopy,
     '../ui/dashboard-settings': { nightscoutSiteUrlSetting: { get: () => 'https://example.test' }, nightscoutApiTokenSetting: { get: () => 'test' } },
     '../apps/nightscout/missed-bolus-detector': detector,
     '../util/http': { async fetchTextWithUserAgent() {

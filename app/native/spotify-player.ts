@@ -1,4 +1,5 @@
 import type { GrayImage } from "../graphics/image";
+import { tr } from "../i18n/ko";
 import {
   DEFAULT_MEDIA_STATE,
   interpolateMediaState,
@@ -67,9 +68,13 @@ export type SpotifyPlayerDeps = {
  * become a short notice in the state.
  */
 export class SpotifyPlayer implements MediaControllerBridge {
-  readonly accessPrompt = "Sign in to Spotify from the Music app menu to show and control Spotify.";
+  get accessPrompt(): string {
+    return tr("Sign in to Spotify from the Music app menu to show and control Spotify.");
+  }
   readonly accessLabel = "Spotify sign-in needed";
-  readonly accessAction = "open the menu";
+  get accessAction(): string {
+    return tr("open the menu");
+  }
   /** Jumping skips forward through the queue, so the chosen track ends up first. */
   readonly skipRebuildsQueue = true;
   /** When Spotify was last seen playing (epoch ms); 0 = not this run. */
@@ -116,7 +121,7 @@ export class SpotifyPlayer implements MediaControllerBridge {
   snapshot(): MediaControllerState {
     const notice = this.currentNotice();
     if (!this.deps.isSignedIn()) {
-      return { ...DEFAULT_MEDIA_STATE, status: "Not signed in to Spotify.", notice };
+      return { ...DEFAULT_MEDIA_STATE, status: tr("Not signed in to Spotify."), notice };
     }
     const playback = this.playback;
     if (!playback) {
@@ -125,7 +130,7 @@ export class SpotifyPlayer implements MediaControllerBridge {
         accessEnabled: true,
         packageName: this.deps.packageName,
         appName: SPOTIFY_APP_NAME,
-        status: "Nothing is playing on Spotify.",
+        status: tr("Nothing is playing on Spotify."),
         notice,
       };
     }
@@ -138,7 +143,7 @@ export class SpotifyPlayer implements MediaControllerBridge {
       packageName: this.deps.packageName,
       appName: spotifyAppName(playback.device),
       playbackState: playback.playing ? "playing" : "paused",
-      title: item?.name ?? (playback.playingType === "ad" ? "Advertisement" : ""),
+      title: item?.name ?? (playback.playingType === "ad" ? tr("Advertisement") : ""),
       artist: item?.artists ?? "",
       album: item?.album ?? "",
       positionMs: item ? playback.progressMs : -1,
@@ -359,14 +364,14 @@ export class SpotifyPlayer implements MediaControllerBridge {
     if (!playback.item) return [];
     const actions: MediaCustomAction[] = [];
     if (!playback.disallows.includes("toggling_shuffle")) {
-      actions.push({ action: "shuffle", name: playback.shuffle ? "Shuffle: on" : "Shuffle: off" });
+      actions.push({ action: "shuffle", name: tr(playback.shuffle ? "Shuffle: on" : "Shuffle: off") });
     }
     if (!playback.disallows.includes("toggling_repeat_context") || !playback.disallows.includes("toggling_repeat_track")) {
-      actions.push({ action: "repeat", name: REPEAT_LABEL[playback.repeat] });
+      actions.push({ action: "repeat", name: tr(REPEAT_LABEL[playback.repeat]) });
     }
     const liked = this.liked;
     if (playback.item.type === "track" && liked?.uri === playback.item.uri && liked.value !== null) {
-      actions.push({ action: "like", name: liked.value ? "Unlike song" : "Like song" });
+      actions.push({ action: "like", name: tr(liked.value ? "Unlike song" : "Like song") });
     }
     return actions;
   }

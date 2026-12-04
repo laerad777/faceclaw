@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../i18n/ko";
 import type { CloudSttClient, CloudSttOptions } from "./cloud-stt";
 import { ElevenLabsSttClient } from "./elevenlabs-stt";
 import { OpenAiRealtimeSttClient } from "./openai-stt";
@@ -100,7 +101,7 @@ export function createCloudSttClient(
   const provider = CLOUD_PROVIDERS[selection.provider];
   if (!provider) return null;
   if (!isConfigured(provider, selection)) {
-    options.onStatus(provider.missing ?? `No ${provider.name} key set; using on-device voice.`);
+    options.onStatus(provider.missing ? tr(provider.missing) : trFormat("No {0} key set; using on-device voice.", provider.name));
     return null;
   }
   const apiKey = provider.apiKey(selection).trim();

@@ -13,7 +13,7 @@ function load(file, context) {
 test('iOS Type Into App submits UTF-8 terminal text and delays Enter at the byte boundary without Java', () => {
   const sent = [];
   const { G2MirrorClient } = load('app/native/g2mirror-client.ts', {
-    require: () => ({}), global: { isIOS: true }, NSUTF8StringEncoding: 4,
+    require: id => (id === '../i18n/ko' ? require('./helpers/i18n.cjs').englishCopy : {}), global: { isIOS: true }, NSUTF8StringEncoding: 4,
     NSString: { stringWithString: text => ({
       lengthOfBytesUsingEncoding: () => Buffer.byteLength(text, 'utf8'),
       dataUsingEncoding: () => ({ base64EncodedStringWithOptions: () => Buffer.from(text).toString('base64') }),

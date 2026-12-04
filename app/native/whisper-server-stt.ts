@@ -1,3 +1,4 @@
+import { trFormat } from "../i18n/ko";
 import { CLOUD_STT_SAMPLE_RATE, type CloudSttClient, type CloudSttOptions } from "./cloud-stt";
 
 /**
@@ -109,7 +110,7 @@ export class WhisperServerSttClient implements CloudSttClient {
       .then((response) => {
         if (this.closed) return;
         if (response.status < 200 || response.status >= 300) {
-          this.options.onDisconnected?.(`Whisper server returned ${response.status} for /models.`);
+          this.options.onDisconnected?.(trFormat("Whisper server returned {0} for /models.", response.status));
           return;
         }
         if (!this.model) this.model = firstModelId(response.text);
@@ -122,7 +123,7 @@ export class WhisperServerSttClient implements CloudSttClient {
         this.options.onReady?.();
       })
       .catch((error) => {
-        if (!this.closed) this.options.onDisconnected?.(`Whisper server unreachable: ${describeError(error)}`);
+        if (!this.closed) this.options.onDisconnected?.(trFormat("Whisper server unreachable: {0}", describeError(error)));
       });
   }
 
@@ -236,7 +237,7 @@ export class WhisperServerSttClient implements CloudSttClient {
         return;
       }
       // Keep the capture alive and keep whatever the interim pass heard.
-      this.options.onStatus(`Whisper server request failed: ${describeError(error)}`);
+      this.options.onStatus(trFormat("Whisper server request failed: {0}", describeError(error)));
       this.finalize(segment, segment.text, segment.paragraphBreakAfter, segment.required);
     }
   }

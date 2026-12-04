@@ -1,5 +1,6 @@
 import { Utils } from "@nativescript/core";
 import { GrayImage } from "../graphics/image";
+import { tr } from "../i18n/ko";
 import { grayImageFromPacket, PHOTO_TONE } from "./image-files";
 import { ignoredMediaPackages, MEDIA_APPS_KEY, rememberMediaApps } from "./media-apps";
 import { onSettingsStoreChanged } from "./settings-store";
@@ -21,9 +22,13 @@ export type { MediaControllerState, MediaPlaybackState, MediaQueueItem } from ".
 
 /** Android media sessions (any player that publishes one), through FaceclawMediaController. */
 export class FaceclawMediaControllerBridge implements MediaControllerBridge {
-  readonly accessPrompt = "Notification access is required to control Android media sessions. Tap to open settings.";
+  get accessPrompt(): string {
+    return tr("Notification access is required to control Android media sessions. Tap to open settings.");
+  }
   readonly accessLabel = "Notification access needed";
-  readonly accessAction = "open settings";
+  get accessAction(): string {
+    return tr("open settings");
+  }
   readonly skipRebuildsQueue = true;
   private readonly stateListeners = new Set<(state: MediaControllerState) => void>();
   private controller: any = null;
@@ -260,9 +265,7 @@ export function chooseAndroidMediaSource(
  * playing on another device, with no session here, follows the Web API player.
  */
 export class AndroidMediaControllerBridge implements MediaControllerBridge {
-  readonly accessPrompt: string;
   readonly accessLabel: string;
-  readonly accessAction: string;
   private source: AndroidMediaSource = "session";
   private sessionLastPlayingAtMs = 0;
   private readonly listeners = new Set<(state: MediaControllerState) => void>();
@@ -280,9 +283,16 @@ export class AndroidMediaControllerBridge implements MediaControllerBridge {
     private readonly spotify: () => SpotifyPlayer | null,
     private readonly now: () => number = Date.now,
   ) {
-    this.accessPrompt = session.accessPrompt;
     this.accessLabel = session.accessLabel;
-    this.accessAction = session.accessAction;
+  }
+
+  /** The session's, read on each use so it follows the UI language. */
+  get accessPrompt(): string {
+    return this.session.accessPrompt;
+  }
+
+  get accessAction(): string {
+    return this.session.accessAction;
   }
 
   get skipRebuildsQueue(): boolean {

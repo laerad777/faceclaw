@@ -115,6 +115,7 @@ function permissionFixture(initial = 'not-determined') {
   let status = initial, confirm = true;
   const requests = [], dialogs = [], opened = [];
   const api = load('app/native/calendar-permissions.ios.ts', {
+    '../i18n/ko': englishCopy,
     '@nativescript/core': {
       Dialogs: { confirm: async options => { dialogs.push(options); return confirm; }, alert: async options => { dialogs.push(options); } },
       Utils: { openUrl: async url => opened.push(url) },

@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../i18n/ko";
 import { openSocket, type SocketConnection, type SocketListener } from "./socket";
 import { toUint8Array } from "../util/array-util";
 import type { G2MirrorHistoryReply, G2MirrorPhase, G2MirrorSession, G2MirrorState } from "./terminal-session-types";
@@ -46,7 +47,7 @@ export class G2MirrorClient {
   private listenerProxy: any = null;
   private connectionGeneration = 0;
   private phase: G2MirrorPhase = "idle";
-  private status = "Not connected.";
+  private status = tr("Not connected.");
   private sessions: G2MirrorSession[] = [];
   private attachedCommand = "";
   private serverName = "";
@@ -145,7 +146,7 @@ export class G2MirrorClient {
     this.listenerProxy = {
       onOpen: () => {
         if (this.stopped || generation !== this.connectionGeneration) return;
-        this.setState("connecting", "Authenticating...");
+        this.setState("connecting", tr("Authenticating..."));
         this.send({
           type: "init",
           version: PROTOCOL_VERSION,
@@ -161,18 +162,18 @@ export class G2MirrorClient {
       },
       onClosed: (code: number, reason: string) => {
         if (this.stopped || generation !== this.connectionGeneration) return;
-        this.handleConnectionLost(`Connection closed (${Number(code)}${reason ? `: ${String(reason)}` : ""}).`);
+        this.handleConnectionLost(trFormat("Connection closed ({0}{1}).", Number(code), reason ? `: ${String(reason)}` : ""));
       },
       onFailure: (message: string) => {
         if (this.stopped || generation !== this.connectionGeneration) return;
-        this.handleConnectionLost(`Connection failed: ${shortenError(String(message))}`);
+        this.handleConnectionLost(trFormat("Connection failed: {0}", shortenError(String(message))));
       },
     };
     try {
       this.ws = transport ? transport.open(this.listenerProxy!) : openSocket(url, this.listenerProxy);
     } catch (error) {
       this.ws = null;
-      this.handleConnectionLost(`Connection failed: ${shortenError(String((error as Error)?.message ?? error))}`);
+      this.handleConnectionLost(trFormat("Connection failed: {0}", shortenError(String((error as Error)?.message ?? error))));
     }
   }
 
@@ -195,7 +196,7 @@ export class G2MirrorClient {
       this.ws = null;
     }
     this.listenerProxy = null;
-    this.setState("idle", "Not connected.");
+    this.setState("idle", tr("Not connected."));
   }
 
   listSessions(): void {
@@ -232,7 +233,7 @@ export class G2MirrorClient {
 
   connectSession(socket: string): void {
     if (this.phase !== "connected") return;
-    this.setState(this.phase, "Attaching to session...");
+    this.setState(this.phase, tr("Attaching to session..."));
     this.send({ type: "connect", socket });
   }
 
@@ -315,20 +316,20 @@ export class G2MirrorClient {
         if (typeof message.server_name === "string" && message.server_name) {
           this.serverName = message.server_name;
         }
-        this.setState("connected", "Connected.");
+        this.setState("connected", tr("Connected."));
         this.listSessions();
         this.ensureListRefreshTimer();
         return;
       case "error": {
-        const errorText = String(message.message ?? "unknown error");
+        const errorText = String(message.message ?? tr("unknown error"));
         if (errorText.startsWith("launch failed") && this.pendingLaunches.length) {
           this.settlePendingLaunch(null, errorText);
         }
         if (this.phase === "connecting") {
           // Handshake rejection; the server closes the socket after this.
-          this.setState("failed", `Rejected: ${errorText}`);
+          this.setState("failed", trFormat("Rejected: {0}", errorText));
         } else {
-          this.setState(this.phase, `Server error: ${errorText}`);
+          this.setState(this.phase, trFormat("Server error: {0}", errorText));
         }
         return;
       }
@@ -398,7 +399,7 @@ export class G2MirrorClient {
           this.historyNext = Number(history.next) || 0;
           this.historyOldest = Number(history.oldest) || 0;
         }
-        this.setState("attached", `Attached: ${this.attachedCommand || "session"}`);
+        this.setState("attached", trFormat("Attached: {0}", this.attachedCommand || tr("session")));
         for (const listener of Array.from(this.sessionAttachedListeners)) {
           listener(this.attachedCommand);
         }
@@ -437,15 +438,15 @@ export class G2MirrorClient {
         return;
       }
       case "exit": {
-        const status = message.status === null || message.status === undefined ? "signal" : String(message.status);
-        this.setState(this.phase, `Session exited (status ${status}).`);
+        const status = message.status === null || message.status === undefined ? tr("signal") : String(message.status);
+        this.setState(this.phase, trFormat("Session exited (status {0}).", status));
         return;
       }
       case "disconnected": {
         const reason = String(message.reason ?? "unknown");
         this.attachedCommand = "";
         if (this.phase === "attached") {
-          this.setState("connected", `Detached (${reason}).`);
+          this.setState("connected", trFormat("Detached ({0}).", reason));
           this.ensureListRefreshTimer();
           this.listSessions();
           for (const listener of Array.from(this.sessionDetachedListeners)) {

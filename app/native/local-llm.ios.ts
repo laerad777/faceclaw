@@ -4,6 +4,7 @@ import type {
   LlmStreamHandle,
   LlmStreamOptions,
 } from "../assistant/llm-protocol";
+import { tr } from "../i18n/ko";
 import type { LocalModelState } from "./local-llm-types";
 export type { LocalModelState } from "./local-llm-types";
 
@@ -102,7 +103,7 @@ export function localModelState(): LocalModelState {
 /** The user-facing reason the model can't run, or "" when it can. */
 export function localModelUnavailableMessage(): string {
   const availability = localModelAvailability();
-  return availability === "available" ? "" : UNAVAILABLE_MESSAGE[availability];
+  return availability === "available" ? "" : tr(UNAVAILABLE_MESSAGE[availability]);
 }
 
 // iOS manages the system model itself: there is nothing to download, cancel,
@@ -365,7 +366,7 @@ class Generation {
 export function streamLocalModel(options: LlmStreamOptions): LlmStreamHandle {
   const availability = localModelAvailability();
   if (availability !== "available") {
-    setTimeout(() => options.onError(UNAVAILABLE_MESSAGE[availability]), 0);
+    setTimeout(() => options.onError(tr(UNAVAILABLE_MESSAGE[availability])), 0);
     return { cancel: () => {} };
   }
   const results = toolResultsOf(options.messages[options.messages.length - 1]);

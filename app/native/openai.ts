@@ -5,6 +5,7 @@ import type {
   LlmStreamOptions,
 } from "../assistant/llm-protocol";
 
+import { tr } from "../i18n/ko";
 import { openSseRequest, type SseListener } from "./sse";
 
 /**
@@ -308,16 +309,16 @@ function describeHttpError(code: number, body: string): string {
   }
   switch (code) {
     case 401:
-      return "OpenAI: invalid API key";
+      return tr("OpenAI: invalid API key");
     case 403:
-      return "OpenAI: API key lacks permission";
+      return tr("OpenAI: API key lacks permission");
     case 429:
-      return "OpenAI: rate limited, try again shortly";
+      return tr("OpenAI: rate limited, try again shortly");
     case 500:
     case 502:
     case 503:
     case 504:
-      return "OpenAI: service unavailable, try again shortly";
+      return tr("OpenAI: service unavailable, try again shortly");
     default:
       return `OpenAI: HTTP ${code}${detail ? ` (${detail})` : ""}`;
   }
