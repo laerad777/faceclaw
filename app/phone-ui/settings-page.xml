@@ -14,6 +14,14 @@
         <!-- rows="auto" on every grid: a rows-less GridLayout's implicit row
              acts as star and would stretch in the ScrollView's StackLayout. -->
         <StackLayout class="settings-form">
+            <!-- Language of the phone app and the glasses menus (app/i18n/ko.ts);
+                 each button names its language in that language. -->
+            <GridLayout rows="auto" columns="*,auto,auto" class="settings-form-row">
+                <Label col="0" text="Language" class="settings-form-label" verticalAlignment="center" />
+                <Button col="1" text="한국어" textWrap="false" tap="{{ onKoreanTap }}" class="{{ koreanLanguageClass }}" />
+                <Button col="2" text="English" textWrap="false" tap="{{ onEnglishTap }}" class="{{ englishLanguageClass }}" />
+            </GridLayout>
+
             <GridLayout rows="auto" columns="*,auto" class="settings-form-row">
                 <Label col="0" text="Display mode" class="settings-form-label" verticalAlignment="center" />
                 <Button col="1" text="{{ displayModeLabel }}" textWrap="false" tap="{{ onDisplayModeTap }}" class="settings-picker-button" />
@@ -60,7 +68,7 @@
                 <Label col="1" text="{{ batteryLine }}" textWrap="true" class="settings-form-value settings-battery-line" verticalAlignment="center" />
             </GridLayout>
 
-            <Label text="More settings are in the Settings app on the glasses." textWrap="true" class="settings-form-hint settings-form-footer" />
+            <Label text="More settings are in the Settings app on the glasses: hold the ring to open the system menu, then pick Settings. Hidden apps are switched back on in Settings > Apps." textWrap="true" class="settings-form-hint settings-form-footer" />
         </StackLayout>
     </ScrollView>
 </Page>

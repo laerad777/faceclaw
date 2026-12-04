@@ -48,6 +48,14 @@ export class TtfFont implements GlyphFont {
   readonly lineHeight: number;
   private readonly glyphCache = new Map<number, Glyph | null>();
   private readonly kernCache = new Map<number, number>();
+  /** Code points drawn from supplementalGlyph, which the native face cannot kern against. */
+  private readonly supplemented = new Set<number>();
+  /**
+   * Glyphs for scripts the bundled faces lack (Hangul; installed by
+   * graphics/hangul-glyphs.ts), at the face's pixel size. Preferred over the
+   * native render for the code points it covers.
+   */
+  static supplementalGlyph: ((codePoint: number, emPx: number) => Glyph | undefined) | null = null;
 
   private constructor(
     readonly path: string,
@@ -100,7 +108,9 @@ export class TtfFont implements GlyphFont {
   getGlyph(codePoint: number): Glyph | undefined {
     let glyph = this.glyphCache.get(codePoint);
     if (glyph === undefined) {
-      glyph = this.loadGlyph(codePoint);
+      const supplemental = TtfFont.supplementalGlyph?.(codePoint, this.sizePx);
+      if (supplemental) this.supplemented.add(codePoint);
+      glyph = supplemental ?? this.loadGlyph(codePoint);
       this.glyphCache.set(codePoint, glyph);
     }
     return glyph ?? undefined;
@@ -177,6 +187,12 @@ export class TtfFont implements GlyphFont {
     const cached = this.kernCache.get(key);
     if (cached !== undefined) return cached;
     let kern = 0;
+    // Load b's glyph (a's was just drawn or measured) so `supplemented` knows both.
+    this.getGlyph(b);
+    if (this.supplemented.has(a) || this.supplemented.has(b)) {
+      this.kernCache.set(key, kern);
+      return kern;
+    }
     try {
       const pair = Number(
         fontRenderer.measureTextExact(

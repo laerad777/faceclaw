@@ -899,8 +899,11 @@ test('past two rows of windows, they scroll, and notification icons give way to 
   assert.equal(chrome.windowIndexAt(32 + 10 + 3 * 40 + 4, 380, 12), null);
   assert.equal(chrome.windowIndexAt(32 + 10 + 2 * 40 + 4, 420, 12), 5);
   const windowsRight = 608 - 431 - 8;
-  const chevron = row.image.pixels.findIndex((v) => v === 140);
-  assert.deepEqual([chevron % row.image.width + row.x, Math.floor(chevron / row.image.width) + row.y], [windowsRight - 6, 366 + 36 + 18 - 5]);
+  // The chevron shares the chrome's label tone (150) with the selection tab, so look where it should be.
+  const pixel = (x, y) => row.image.pixels[(y - row.y) * row.image.width + x - row.x];
+  const chevronX = windowsRight - 6, chevronY = 366 + 36 + 18;
+  assert.deepEqual([pixel(chevronX, chevronY - 5), pixel(chevronX + 3, chevronY), pixel(chevronX, chevronY + 5)], [150, 150, 150]);
+  assert.notEqual(pixel(chevronX, chevronY - 6), 150, 'its top is the first stroke');
 });
 
 test('the bottom switcher falls back to denser layouts as what it holds outgrows it', () => {
@@ -1038,7 +1041,7 @@ test('a popup app switcher shows a box of window icons over the dimmed window wh
   // content; 12px padding round the cells and the 12px title line under them.
   let popup = parts[2];
   assert.deepEqual([popup.x, popup.y, popup.image.width, popup.image.height], [184, 210, 272, 86]);
-  assert.equal(at(popup, 184, 210), 72, 'border');
+  assert.equal(at(popup, 184, 210), 40, 'border, in the chrome\'s line tone');
   // The selected (first) cell is filled white around its icon; the others'
   // icons are depth images of their own over the black box.
   assert.deepEqual([at(popup, 252, 240), at(popup, 260, 240), at(popup, 310, 240)], [255, 120, 1]);
@@ -1048,7 +1051,7 @@ test('a popup app switcher shows a box of window icons over the dimmed window wh
   assert.deepEqual([chrome.windowIndexAt(260, 240, 3), chrome.windowIndexAt(300, 240, 3), chrome.windowIndexAt(296, 240, 3),
     chrome.windowIndexAt(10, 10, 3)], [0, 1, null, null]);
   // The flat paint shows it too.
-  assert.equal(chrome.paint().pixels[210 * 640 + 184], 72);
+  assert.equal(chrome.paint().pixels[210 * 640 + 184], 40);
   // Many windows scroll, with a chevron at either end of the icons.
   const many = chromeLayer(g, { windows: 20 });
   many.state.focus = 'sidebar';
@@ -1056,7 +1059,7 @@ test('a popup app switcher shows a box of window icons over the dimmed window wh
   popup = many.chrome.paintParts()[2];
   assert.deepEqual([popup.x, popup.image.width], [58, 524]);
   assert.equal(many.chrome.windowIndexAt(90, 240, 20), 6);
-  assert.deepEqual([at(popup, 74, 244), at(popup, 565, 244)], [140, 140]);
+  assert.deepEqual([at(popup, 74, 244), at(popup, 565, 244)], [150, 150]);
 });
 
 test('a popup switcher\'s status bar can sit at the bottom, show only in the switcher, or go without the frame', () => {

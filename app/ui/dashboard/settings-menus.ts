@@ -28,7 +28,8 @@ import { drawRightValueMenuItem, drawToggleMenuItem, openModalMenu, submenuItem,
 import { setAppShown, shownAppIds } from "../../apps/launcher/app-visibility";
 import type { AppDefinition } from "../../apps/app-definition";
 import { shell } from "../shell/shell";
-import { speechLanguageSetting } from "../speech-language";
+import { speechLanguageSetting, uiLanguageSetting } from "./fork-settings";
+import { arrangeSettingsSections } from "./settings-layout";
 import {
   anthropicApiKeySetting,
   appSwitcherPositionSetting,
@@ -175,6 +176,15 @@ function settingsSections(): SettingsSection[] {
       },
     },
     {
+      // The menus' language (app/i18n/ko.ts), and how the phone and voice are read.
+      label: "Input & language",
+      items: [
+        enumSettingMenuItem(uiLanguageSetting),
+        enumSettingMenuItem(phoneInputStyleSetting),
+        enumSettingMenuItem(speechLanguageSetting),
+      ],
+    },
+    {
       label: "Assistant",
       // Re-read on every paint: provider-specific rows follow the selected
       // model (and, for Venice, the compatible URL).
@@ -310,14 +320,15 @@ function settingsSections(): SettingsSection[] {
       ],
     },
   ];
-  if (!global.isIOS) return sections;
-  return sections.map(section => {
+  // Everyday sections first; the rest fold under Advanced (settings-layout.ts).
+  if (!global.isIOS) return arrangeSettingsSections(sections);
+  return arrangeSettingsSections(sections.map(section => {
     if (section.label === "Developer") return { ...section, items: [enumSettingMenuItem(ringConnectionModeSetting),
       toggleSettingMenuItem(showBleBandwidthSetting)] };
     if (section.label === "Display") return { ...section, items: section.items.filter(item =>
       item.label !== screenTimeoutSetting.label) };
     return section;
-  });
+  }));
 }
 
 /**

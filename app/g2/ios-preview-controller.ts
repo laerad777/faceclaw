@@ -229,6 +229,7 @@ export class IosPreviewController {
       openNotificationsWindow: () =>
         this.openInProcessAppInBackground(NOTIFICATIONS_WINDOW_ID, NOTIFICATIONS_SURFACE_ID,
           options => createNotificationsAppWindow(options, section => { void this.launchApp('settings', { section }) })),
+      openSettings: () => { void this.launchApp('settings') },
       onSwitcherBarHeightChanged: () => {
         this.relayout()
         shell.foregroundWindow()?.requestRender()

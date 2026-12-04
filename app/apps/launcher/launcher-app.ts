@@ -23,6 +23,7 @@ import {
 } from "./launcher-folders";
 import { shell, type ShellWindow } from "../../ui/shell/shell";
 import { folderTransitionList, type FolderTransition } from "./folder-transition";
+import { tr } from "../../i18n/ko";
 
 /** Columns for the daily grid: one row while seven or fewer apps are shown, else the stock five. */
 export function launcherColumns(count: number): number {
@@ -91,7 +92,7 @@ function appCell(app: LauncherAppEntry): LauncherAppCell {
 function describeEntry(entry: LauncherGridEntry) {
   const size = iconGridIconSize();
   return {
-    label: entry.label,
+    label: tr(entry.label),
     icon: entry.kind === "app"
       ? entry.renderIcon?.(size) ?? renderIcon(entry.icon, size)
       : renderIcon("folder-filled", size),

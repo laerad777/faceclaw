@@ -465,6 +465,7 @@ class DashboardController {
       openNotificationsWindow: () =>
         this.openInProcessAppInBackground(NOTIFICATIONS_WINDOW_ID, NOTIFICATIONS_SURFACE_ID,
           (options) => createNotificationsAppWindow(options, (section) => this.openSettings(section))),
+      openSettings: () => this.openSettings(),
       onSwitcherBarHeightChanged: () => this.applySwitcherBarHeight(),
       onScreenStateChanged: (on) => {
         // Any wake of the regular UI replaces a showing Glanceboard.

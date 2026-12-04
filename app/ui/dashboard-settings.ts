@@ -23,6 +23,7 @@ import { normalizeWhisperServerUrl } from "../native/whisper-server-stt";
 import { normalizeOpenAiCompatibleUrl } from "../native/openai-chat";
 import { isValidSpotifyClientId, SPOTIFY_CLIENT_ID_KEY } from "../native/spotify-auth";
 import { drawRightValueMenuItem, drawToggleMenuItem, MenuItem, openModalMenu } from "./menu";
+import { tr } from "../i18n/ko";
 import { ANIMATION_SPEEDS, animationSpeedLabel, scaleAnimationDuration, type AnimationSpeed } from "./animation-speed";
 import { MENU_ANIMATION_KEY } from "./menu-animation-pref";
 import { LIST_ROW_TEXT_INSET, lineStep } from "./metrics";
@@ -1840,7 +1841,7 @@ export function enumSettingMenuItem<TValue extends string, TId extends string = 
             getDefaultSmallFont(),
             x,
             y + LIST_ROW_TEXT_INSET,
-            `${setting.displayValue(value)}${selected}`,
+            `${tr(setting.displayValue(value))}${selected}`,
             disabled ? 70 : 200,
           );
         },

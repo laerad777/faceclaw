@@ -61,7 +61,7 @@ function loadIconGrid({ lastInputWasWatch = false, rayNeoIo = false } = {}) {
     './metrics': metrics,
   };
   const menu = load('app/ui/menu.ts', {
-    ...common, './layers': {}, '../i18n/ko': { tr: (text) => text },
+    ...common, './layers': {}, '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     './menu-animation-pref': build('ui/menu-animation-pref'),
     './animation-speed': build('ui/animation-speed'),
     '../native/settings-store': { getStringSetting: (_key, fallback) => fallback },

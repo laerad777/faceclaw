@@ -61,6 +61,16 @@ import {
 const CELL_MARGIN = 2;
 
 /**
+ * The chrome's tones. Sidebar, status bar and switcher draw with these three
+ * alone, so the one white (255) selection is the only bright thing at a
+ * glance: lines (borders, dividers, card frames), labels (battery names,
+ * overflow chevrons, card text) and text (clock, titles, percentages).
+ */
+const CHROME_LINE = 40;
+const CHROME_LABEL = 150;
+const CHROME_TEXT = 210;
+
+/**
  * Sidebar icon layout (the app switcher on the left or right edge) comes in
  * two variants. Few enough windows for a single column keeps the roomy 36px
  * slots (32px icons) aligned against the separator; past one column's worth
@@ -171,7 +181,7 @@ const POPUP_TITLE_GAP = 6;
 const POPUP_MARGIN = 16;
 const POPUP_MIN_WIDTH = 272;
 // The system menu's border.
-const POPUP_BORDER_VALUE = 72;
+const POPUP_BORDER_VALUE = CHROME_LINE;
 // Nearer than the window, as the system menu is.
 const POPUP_DEPTH = 4;
 // Brightness of everything under the chrome (the windows) while the popup
@@ -517,7 +527,7 @@ function notificationIconStep(): number {
 // above its divider.
 const NOTIFICATION_BOX_MARGIN_X = 2;
 const NOTIFICATION_BOX_MARGIN_Y = 1;
-const BORDER_VALUE = 40;
+const BORDER_VALUE = CHROME_LINE;
 
 export type ShellChromeWindow = {
   windowId: string;
@@ -990,7 +1000,7 @@ export class ShellChromeLayer implements Layer {
     const clock = clockText();
     // A TTF face measures fractionally; the status surface's crop edges need whole pixels.
     items.push({ kind: "clock", width: Math.ceil(font.measureText(clock)),
-      draw: (image, x, top) => image.drawText(font, x, top + Math.max(0, ((TOP_BAR_HEIGHT - font.lineHeight) / 2) | 0), clock, 210) });
+      draw: (image, x, top) => image.drawText(font, x, top + Math.max(0, ((TOP_BAR_HEIGHT - font.lineHeight) / 2) | 0), clock, CHROME_TEXT) });
     return items;
   }
 
@@ -1060,7 +1070,7 @@ export class ShellChromeLayer implements Layer {
     if (selectedWindow) {
       const font = getDefaultMediumFont();
       const title = truncateText(font, selectedWindow.title, box.width - 2 * POPUP_PADDING);
-      image.drawText(font, box.x + ((box.width - font.measureText(title)) >> 1), layout.titleTop, title, 210);
+      image.drawText(font, box.x + ((box.width - font.measureText(title)) >> 1), layout.titleTop, title, CHROME_TEXT);
     }
     return box;
   }
@@ -1085,7 +1095,7 @@ export class ShellChromeLayer implements Layer {
     const clock = clockText();
     const clockX = barLeft + 10;
     const textY = barTop + Math.max(0, ((TOP_BAR_HEIGHT - font.lineHeight) / 2) | 0);
-    image.drawText(font, clockX, textY, clock, 210);
+    image.drawText(font, clockX, textY, clock, CHROME_TEXT);
 
     const batteryLeft = drawBatteryBlock(image, batteryItems(state), barTop, barRight);
     const trayLeft = this.drawTrayIcons(image, state, batteryLeft, barTop);
@@ -1219,7 +1229,7 @@ function drawBatteryBlock(image: GrayImage, items: BatteryItem[], barTop: number
         image.fillRect(valueX - 2, textY - 1, valueWidth + 4, font.lineHeight + 2, 255);
         image.drawText(font, valueX, textY, percentText, 1);
       } else {
-        image.drawText(font, valueX, textY, percentText, 200);
+        image.drawText(font, valueX, textY, percentText, CHROME_TEXT);
       }
     } else {
       const icon = drawBattery(item.percent, item.charging);
@@ -1239,7 +1249,7 @@ function clockText(): string {
 }
 
 const BATTERY_BLOCK_RIGHT_MARGIN = 8;
-const BATTERY_LABEL_VALUE = 150;
+const BATTERY_LABEL_VALUE = CHROME_LABEL;
 
 /** Append an indicator if its visibility setting shows it at this charge. */
 function pushBatteryItem(
@@ -1302,7 +1312,7 @@ function drawStackedBatteries(image: GrayImage, items: BatteryItem[], barTop: nu
       image.fillRect(valueX - 2, inkTop - 1, valueWidth + 4, 10, 255);
       image.drawText(font, valueX, percentTop, percentText, 1);
     } else {
-      image.drawText(font, valueX, percentTop, percentText, 200);
+      image.drawText(font, valueX, percentTop, percentText, CHROME_TEXT);
     }
     x -= STACKED_ITEM_GAP;
   }
@@ -1343,14 +1353,14 @@ function drawAmbientCards(image: GrayImage, right: number, parts?: Plane[]): voi
     if (y < bandTop + windowHeaderHeight()) break;
     const target = parts ? new GrayImage(image.width, image.height, 0) : image;
     target.fillRect(x, y, AMBIENT_CARD_WIDTH, height, SHELL_OPAQUE_BLACK);
-    target.drawRect(x, y, AMBIENT_CARD_WIDTH, height, 90);
+    target.drawRect(x, y, AMBIENT_CARD_WIDTH, height, CHROME_LINE);
     for (let index = 0; index < lines.length; index++) {
       target.drawText(
         font,
         x + AMBIENT_CARD_PADDING_X,
         y + AMBIENT_CARD_PADDING_Y + index * lineStep(font),
         truncateText(font, lines[index]!, textWidth),
-        index === 0 ? 220 : 160,
+        index === 0 ? CHROME_TEXT : CHROME_LABEL,
       );
     }
     if (parts) {
@@ -1449,7 +1459,7 @@ function frameEdgeInset(): number {
 const TAB_RADIUS = 6;
 // How far the diversion pokes past the separator into the main area.
 const TAB_EXTEND = 0;
-const TAB_STROKE = 150;
+const TAB_STROKE = CHROME_LABEL;
 
 /**
  * Draw the switcher/main separator line along the strip's inner edge, with
@@ -1577,11 +1587,11 @@ function drawChevron(image: GrayImage, x: number, y: number, direction: "up" | "
   const half = 5;
   if (direction === "left" || direction === "right") {
     const tipX = direction === "left" ? x - 3 : x + 3;
-    image.drawLine(x, y - half, tipX, y, 140);
-    image.drawLine(tipX, y, x, y + half, 140);
+    image.drawLine(x, y - half, tipX, y, CHROME_LABEL);
+    image.drawLine(tipX, y, x, y + half, CHROME_LABEL);
     return;
   }
   const tipY = direction === "up" ? y - 3 : y + 3;
-  image.drawLine(x - half, y, x, tipY, 140);
-  image.drawLine(x, tipY, x + half, y, 140);
+  image.drawLine(x - half, y, x, tipY, CHROME_LABEL);
+  image.drawLine(x, tipY, x + half, y, CHROME_LABEL);
 }

@@ -1,6 +1,7 @@
 import { EventData, NavigatedData, Page } from "@nativescript/core";
 
 import { PermissionsViewModel } from "./permissions-view-model";
+import { localizePage } from "../i18n/phone-localize";
 
 type PermissionsContext = { onboarding?: boolean } | undefined;
 
@@ -12,6 +13,7 @@ export function navigatingTo(args: NavigatedData): void {
     const context = args.context as PermissionsContext;
     page.bindingContext = new PermissionsViewModel({ onboarding: context?.onboarding ?? false });
   }
+  localizePage(page);
 }
 
 export function loaded(args: EventData): void {

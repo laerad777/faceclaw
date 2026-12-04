@@ -23,8 +23,7 @@ const font = BdfFont.parse(fs.readFileSync(path.join(__dirname, '../app/fonts/te
 const textwrap = load('app/graphics/textwrap.ts', {});
 const fonts = { getDefaultSmallFont: () => font };
 const menu = load('app/ui/menu.ts', {
-    '../i18n/ko': { tr: (text) => text },
-
+  '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   './menu-animation-pref': require('../.test-build/app/ui/menu-animation-pref.js'), './animation-speed': require('../.test-build/app/ui/animation-speed.js'), '../native/settings-store': { getStringSetting: (_key, fallback) => fallback }, '../graphics/screen-size': { screenWidth: () => 640, screenHeight: () => 480 },
   '../graphics/image': graphics, '../graphics/textwrap': textwrap, '../graphics/ui-fonts': fonts,
   '../util/numeric-util': { clamp: (n, lo, hi) => Math.max(lo, Math.min(hi, n)) }, './gestures': {},
@@ -34,7 +33,7 @@ let yields = 0;
 const { SettingsPanelLayer } = load('app/ui/dashboard/settings-panel.ts', {
   '../../graphics/ui-fonts': fonts, '../../graphics/image': graphics, '../../graphics/textwrap': textwrap,
   '../gestures': {}, '../layers': {}, '../menu': menu, '../menu-core': menuCore, '../metrics': metrics,
-  '../shell/shell': { shell: { yieldFocusToSidebar: () => yields++ } },
+  '../shell/shell': { shell: { yieldFocusToSidebar: () => yields++ } }, '../../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
 });
 
 /** A panel over three sections, in a framed window unless given another; records which item callbacks fire. */

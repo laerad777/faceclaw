@@ -5,10 +5,11 @@
  * base.en are English-only, and Apple's recognizer uses the iPhone's speech
  * language. Codes overlap app/apps/translate/translate-settings.ts.
  *
- * Read straight from the settings store so a host test can load this file
- * without the dashboard settings module.
+ * Read straight from the settings store so the phone hosts' controllers (and
+ * a host test) can use it without the dashboard settings module; the Settings
+ * row for it is ui/dashboard/fork-settings.ts.
  */
-import { getStringSetting, setStringSetting } from "../native/settings-store";
+import { getStringSetting } from "../native/settings-store";
 
 export const SPEECH_LANGUAGE_KEY = "voice.speechLanguage";
 
@@ -25,32 +26,12 @@ export const SPEECH_LANGUAGES = {
 
 export type SpeechLanguage = keyof typeof SPEECH_LANGUAGES;
 
-const CODES = Object.keys(SPEECH_LANGUAGES) as SpeechLanguage[];
+export const DEFAULT_SPEECH_LANGUAGE: SpeechLanguage = "ko";
 
-export const speechLanguageSetting = {
-  id: "speech-language",
-  label: "Speech language",
-  storageKey: SPEECH_LANGUAGE_KEY,
-  defaultValue: "ko" as SpeechLanguage,
-  get values(): readonly SpeechLanguage[] { return CODES; },
-  displayValue(value?: SpeechLanguage): string {
-    return SPEECH_LANGUAGES[value ?? this.get()];
-  },
-  get(): SpeechLanguage {
-    const stored = getStringSetting(SPEECH_LANGUAGE_KEY, "ko");
-    return (CODES as readonly string[]).includes(stored) ? stored as SpeechLanguage : "ko";
-  },
-  set(value: SpeechLanguage): SpeechLanguage {
-    const stored = (CODES as readonly string[]).includes(value) ? value : "ko";
-    setStringSetting(SPEECH_LANGUAGE_KEY, stored);
-    return stored;
-  },
-  isDisabled(): boolean { return false; },
-  description:
-    "Language cloud transcription expects (ElevenLabs, OpenAI Whisper, Soniox, and a Whisper server). Korean when unset. Auto-detect can miss short speech. On-device engines do not use this: Moonshine and on-device Whisper are English-only, and Apple's recognizer uses the iPhone's speech language.",
-};
+export const SPEECH_LANGUAGE_CODES = Object.keys(SPEECH_LANGUAGES) as SpeechLanguage[];
 
-/** ISO 639-1 code for cloud transcription, or "" to let the provider detect one. */
+/** ISO 639-1 code for cloud transcription, or "" to let the provider detect one. Unknown stored values read as Korean. */
 export function resolveSpeechLanguage(): SpeechLanguage {
-  return speechLanguageSetting.get();
+  const stored = getStringSetting(SPEECH_LANGUAGE_KEY, DEFAULT_SPEECH_LANGUAGE);
+  return (SPEECH_LANGUAGE_CODES as readonly string[]).includes(stored) ? stored as SpeechLanguage : DEFAULT_SPEECH_LANGUAGE;
 }

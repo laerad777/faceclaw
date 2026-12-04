@@ -1,4 +1,6 @@
 import { KeyboardInputViewModel } from './keyboard-input-view-model'
+import { tr } from '../i18n/ko'
+import { localizePage } from '../i18n/phone-localize'
 import { Application, Builder, Button, Color, Dialogs, Frame, GridLayout, Image, Label, Page, TextView, type PropertyChangeData, type TouchGestureEventData, type View } from '@nativescript/core'
 import { isPreviewOnlyMode } from './onboarding-state'
 import { isAutoReconnectSuppressed, resumeAutoReconnect, suppressAutoReconnect } from '../g2/reconnect-policy'
@@ -65,8 +67,8 @@ export function createMainPage(): Page {
   }, message => {
     void Dialogs.alert({ title: 'Faceclaw', message, okButtonText: 'OK' })
   }, connection => {
-    state.text = ({ connected: 'Connected', disconnected: 'Preview', connecting: 'Connecting',
-      retrying: 'Reconnecting', disconnecting: 'Disconnecting', error: 'Failed' })[connection.phase]
+    state.text = tr(({ connected: 'Connected', disconnected: 'Preview', connecting: 'Connecting',
+      retrying: 'Reconnecting', disconnecting: 'Disconnecting', error: 'Failed' })[connection.phase])
     warning.visibility = connection.firmwareWarning ? 'visible' : 'collapse'
   }, session => {
     keyboardModel.setSession(session)
@@ -91,7 +93,7 @@ export function createMainPage(): Page {
     const configured = !deviceAddressError(loadDeviceAddresses())
     const menu = UIAlertController.alertControllerWithTitleMessagePreferredStyle(null, null, UIAlertControllerStyle.ActionSheet)
     const add = (label: string, action: (() => void) | null) => {
-      const item = UIAlertAction.actionWithTitleStyleHandler(label, UIAlertActionStyle.Default, () => {
+      const item = UIAlertAction.actionWithTitleStyleHandler(tr(label), UIAlertActionStyle.Default, () => {
         // Finish dismissal before presenting a share sheet or another page.
         menu.dismissViewControllerAnimatedCompletion(true, () => action?.())
       })
@@ -135,8 +137,11 @@ export function createMainPage(): Page {
   }
   async function openDevices(): Promise<void> {
     const connected = ['connected', 'connecting', 'retrying'].includes(controller.connectionState?.phase ?? '')
-    const choice = await Dialogs.action({ title: 'Connection status', message: controller.connectionState?.status ?? 'Preview only', cancelButtonText: 'Cancel',
-      actions: ['Pair glasses', 'Configure devices', connected ? 'Disconnect' : 'Connect', 'Check firmware', 'Install custom firmware', 'Uninstall custom firmware', 'Connection details'] })
+    const actions = ['Pair glasses', 'Configure devices', connected ? 'Disconnect' : 'Connect', 'Check firmware', 'Install custom firmware', 'Uninstall custom firmware', 'Connection details']
+    const shown = actions.map(tr)
+    const picked = await Dialogs.action({ title: tr('Connection status'), message: controller.connectionState?.status ?? 'Preview only', cancelButtonText: tr('Cancel'),
+      actions: shown })
+    const choice = actions[shown.indexOf(picked)] ?? picked
     if (['Pair glasses', 'Configure devices', 'Check firmware', 'Install custom firmware', 'Uninstall custom firmware'].includes(choice)) {
       suppressAutoReconnect()
       await controller.disconnect()
@@ -265,6 +270,9 @@ export function createMainPage(): Page {
     pause(); offSettings?.(); offSettings = null
     Application.off(Application.suspendEvent, pause); Application.off(Application.resumeEvent, resume)
   })
+  // Fixed copy in the UI language, again on every return (the language may have changed in Settings).
+  localizePage(page)
+  page.on('navigatingTo', () => localizePage(page))
   return page
 }
 

@@ -3,10 +3,6 @@ import { registerShareIntentHandler } from './native/share-intents'
 import { installNativeUserAgent } from './util/http'
 import { registerPhoneRotation } from './native/phone-rotation'
 import { startLiveHealthSync, startAlignedRingPull } from './health/health-live'
-import { bindUiLanguage } from './i18n/ko'
-import { getStringSetting } from './native/settings-store'
-
-bindUiLanguage(() => (getStringSetting('ui.language', 'ko') === 'en' ? 'en' : 'ko'))
 
 installNativeUserAgent()
 registerShareIntentHandler()

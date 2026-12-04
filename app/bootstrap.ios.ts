@@ -1,13 +1,9 @@
-import { bindUiLanguage } from './i18n/ko'
-import { getStringSetting } from './native/settings-store'
 import { Application, Frame } from '@nativescript/core'
 declare const FaceclawConfigPort: any
 
 // Apply transferred preferences before settings getters or app workers load.
 FaceclawConfigPort.processPendingRequest()
 require('./phone-ui/onboarding-register.ios')
-bindUiLanguage(() => (getStringSetting('ui.language', 'ko') === 'en' ? 'en' : 'ko'))
-
 // Opt-in analytics (app/analytics/), started once the app is up.
 Application.on(Application.launchEvent, () => {
   setTimeout(() => require('./analytics/analytics-sources').startAppAnalytics(), 0)

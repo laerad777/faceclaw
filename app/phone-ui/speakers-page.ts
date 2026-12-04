@@ -1,6 +1,7 @@
 import { NavigatedData, Page } from "@nativescript/core";
 
 import { SpeakersViewModel } from "./speakers-view-model";
+import { localizePage } from "../i18n/phone-localize";
 
 export function navigatingTo(args: NavigatedData): void {
   const page = args.object as Page;
@@ -12,4 +13,5 @@ export function navigatingTo(args: NavigatedData): void {
   // Reload every time so edits made from a conversation page (re-diarize,
   // split, reassign) show up on the way back.
   model.reload();
+  localizePage(page);
 }

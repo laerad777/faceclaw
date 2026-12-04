@@ -4,7 +4,9 @@ const { loader } = require('./helpers/load-typescript.cjs');
 
 const NO_LEVELS = { headset: null, headsetCharging: null, case: null, caseCharging: null, ring: null, ringCharging: null };
 
-function fixture() {
+function fixture(language = 'en') {
+  // The real app/i18n/ko.ts over this store: English unless a test asks for the Korean default.
+  const store = new Map(language ? [['ui.language', language]] : []);
   let brightness = '40', mode = 'small', style = 'watch', picked, levels = { ...NO_LEVELS };
   const changes = [], writes = [], back = [];
   const settingListeners = new Set(), batteryListeners = new Set(), watchListeners = new Set();
@@ -29,10 +31,12 @@ function fixture() {
     '../ui/shell/shell': { shell: { getBatteryLevels: () => levels, onBatteryLevelsChanged: subscribe(batteryListeners) } },
     '../native/watch-app-install': { watchAppInstall: { getState: () => watch.state, getSource: () => watch.source,
       onStateChanged: subscribe(watchListeners), openSource: async () => { watch.opened++; return true; } } },
+    '../native/settings-store': { getStringSetting: (key, fallback) => store.get(key) ?? fallback,
+      setStringSetting: (key, value) => store.set(key, value) },
   });
   const { SettingsViewModel } = load('app/phone-ui/settings-view-model.ts');
   const presence = load('app/g2/glasses-presence.ts');
-  return { model: new SettingsViewModel(), changes, writes, back, presence, settingListeners, batteryListeners, watch, watchListeners,
+  return { model: new SettingsViewModel(), changes, writes, back, presence, settingListeners, batteryListeners, watch, watchListeners, store,
     setWatch: next => { Object.assign(watch, next); for (const fn of watchListeners) fn(); },
     brightness: () => brightness, mode: () => mode, style: () => style, pick: value => { picked = value; },
     setLevels: next => { levels = { ...NO_LEVELS, ...next }; for (const fn of batteryListeners) fn(); },
@@ -210,4 +214,25 @@ test('Phone input style is a stored setting, Ring by default, also offered in th
   const menus = read('app/ui/dashboard/settings-menus.ts');
   const section = menus.slice(menus.indexOf('label: "Phone display"'), menus.indexOf('label: "Watch"'));
   assert.match(section, /enumSettingMenuItem\(phoneInputStyleSetting\)/);
+});
+
+test('the phone opens in Korean, and the Language buttons switch the page between Korean and English', () => {
+  const h = fixture(null);
+  assert.match(h.model.koreanLanguageClass, /segment-button-selected/);
+  assert.doesNotMatch(h.model.englishLanguageClass, /selected/);
+  assert.match(h.model.phoneInputStyleHint, /시계 리모컨처럼/);
+  h.model.onEnglishTap();
+  assert.equal(h.store.get('ui.language'), 'en');
+  assert.match(h.model.englishLanguageClass, /segment-button-selected/);
+  assert.match(h.model.phoneInputStyleHint, /^Like the watch remote/);
+  assert.deepEqual(h.changes.filter(([name]) => name === 'uiLanguage'), [['uiLanguage', 'en']],
+    'settings-page.ts re-translates the fixed copy on this notification');
+  h.model.onKoreanTap();
+  assert.equal(h.store.get('ui.language'), 'ko');
+  const xml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../app/phone-ui/settings-page.xml'), 'utf8');
+  for (const binding of ['onKoreanTap', 'onEnglishTap', 'koreanLanguageClass', 'englishLanguageClass']) {
+    assert.ok(xml.includes(`{{ ${binding} }}`), `settings-page.xml binds ${binding}`);
+  }
+  // The footer tells how to reach the glasses Settings app and the hidden apps.
+  assert.match(xml, /hold the ring to open the system menu, then pick Settings/);
 });

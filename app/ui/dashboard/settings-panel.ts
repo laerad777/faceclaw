@@ -8,6 +8,7 @@ import { Menu } from "../menu-core";
 import { LIST_ROW_TEXT_INSET, lineStep, listRowHeight } from "../metrics";
 import { shell } from "../shell/shell";
 import type { Viewport } from "../viewport";
+import { tr } from "../../i18n/ko";
 
 /**
  * One left-column entry. `items` are the right-column rows (reusing the shared
@@ -79,7 +80,7 @@ export class SettingsPanelLayer implements Layer {
       highlight: { radius: 6 },
       getHeight: () => listRowHeight(getDefaultSmallFont()),
       draw: ({ image, item, x, y, selected }) => {
-        image.drawText(getDefaultSmallFont(), x + ROW_TEXT_X, y + LIST_ROW_TEXT_INSET, item.label, selected ? 255 : 200);
+        image.drawText(getDefaultSmallFont(), x + ROW_TEXT_X, y + LIST_ROW_TEXT_INSET, tr(item.label), selected ? 255 : 200);
       },
     });
     this.rightMenu = new Menu<MenuItem>({
@@ -100,11 +101,11 @@ export class SettingsPanelLayer implements Layer {
             height: height - 1,
             selected,
             disabled,
-            text: item.label,
+            text: tr(item.label),
             ctx: this.paintCtx!,
           });
         } else {
-          image.drawText(getDefaultSmallFont(), x + ROW_TEXT_X, y + LIST_ROW_TEXT_INSET, item.label,
+          image.drawText(getDefaultSmallFont(), x + ROW_TEXT_X, y + LIST_ROW_TEXT_INSET, tr(item.label),
             disabled ? 70 : selected ? 255 : 200);
         }
       },
@@ -236,7 +237,7 @@ export class SettingsPanelLayer implements Layer {
     if (this.focus !== "right") return [];
     const item = this.rightMenu.selectedItem;
     if (!item?.description) return [];
-    return wrapText(font, item.description, rightW - 4).slice(0, MAX_DESCRIPTION_LINES);
+    return wrapText(font, tr(item.description), rightW - 4).slice(0, MAX_DESCRIPTION_LINES);
   }
 
   private descriptionHeight(font: UiFont, rightW: number): number {

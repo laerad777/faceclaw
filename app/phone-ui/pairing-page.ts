@@ -1,6 +1,7 @@
 import { NavigatedData, Page } from "@nativescript/core";
 
 import { PairingViewModel } from "./pairing-view-model";
+import { localizePage } from "../i18n/phone-localize";
 
 type PairingContext = { onboarding?: boolean } | undefined;
 
@@ -16,6 +17,7 @@ export function navigatingTo(args: NavigatedData): void {
     page.bindingContext = model;
   }
   void model.start();
+  localizePage(page);
 }
 
 export function navigatingFrom(args: NavigatedData): void {

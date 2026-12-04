@@ -1,5 +1,6 @@
-import { EventData, NavigatedData, Page } from "@nativescript/core";
+import { EventData, NavigatedData, Observable, Page, type PropertyChangeData } from "@nativescript/core";
 
+import { localizePage } from "../i18n/phone-localize";
 import { SettingsViewModel } from "./settings-view-model";
 
 /**
@@ -8,7 +9,15 @@ import { SettingsViewModel } from "./settings-view-model";
  */
 export function navigatingTo(args: NavigatedData): void {
   const page = args.object as Page;
-  if (!page.bindingContext) page.bindingContext = new SettingsViewModel();
+  if (!page.bindingContext) {
+    const model = new SettingsViewModel();
+    // The Language row: re-translate the page's fixed copy in place.
+    model.on(Observable.propertyChangeEvent, (change: PropertyChangeData) => {
+      if (change.propertyName === "uiLanguage") localizePage(page);
+    });
+    page.bindingContext = model;
+  }
+  localizePage(page);
 }
 
 // loaded/unloaded also bracket an app suspend, so the model's subscriptions

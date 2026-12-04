@@ -1,6 +1,7 @@
 import { Application, Color, EventData, isAndroid, Observable, Page, TextField, TextView } from '@nativescript/core'
 import { MainViewModel } from './main-view-model'
 import { dashboardController } from '../g2/dashboard-controller'
+import { localizePage } from '../i18n/phone-localize'
 
 const SETTINGS_TEXT_COLOR = new Color('#222222')
 const SETTINGS_BACKGROUND_COLOR = new Color('#ffffff')
@@ -9,6 +10,7 @@ const SETTINGS_PLACEHOLDER_COLOR = new Color('#666666')
 export function navigatingTo(args: EventData) {
   const page = <Page>args.object
   page.bindingContext = new MainViewModel()
+  localizePage(page)
 }
 
 type MainPageState = {

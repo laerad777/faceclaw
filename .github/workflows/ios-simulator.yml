@@ -1,0 +1,295 @@
+name: iOS simulator
+
+# Unsigned iPhone simulator build on a GitHub-hosted macOS runner, so the iOS
+# path can be checked without a local Mac. Device signing is optional and runs
+# only when the repository secrets named below are present; this workflow never
+# uploads to TestFlight or the App Store and never installs on a phone.
+#
+# The phone app is the NativeScript project (package.json build:ios / run:ios,
+# scripts/ios.sh). `npm run build:ios` is a signed device build; the simulator
+# equivalent used here is `ns build ios --emulator`, the same command documented
+# in native/kotlin/README.md. CocoaPods comes from App_Resources/iOS/Podfile
+# (SVGKit) when NativeScript prepares platforms/ios. The stub project at
+# iOS/Faceclaw.xcodeproj is not the app build. The Apple Watch app is a
+# separate Xcode project and is not embedded unless FACECLAW_EMBED_WATCH=1.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/ios-simulator.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "nativescript.config.ts"
+      - "App_Resources/iOS/**"
+      - "app/**"
+      - "hooks/**"
+      - "scripts/**"
+      - "native/**"
+      - "apple-watch/**"
+      - "iOS/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  simulator:
+    name: Unsigned iOS simulator
+    runs-on: macos-latest
+    timeout-minutes: 120
+    env:
+      # before-prepare builds the Go SSH xcframework (gomobile).
+      GO_VERSION: "1.26.0"
+      # No team id: scripts/ios.sh must not pass --teamId, and signing stays off.
+      IOS_TEAM_ID: ""
+      FACECLAW_EMBED_WATCH: "0"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: native/ssh/go.sum
+
+      - name: Cache CocoaPods
+        uses: actions/cache@v4
+        with:
+          path: |
+            platforms/ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-${{ hashFiles('App_Resources/iOS/Podfile', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install NativeScript CLI
+        run: npm install --global nativescript@9
+
+      - name: Select Xcode
+        run: |
+          set -euo pipefail
+          sudo xcode-select -s /Applications/Xcode.app
+          xcodebuild -version
+          xcrun simctl list devices available | head -n 40
+
+      - name: Build for the iOS simulator (no signing)
+        run: |
+          set -euo pipefail
+          # --emulator is the simulator build (native/kotlin/README.md).
+          # CODE_SIGNING_ALLOWED=NO is the same switch build_apple_watch.sh
+          # uses for an unsigned simulator build.
+          ns build ios --emulator --env.codeSignIdentity="" \
+            --log trace > ios-simulator-build.log 2>&1 || {
+              status=$?
+              echo "::error::iOS simulator build failed (exit ${status}). Last 200 log lines:"
+              tail -n 200 ios-simulator-build.log
+              exit "$status"
+            }
+
+      - name: Summarize the build log
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p ci-summary
+          {
+            echo "# iOS simulator build"
+            echo
+            echo "- Runner: macos-latest"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Xcode: $(xcodebuild -version | tr '\n' ' ')"
+            echo
+            if [[ -f ios-simulator-build.log ]]; then
+              echo "## Log"
+              echo
+              echo "- Lines: $(wc -l < ios-simulator-build.log | tr -d ' ')"
+              echo "- Errors: $(grep -c -E ' error:|ERROR|Failed' ios-simulator-build.log || true)"
+              echo "- Warnings: $(grep -c -E ' warning:' ios-simulator-build.log || true)"
+              echo
+              echo "### Tail"
+              echo
+              echo '```'
+              tail -n 80 ios-simulator-build.log
+              echo '```'
+            else
+              echo "No build log was produced."
+            fi
+          } > ci-summary/ios-simulator.md
+          {
+            echo "## iOS simulator"
+            echo
+            if [[ -f ios-simulator-build.log ]]; then
+              tail -n 30 ios-simulator-build.log
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect the simulator .app
+        if: success()
+        run: |
+          set -euo pipefail
+          app="$(find platforms/ios/build -type d -name 'faceclaw.app' -path '*iphonesimulator*' | head -n 1)"
+          if [[ -z "${app}" ]]; then
+            app="$(find platforms/ios -type d -name '*.app' | head -n 1)"
+          fi
+          if [[ -z "${app}" ]]; then
+            echo "::error::No simulator .app was produced"
+            find platforms/ios -maxdepth 4 -type d | head -n 80
+            exit 1
+          fi
+          mkdir -p ci-artifacts
+          # ditto keeps the bundle, symlinks, and extended attributes.
+          ditto "${app}" "ci-artifacts/$(basename "${app}")"
+          echo "app=${app}" >> "$GITHUB_OUTPUT"
+          echo "Collected ${app}"
+          du -sh "ci-artifacts/$(basename "${app}")"
+
+      - name: Upload simulator app and log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            ci-artifacts/*.app
+            ci-summary/ios-simulator.md
+            ios-simulator-build.log
+
+  device:
+    name: Signed device build (optional)
+    runs-on: macos-latest
+    timeout-minutes: 120
+    # secrets cannot appear in jobs.*.if. The gate step below skips every
+    # later step when a required signing secret is unset, and prints no values.
+    env:
+      GO_VERSION: "1.26.0"
+      FACECLAW_EMBED_WATCH: "0"
+    steps:
+      - name: Skip unless signing secrets are configured
+        id: signing
+        env:
+          HAS_P12: ${{ secrets.IOS_CERTIFICATE_P12 != '' }}
+          HAS_P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD != '' }}
+          HAS_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE != '' }}
+          HAS_TEAM: ${{ secrets.IOS_TEAM_ID != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$HAS_P12" == "true" && "$HAS_P12_PASSWORD" == "true" && "$HAS_PROFILE" == "true" && "$HAS_TEAM" == "true" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets are configured; device build will run."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets are not configured; skipping the device build."
+            echo "Required: IOS_CERTIFICATE_P12, IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE, IOS_TEAM_ID."
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.signing.outputs.ready == 'true'
+
+      - uses: actions/setup-node@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: actions/setup-go@v5
+        if: steps.signing.outputs.ready == 'true'
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: native/ssh/go.sum
+
+      - name: Cache CocoaPods
+        if: steps.signing.outputs.ready == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            platforms/ios/Pods
+            ~/Library/Caches/CocoaPods
+          key: ${{ runner.os }}-pods-device-${{ hashFiles('App_Resources/iOS/Podfile', 'package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-pods-device-
+            ${{ runner.os }}-pods-
+
+      - name: Install npm dependencies
+        if: steps.signing.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Install NativeScript CLI
+        if: steps.signing.outputs.ready == 'true'
+        run: npm install --global nativescript@9
+
+      - name: Import signing material
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE }}
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+          KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          keychain="$RUNNER_TEMP/faceclaw-signing.keychain-db"
+          # A random keychain password when IOS_KEYCHAIN_PASSWORD is unset.
+          # Printed nowhere.
+          if [[ -z "${KEYCHAIN_PASSWORD}" ]]; then
+            KEYCHAIN_PASSWORD="$(openssl rand -base64 32)"
+          fi
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$keychain"
+          printf '%s' "$IOS_CERTIFICATE_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$IOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
+          rm -f "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$keychain" >/dev/null
+          security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          printf '%s' "$IOS_PROVISIONING_PROFILE" | base64 --decode > "$RUNNER_TEMP/profile.mobileprovision"
+          uuid="$(security cms -D -i "$RUNNER_TEMP/profile.mobileprovision" | plutil -extract UUID raw -)"
+          mv "$RUNNER_TEMP/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/${uuid}.mobileprovision"
+          echo "Imported signing certificate and provisioning profile."
+
+      - name: Build for a generic iOS device
+        if: steps.signing.outputs.ready == 'true'
+        env:
+          IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
+        run: |
+          set -euo pipefail
+          # package.json "build:ios" is: scripts/ios.sh build ios --for-device
+          # scripts/ios.sh appends --teamId from IOS_TEAM_ID. No device install.
+          npm run build:ios -- --log trace > ios-device-build.log 2>&1 || {
+            status=$?
+            echo "::error::iOS device build failed (exit ${status}). Last 200 log lines:"
+            # Strip keychain and profile paths before echoing.
+            tail -n 200 ios-device-build.log | sed -E 's/(password|PASSWORD|p12|mobileprovision)[^ ]*/[redacted]/g'
+            exit "$status"
+          }
+
+      - name: Upload device build log
+        if: steps.signing.outputs.ready == 'true' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-device-build-log
+          if-no-files-found: warn
+          retention-days: 7
+          path: ios-device-build.log
