@@ -15,6 +15,7 @@ import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, gestureHints, type
 import { type Layer, type LayerActions, type LayerContext } from "../../ui/layers";
 import { ConfigSettingBoolean, ConfigSettingEnum } from "../../ui/dashboard-settings";
 import { shell } from "../../ui/shell/shell";
+import { tr, trHints } from "../../i18n/ko";
 import { voiceControlBridge, type VoiceTranscriptEvent } from "../../native/voice-control";
 import { voiceActivity } from "../../ui/shell/voice-activity";
 import { type MathBranchOutcome, MathCoordinator } from "./math/coordinator";
@@ -433,7 +434,7 @@ export class CalculatorLayer implements Layer {
       this.paintEmpty(image, small, column, bodyTop, bodyBottom);
     }
 
-    image.drawText(small, column.x, footerY, this.footerHints(), 110);
+    image.drawText(small, column.x, footerY, trHints(this.footerHints()), 110);
     return image;
   }
 
@@ -442,7 +443,7 @@ export class CalculatorLayer implements Layer {
     let x = column.x;
     const underlineY = y + TAB_UNDERLINE_OFFSET;
     for (const mode of CALCULATOR_MODES) {
-      const label = modeLabel(mode);
+      const label = tr(modeLabel(mode));
       const active = mode === this.mode;
       image.drawText(font, x, y, label, active ? 245 : 105);
       image.drawLine(x, underlineY, x + font.measureText(label), underlineY, active ? 200 : 30);
@@ -559,7 +560,7 @@ export class CalculatorLayer implements Layer {
       this.textInput ? "Tap to type a problem on your phone"
       : this.listening === "continuous"
         ? `Say a problem, then "${modeLabel(this.mode).toLowerCase()} it"`
-        : "Tap to say a problem — or use Voice input to type one";
+        : tr("Tap to say a problem — or use Voice input to type one");
     const lines = wrapText(font, prompt, column.width - 2 * PROMPT_INDENT);
     const step = lineStep(font);
     let y = Math.round((bodyTop + bodyBottom - lines.length * step) / 2);

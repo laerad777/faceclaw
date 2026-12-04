@@ -90,9 +90,10 @@ function partial(name, values) {
  * whose app/ sources run; `language` is the stored ui.language ("ko"/"en",
  * or null for unset, the fork's Korean default); `settings` are more stored
  * [key, value] pairs; `overrides` adds or replaces host ports of app modules
- * (e.g. "native/font-renderer").
+ * (e.g. "native/font-renderer"); `globals` adds or replaces sandbox globals
+ * (e.g. NativeScript's `global` with isIOS).
  */
-function createEnv(root, { language = null, settings = [], overrides: extraOverrides = {} } = {}) {
+function createEnv(root, { language = null, settings = [], overrides: extraOverrides = {}, globals = {} } = {}) {
   // Celsius, as a Korean wearer sets it (the app's default unit is Fahrenheit).
   const store = new Map([['display.temperatureUnit', 'celsius'], ...(language ? [['ui.language', language]] : []), ...settings]);
   const listeners = [];
@@ -137,7 +138,7 @@ function createEnv(root, { language = null, settings = [], overrides: extraOverr
     'native/weather': partial('weather', { weatherBridge: { snapshot: () => SAMPLE_WEATHER } }),
   };
   Object.assign(overrides, extraOverrides);
-  load = createAppLoader({ root, overrides, globals: { Date: PreviewDate }, mocks: { '@nativescript/core': core } });
+  load = createAppLoader({ root, overrides, globals: { Date: PreviewDate, ...globals }, mocks: { '@nativescript/core': core } });
   const { BdfFont } = load('app/graphics/bdffont.ts');
   const face = (file) => BdfFont.parse(fs.readFileSync(path.join(appDir, 'fonts/terminus', file), 'utf8'));
   const small = face('ter-u16n.bdf');

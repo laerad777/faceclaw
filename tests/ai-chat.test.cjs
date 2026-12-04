@@ -50,6 +50,7 @@ function conversations(saved = '') {
     '../i18n/ko': englishCopy,
     './session': { AssistantSession: env.AssistantSession },
     './models': { supportedAssistantModel: value => value, ASSISTANT_MODEL_VALUES: ['auto', 'terra', 'sonnet'] },
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   });
   let stored = '';
   const store = new AssistantConversations((model, effort) => config(model, effort), () => 'terra', (value) => { stored = value; }, saved);
