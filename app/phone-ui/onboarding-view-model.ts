@@ -1,5 +1,6 @@
 import { Frame, Observable, Screen } from "@nativescript/core";
 import { EVEN_G1_RESTORE } from "../g1/even-firmware";
+import { tr, trFormat } from "../i18n/ko";
 import { glassesTypeSetting, type GlassesType } from "../ui/dashboard-settings";
 
 import { isPreviewOnlyMode } from "./onboarding-state";
@@ -26,7 +27,7 @@ const GLASSES_MAKER: Record<GlassesType, Makers> = {
   "rayneo-io": { product: "RayNeo iO", maker: "RayNeo", makerPossessive: "RayNeo's" },
 };
 
-/** Preview Only: no particular glasses yet, so the disclaimer covers every kind Faceclaw supports. */
+/** Preview Only: no particular glasses yet, so the disclaimer covers every kind Faceclaw supports (translated where it is used). */
 const ANY_GLASSES_MAKER: Makers = { product: "Even Realities G1 and G2 and RayNeo iO", maker: "Even Realities or RayNeo", makerPossessive: "their" };
 
 const WARRANTY_NOTE = "Installing custom firmware is not covered by warranty.";
@@ -35,43 +36,53 @@ const PREVIEW_HINT = "Not ready? Go back to Your Devices and choose Preview Only
 
 function firmwareBody(glasses: GlassesType): string {
   const restore = glasses === "g1"
-    ? `You can return to the official firmware later from Faceclaw, as version ${EVEN_G1_RESTORE.version}.`
+    ? trFormat("You can return to the official firmware later from Faceclaw, as version {0}.", EVEN_G1_RESTORE.version)
     : glasses === "rayneo-io"
-      ? "You can return to RayNeo's firmware later from Faceclaw's menu."
-      : "You can uninstall and return to the official firmware later, by reconnecting the official Even Realities app.";
-  return `Faceclaw only runs on ${GLASSES_MAKER[glasses].product} glasses that have Faceclaw's custom firmware installed. Next, Faceclaw will pair with your glasses, check their firmware, and install the custom firmware if it isn't there yet.\n\nFlashing replaces the official firmware. ${restore} ${WARRANTY_NOTE}\n\n${PREVIEW_HINT}`;
+      ? tr("You can return to RayNeo's firmware later from Faceclaw's menu.")
+      : tr("You can uninstall and return to the official firmware later, by reconnecting the official Even Realities app.");
+  const intro = trFormat(
+    "Faceclaw only runs on {0} glasses that have Faceclaw's custom firmware installed. Next, Faceclaw will pair with your glasses, check their firmware, and install the custom firmware if it isn't there yet.",
+    GLASSES_MAKER[glasses].product,
+  );
+  return `${intro}\n\n${tr("Flashing replaces the official firmware.")} ${restore} ${tr(WARRANTY_NOTE)}\n\n${tr(PREVIEW_HINT)}`;
 }
 
+/** The copy of a step in the UI language (app/i18n/ko.ts). */
 function stepContent(step: OnboardingStep, glasses: GlassesType, previewOnly: boolean): StepContent {
-  const { product, maker, makerPossessive } = previewOnly ? ANY_GLASSES_MAKER : GLASSES_MAKER[glasses];
+  const makers = previewOnly ? ANY_GLASSES_MAKER : GLASSES_MAKER[glasses];
+  const product = tr(makers.product);
+  const maker = tr(makers.maker);
   switch (step) {
     case 1:
       return {
         headline: "Faceclaw",
-        tagline: "Perching on the faces of giants",
+        tagline: tr("Perching on the faces of giants"),
         body: "",
-        primaryLabel: "Next",
+        primaryLabel: tr("Next"),
         secondaryLabel: "",
         splash: true,
         showSecondary: false,
       };
     case 2:
       return {
-        headline: "Before You Continue",
+        headline: tr("Before You Continue"),
         tagline: "",
-        body: `This software provides a custom user interface and functionality for the ${product} smart glasses. It is not created or supported by ${maker}. If this software somehow breaks your headset, this is not ${makerPossessive} fault and is not covered by the hardware's warranty. If this software doesn't break your headset, using this software may void the hardware's warranty anyways, at the sole discretion of ${maker}. This software is beta; don't rely on it for anything critically important.`,
-        primaryLabel: "Agree",
-        secondaryLabel: "Back",
+        body: trFormat(
+          "This software provides a custom user interface and functionality for the {0} smart glasses. It is not created or supported by {1}. If this software somehow breaks your headset, this is not {2} fault and is not covered by the hardware's warranty. If this software doesn't break your headset, using this software may void the hardware's warranty anyways, at the sole discretion of {1}. This software is beta; don't rely on it for anything critically important.",
+          product, maker, makers.makerPossessive,
+        ),
+        primaryLabel: tr("Agree"),
+        secondaryLabel: tr("Back"),
         splash: false,
         showSecondary: true,
       };
     case 3:
       return {
-        headline: "Custom Firmware Required",
+        headline: tr("Custom Firmware Required"),
         tagline: "",
         body: firmwareBody(glasses),
-        primaryLabel: "Flash Firmware",
-        secondaryLabel: "Back",
+        primaryLabel: tr("Flash Firmware"),
+        secondaryLabel: tr("Back"),
         splash: false,
         showSecondary: true,
       };
@@ -120,7 +131,7 @@ export class OnboardingViewModel extends Observable {
   private openDocument(fileName: string, title: string): void {
     Frame.topmost()?.navigate({
       moduleName: "phone-ui/document-page",
-      context: { fileName, title },
+      context: { fileName, title: tr(title) },
     });
   }
 

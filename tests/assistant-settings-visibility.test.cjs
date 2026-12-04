@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 
 function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glassesType = 'g2', { ios = false } = {}) {
   let url = initialUrl;
@@ -54,6 +55,7 @@ function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glasse
   const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
     './remote-input-menu': { remoteInputMenuItem: () => ({ label: 'Remote input' }) },
     '@nativescript/core': { knownFolders: {} },
+    '../../i18n/ko': i18n(),
     '../../apps/launcher/app-visibility': { setAppShown() {}, shownAppIds: () => new Set() },
     './fork-settings': { speechLanguageSetting: { ...dummySetting, id: 'speech-language', label: 'Speech language' },
       uiLanguageSetting: { ...dummySetting, id: 'ui-language', label: 'Display language' },
