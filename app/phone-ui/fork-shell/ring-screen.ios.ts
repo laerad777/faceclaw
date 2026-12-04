@@ -8,7 +8,7 @@ import { tr, uiLanguage } from "../../i18n/ko";
 import { phoneInputStyleSetting, type PhoneInputStyle } from "../../ui/dashboard-settings";
 import type { ShellScreen } from "./context";
 import { markSource, type MarkKind } from "./icons.ios";
-import { MARK_UNIT_PT } from "./tokens";
+import { MARK_COLUMN_PT, MARK_UNIT_PT } from "./tokens";
 import { groupLabel, text } from "./ui.ios";
 
 /** What a mark means, for VoiceOver (the HUD spec's names for the inputs). */
@@ -39,19 +39,18 @@ const STYLES: ReadonlyArray<readonly [PhoneInputStyle, string]> = [["ring", "Rin
 
 function gestureRow(gesture: Gesture): GridLayout {
   const grid = new GridLayout();
-  grid.columns = "auto,*,auto";
+  // The mark straight in its fixed column, centred on the row: wrapped in a cell of its own it
+  // kept its own height at the top of the taller text row and sat above the word.
+  grid.columns = `${MARK_COLUMN_PT},*,auto`;
   grid.className = "a-gesture";
-  const cell = new GridLayout();
-  cell.className = "a-gesture-cell";
-  const { source, sizePt, heightPt } = markSource(gesture.mark, MARK_UNIT_PT);
+  const { source, widthPt, heightPt } = markSource(gesture.mark, MARK_UNIT_PT);
   const mark = new Image();
   mark.imageSource = source;
-  mark.width = sizePt;
+  mark.width = widthPt;
   mark.height = heightPt;
-  mark.stretch = "aspectFill";
+  mark.stretch = "fill";
   mark.className = "a-gesture-mark";
-  cell.addChild(mark);
-  grid.addChild(cell);
+  grid.addChild(mark);
   const action = text(tr(gesture.action), "a-gesture-action");
   GridLayout.setColumn(action, 1);
   grid.addChild(action);

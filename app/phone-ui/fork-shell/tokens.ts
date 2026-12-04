@@ -29,9 +29,12 @@ export const ICON_COLUMN_PT = 24;
 
 /**
  * Ring marks (HUD notation A): points per HUD pixel. The widest mark (swipe,
- * 28 px) fits the 36 pt mark column, so the words start at 66 pt like row labels.
+ * 28 px) fits MARK_COLUMN_PT, so the words start at 66 pt like row labels.
  */
 export const MARK_UNIT_PT = 1.25;
+
+/** The ring legend's mark column; marks are right-aligned in it. */
+export const MARK_COLUMN_PT = 36;
 
 /** How far a tab label may shrink to stay on one line in its quarter of the bar. */
 export const TAB_LABEL_MIN_SCALE = 0.6;

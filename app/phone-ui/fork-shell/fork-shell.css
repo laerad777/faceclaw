@@ -148,16 +148,18 @@ Page.main-page.a-page {
 .a-group-apart {
   margin-top: 39;
 }
-/* Switch: on = light grey track (not HI: the switch would outshine the selected row) and black knob,
- * off = dark track and dim knob. Drawn at SWITCH_SCALE (tokens.ts); the whole row toggles it.
+/* Switch: on = light grey track (not HI: the switch would outshine the selected row) and black knob
+ * on the right; off = the darkest track iOS draws and a MID knob on the left. iOS lays a
+ * translucent white over the off track (a black background shows as 70, #262626 as 97), so a
+ * #6A6A6A knob (106) all but vanished into it. Drawn at SWITCH_SCALE (tokens.ts); the whole row toggles it.
  * The track is the background colour, swapped with the class on each flip
  * (ui.ios.ts switchRow): off-background-color only applies after a flip.
  * Scoped under .a-row: the theme's `.ns-ios Switch` margin outranks a lone class. */
 .a-row .a-switch {
   margin: 0;
   vertical-align: middle;
-  color: #6A6A6A;
-  background-color: #262626;
+  color: #929292;
+  background-color: #000000;
 }
 .a-row .a-switch-on {
   color: #000000;
@@ -253,9 +255,6 @@ Page.main-page.a-page {
 .a-gesture {
   margin: 0 16;
   padding: 16 0;
-}
-.a-gesture-cell {
-  width: 36;
 }
 .a-gesture-mark {
   tint-color: #929292;

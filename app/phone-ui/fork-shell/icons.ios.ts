@@ -7,6 +7,7 @@ import { ImageSource, Screen } from "@nativescript/core";
 import { rasterizeSvg } from "../../native/svg-rasterizer";
 import { grayImageToWhiteIconSource } from "../../native/gray-image-preview";
 import { ICON_SVGS, type IconName } from "../../graphics/icons";
+import { GrayImage } from "../../graphics/image";
 
 // Lucide icons (lucide-static 1.87.0, ISC licensed), bodies kept verbatim.
 // glasses and ring are the HUD top bar's own drawings (item 687 design spec).
@@ -44,12 +45,15 @@ const ICON_VIEWBOX = 24;
 // native image when it is disposed, and the screens rebuild their rows.
 const cache = new Map<string, UIImage | null>();
 
-/** A fresh ImageSource over the cached native image, one per Image view. */
-function rasterize(key: string, svg: string, sizePt: number, strokeUnits: number): ImageSource | null {
+/**
+ * A fresh ImageSource over the cached native image, one per Image view. `crop`
+ * cuts the rasteriser's square down to the part to show.
+ */
+function rasterize(key: string, svg: string, sizePt: number, strokeUnits: number, crop?: (square: GrayImage) => GrayImage): ImageSource | null {
   let image = cache.get(key);
   if (image === undefined) {
     const gray = rasterizeSvg(svg, Math.round(sizePt * Screen.mainScreen.scale), strokeUnits);
-    image = gray ? (grayImageToWhiteIconSource(gray)?.ios as UIImage | undefined) ?? null : null;
+    image = gray ? (grayImageToWhiteIconSource(crop ? crop(gray) : gray)?.ios as UIImage | undefined) ?? null : null;
     cache.set(key, image);
   }
   return image ? new ImageSource(image) : null;
@@ -99,23 +103,42 @@ export function markWidth(kind: MarkKind): number {
 }
 
 /**
- * The mark as a square image (the rasteriser draws squares) whose right edge
- * is the mark's right edge and whose middle is the mark's centre line. Show it
- * `sizePt` wide and `heightPt` tall with aspectFill: the empty bands above and
- * below are cropped, and right-aligning the view right-aligns the mark.
+ * The mark as an image of exactly its own box (width x MARK_HEIGHT units, the
+ * centre line in its middle), returned with that box in points. The rasteriser
+ * draws squares, so the square is cropped here rather than by the view, whose
+ * aspectFill cropping kept the top of the square and lifted wide marks above
+ * the centre line.
  */
-export function markSource(kind: MarkKind, unitPt: number): { source: ImageSource | null; sizePt: number; heightPt: number } {
+export function markSource(kind: MarkKind, unitPt: number): { source: ImageSource | null; widthPt: number; heightPt: number } {
   const width = markWidth(kind);
   const side = Math.max(width, MARK_HEIGHT);
-  const middle = MARK_HEIGHT / 2;
+  // Drawn straight into a square from 0,0, the mark at its right edge and its centre line
+  // across the middle: SVGKit misplaces a viewBox whose origin is negative.
+  const dx = side - width;
+  const middle = side / 2;
   const radius = CAPSULE_THICKNESS / 2;
   let body = CAPSULES[kind].map(([x, length]) =>
-    `<rect x="${x}" y="${middle - radius}" width="${length}" height="${CAPSULE_THICKNESS}" rx="${radius}" />`).join("");
+    `<rect x="${dx + x}" y="${middle - radius}" width="${length}" height="${CAPSULE_THICKNESS}" rx="${radius}" />`).join("");
   if (kind === "swipe") {
-    const tail = (x: number) => `<path d="M${x} ${middle}h${SWIPE_TAIL_LENGTH}" fill="none" stroke="#ffffff" stroke-width="${TAIL_STROKE}" stroke-linecap="round" />`;
+    const tail = (x: number) => `<path d="M${dx + x} ${middle}h${SWIPE_TAIL_LENGTH}" fill="none" stroke="#ffffff" stroke-width="${TAIL_STROKE}" stroke-linecap="round" />`;
     body += tail(1) + tail(SWIPE_WIDTH - 1 - SWIPE_TAIL_LENGTH);
   }
-  const svg = `<svg viewBox="${width - side} ${middle - side / 2} ${side} ${side}" fill="#ffffff" stroke="none">${body}</svg>`;
-  const sizePt = side * unitPt;
-  return { source: rasterize(`mark:${kind}:${unitPt}`, svg, sizePt, TAIL_STROKE), sizePt, heightPt: MARK_HEIGHT * unitPt };
+  const svg = `<svg viewBox="0 0 ${side} ${side}" fill="#ffffff" stroke="none">${body}</svg>`;
+  const crop = (square: GrayImage): GrayImage => {
+    const cropWidth = Math.round(square.width * width / side);
+    const cropHeight = Math.round(square.height * MARK_HEIGHT / side);
+    const left = square.width - cropWidth;
+    const top = Math.round((square.height - cropHeight) / 2);
+    const out = new GrayImage(cropWidth, cropHeight, 0);
+    for (let y = 0; y < cropHeight; y++) {
+      const from = (top + y) * square.width + left;
+      out.pixels.set(square.pixels.subarray(from, from + cropWidth), y * cropWidth);
+    }
+    return out;
+  };
+  return {
+    source: rasterize(`mark:${kind}:${unitPt}`, svg, side * unitPt, TAIL_STROKE, crop),
+    widthPt: width * unitPt,
+    heightPt: MARK_HEIGHT * unitPt,
+  };
 }
