@@ -7,7 +7,7 @@
  */
 import type { GrayImage, UiFont } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
-import { tr, uiLanguage } from "../../i18n/ko";
+import { koreanDate, tr, uiLanguage } from "../../i18n/ko";
 import { drawHudChrome, drawHudLine, drawHudSymbol, HUD_L1, HUD_L2, HUD_L3, HUD_RULE, HUD_SYMBOL_SIZE } from "./hud";
 
 /** Left column width, and the gaps either side of the column rule. */
@@ -19,7 +19,6 @@ const LINE_GAP = 6;
 const FIGURES_PADDING = 10;
 const FIGURE_GAP = 22;
 const UNKNOWN = "--";
-const KOREAN_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
 export type GlanceHudState = {
   now: Date;
@@ -38,9 +37,7 @@ export type GlanceHudState = {
 
 /** "12월 4일 목요일" in Korean. */
 export function glanceDate(state: Pick<GlanceHudState, "now" | "englishDate">): string {
-  if (uiLanguage() !== "ko") return state.englishDate;
-  const { now } = state;
-  return `${now.getMonth() + 1}월 ${now.getDate()}일 ${KOREAN_WEEKDAYS[now.getDay()]}요일`;
+  return uiLanguage() === "ko" ? koreanDate(state.now, "long") : state.englishDate;
 }
 
 export function paintGlanceHud(image: GrayImage, fonts: { small: UiFont; large: UiFont }, state: GlanceHudState): void {

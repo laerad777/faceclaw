@@ -23,7 +23,7 @@ import { normalizeWhisperServerUrl } from "../native/whisper-server-stt";
 import { normalizeOpenAiCompatibleUrl } from "../native/openai-chat";
 import { isValidSpotifyClientId, SPOTIFY_CLIENT_ID_KEY } from "../native/spotify-auth";
 import { drawRightValueMenuItem, drawToggleMenuItem, MenuItem, openModalMenu } from "./menu";
-import { tr } from "../i18n/ko";
+import { tr, trFormat } from "../i18n/ko";
 import { ANIMATION_SPEEDS, animationSpeedLabel, scaleAnimationDuration, type AnimationSpeed } from "./animation-speed";
 import { MENU_ANIMATION_KEY } from "./menu-animation-pref";
 import { LIST_ROW_TEXT_INSET, lineStep } from "./metrics";
@@ -238,8 +238,8 @@ export function getStringSettingById(id: string): ConfigSettingString | null {
 }
 
 export class ConfigSettingString<TId extends string = string> extends ConfigSetting<string, TId> {
-  readonly editorTitle: string;
-  readonly glassesEditTitle: string;
+  private readonly editorTitleSource: string;
+  private readonly glassesEditTitleSource: string | undefined;
   readonly inputKind: "text" | "email" | "password";
   private readonly normalizer: (value: string | null | undefined) => string;
   private readonly validator?: (value: string) => string | null;
@@ -247,13 +247,23 @@ export class ConfigSettingString<TId extends string = string> extends ConfigSett
 
   constructor(options: ConfigSettingStringOptions<TId>) {
     super(options);
-    this.editorTitle = options.editorTitle ?? options.label;
-    this.glassesEditTitle = options.glassesEditTitle ?? `Edit ${options.label}`;
+    this.editorTitleSource = options.editorTitle ?? options.label;
+    this.glassesEditTitleSource = options.glassesEditTitle;
     this.inputKind = options.inputKind ?? "text";
     this.normalizer = options.normalize ?? ((value) => value ?? "");
     this.validator = options.validate;
     this.dynamicDefault = options.dynamicDefault;
     stringSettingsById.set(this.id, this);
+  }
+
+  /** The phone's editor title, in the UI language. */
+  get editorTitle(): string {
+    return tr(this.editorTitleSource);
+  }
+
+  /** The glasses' edit-screen title, in the UI language: the given one, or "Edit <label>". */
+  get glassesEditTitle(): string {
+    return this.glassesEditTitleSource === undefined ? trFormat("Edit {0}", tr(this.label)) : tr(this.glassesEditTitleSource);
   }
 
   private currentDefault(): string {
@@ -590,7 +600,7 @@ export const uiDepthSetting = new ConfigSettingEnum<UiDepth>({
   normalize: nearestUiDepth,
   formatValue: (value) => {
     const depth = Number(value);
-    return depth === 0 ? "0" : depth > 0 ? `+${depth} (nearer)` : `${depth} (farther)`;
+    return depth === 0 ? "0" : depth > 0 ? trFormat("+{0} (nearer)", depth) : trFormat("{0} (farther)", depth);
   },
   description:
     "Moves the whole display nearer (positive) or farther away (negative) by shifting it in opposite directions on the two lenses. Available with the app switcher at the bottom or as a popup; not applied in the Full Screen display mode, whose windows reach the display's edges.",
@@ -1915,7 +1925,7 @@ export class EditTextSettingLayer implements Layer {
     const textWidth = width - padding.left - padding.right;
     image.drawText(font, x, padding.top, this.setting.glassesEditTitle, 220);
     const messageTop = padding.top + 8 + 2 * font.lineHeight;
-    const message = wrapText(font, "Look at the phone app to type a value.", textWidth);
+    const message = wrapText(font, tr("Look at the phone app to type a value."), textWidth);
     for (let index = 0; index < message.length; index++) {
       image.drawText(font, x, messageTop + index * step, message[index]!, 200);
     }

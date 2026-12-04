@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const path = require('node:path');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 const { bordered, unbordered, edged } = require('./helpers/viewport.cjs');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
@@ -27,7 +28,7 @@ function fixture() {
     '../../graphics/bdffont': { getFont: () => ({}) }, '../../graphics/ui-fonts': { getDefaultSmallFont: () => ({ lineHeight: 12 }) },
     '../../native/settings-store': { onSettingsStoreChanged() {} },
     '../../ui/dashboard-settings': { distanceUnitSetting: { get: () => distanceUnit } },
-    '../../ui/clock-format': loader({}, { './dashboard-settings': { timeFormatSetting: { get: () => timeFormat } } })('app/ui/clock-format.ts'),
+    '../../ui/clock-format': loader({}, { './dashboard-settings': { timeFormatSetting: { get: () => timeFormat } }, '../i18n/ko': i18n() })('app/ui/clock-format.ts'),
     './navigation-sensors': sensor,
     './route-follower': routeMath,
     './destinations': { findSavedDestinationByName: () => null, rememberRecentDestination() {},

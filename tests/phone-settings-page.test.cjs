@@ -226,7 +226,7 @@ test('the phone opens in Korean, and the Language buttons switch the page betwee
   const h = fixture(null);
   assert.match(h.model.koreanLanguageClass, /segment-button-selected/);
   assert.doesNotMatch(h.model.englishLanguageClass, /selected/);
-  assert.match(h.model.phoneInputStyleHint, /시계 리모컨처럼/);
+  assert.match(h.model.phoneInputStyleHint, /워치 리모컨처럼/);
   h.model.onEnglishTap();
   assert.equal(h.store.get('ui.language'), 'en');
   assert.match(h.model.englishLanguageClass, /segment-button-selected/);
