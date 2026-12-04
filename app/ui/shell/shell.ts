@@ -1987,6 +1987,11 @@ class Shell {
     this.openEscapeMenu();
   }
 
+  /** Open the glasses Settings app through the host (ShellConfig.openSettings), e.g. from the R1 quick menu. */
+  openSettings(): void {
+    this.config.openSettings?.();
+  }
+
   /**
    * The system/escape menu: the entries every window shares (Focus app
    * switcher, Voice input, Brightness, Close window) plus Debug. Shell-owned and

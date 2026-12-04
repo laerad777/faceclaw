@@ -15,6 +15,10 @@
 // rasterized by scripts/fork-preview/svg-raster.cjs, the host stand-in for
 // the native icon renderer. Output is 1:1 with the glasses' 576x288 window.
 //
+// The "after" screens run on fixed synthetic data (a clock at 09:41 on
+// 2026-12-04 in Asia/Seoul, made-up notifications, an event and batteries), so
+// the images are reproducible; no real account or device data is involved.
+//
 // Usage: node scripts/render-fork-preview.cjs [--before-ref <git ref>] [--out <dir>]
 const fs = require('node:fs');
 const os = require('node:os');
@@ -35,6 +39,48 @@ const WINDOW_BORDER = 40;
 const PHONE_WIDTH = 320;
 const PHONE_HEIGHT = 520;
 const PHONE_GAP = 16;
+
+/** The fixed "now" every screen is drawn at (09:41 KST). */
+const PREVIEW_NOW_MS = Date.UTC(2026, 11, 4, 0, 41);
+process.env.TZ = 'Asia/Seoul';
+const MINUTE_MS = 60_000;
+
+/** Date with "now" pinned to PREVIEW_NOW_MS, for reproducible clocks and relative times. */
+class PreviewDate extends Date {
+  constructor(...args) {
+    if (args.length === 0) super(PREVIEW_NOW_MS);
+    else super(...args);
+  }
+  static now() { return PREVIEW_NOW_MS; }
+}
+
+/** Synthetic data for the "after" screens. */
+const SAMPLE_NOTIFICATIONS = [
+  ['n1', '김민지', '메시지', '오늘 저녁 7시에 회의실에서 봬요', 2],
+  ['n2', '택배', '배송', '오늘 도착 예정입니다', 15],
+  ['n3', '캘린더', '캘린더', '10:30 주간 회의', 42],
+  ['n4', '은행', '은행', '카드 결제 12,000원', 180],
+  ['n5', '날씨', '날씨', '오후에 비 소식이 있습니다', 300],
+].map(([key, title, appName, text, minutesAgo]) => ({
+  key, title, appName, packageName: `example.${key}`, text, bigText: '', subText: '', infoText: '', summaryText: '',
+  category: '', lines: [], postTime: PREVIEW_NOW_MS - minutesAgo * MINUTE_MS, when: PREVIEW_NOW_MS - minutesAgo * MINUTE_MS, actions: [],
+}));
+const SAMPLE_EVENT = { id: 1, title: '주간 회의', startMs: PREVIEW_NOW_MS + 49 * MINUTE_MS, endMs: PREVIEW_NOW_MS + 109 * MINUTE_MS,
+  allDay: false, location: '본사 3층 회의실', calendarName: 'work' };
+const SAMPLE_BATTERY = { headset: 88, headsetCharging: false, ring: 74, ringCharging: false, watch: null, watchCharging: null,
+  case: null, caseCharging: null };
+const SAMPLE_WEATHER = { current: { condition: 'clear', isDaytime: true, temperatureF: 41 }, lastUpdatedMs: PREVIEW_NOW_MS - MINUTE_MS };
+const SAMPLE_TRANSCRIPT = [
+  { role: 'user', text: '오늘 일정 알려 줘' },
+  { role: 'assistant', text: '오늘은 10시 30분에 주간 회의가 있고, 오후 3시에 치과 예약이 있습니다. 회의 장소는 본사 3층 회의실입니다.' },
+  { role: 'user', text: '회의 전에 알림 맞춰 줘' },
+  { role: 'assistant', text: '10시 20분에 알림을 맞췄습니다. 회의 자료는 메일함에 있습니다.' },
+];
+
+/** An override module: `values`, with anything else an inert stub. */
+function partial(name, values) {
+  return new Proxy(values, { get: (target, property) => (property in target ? target[property] : inert(`${name}.${String(property)}`)) });
+}
 
 /**
  * One app tree loaded for rendering: `root` is a checkout (or extracted tree)
@@ -74,23 +120,25 @@ function createEnv(root, { language = null } = {}) {
       };
     },
     get 'graphics/ui-fonts'() { return fonts; },
-    // icon-grid asks which input came last; the rest of the shell is not drawn here.
-    'ui/shell/shell': { shell: new Proxy({ lastInputWasWatch: () => false }, {
-      get: (target, property) => (property in target ? target[property] : inert(`shell.${String(property)}`)),
-    }) },
+    // What the drawn screens ask the shell; the shell itself is not drawn here.
+    'ui/shell/shell': { shell: partial('shell', { lastInputWasWatch: () => false, getBatteryLevels: () => SAMPLE_BATTERY }) },
+    'native/notification-icons': partial('notification-icons', { readActiveNotifications: () => SAMPLE_NOTIFICATIONS }),
+    'native/calendar': partial('calendar', { readUpcomingEvents: () => [SAMPLE_EVENT] }),
+    'native/weather': partial('weather', { weatherBridge: { snapshot: () => SAMPLE_WEATHER } }),
   };
-  load = createAppLoader({ root, overrides, mocks: { '@nativescript/core': core } });
+  load = createAppLoader({ root, overrides, globals: { Date: PreviewDate }, mocks: { '@nativescript/core': core } });
   const { BdfFont } = load('app/graphics/bdffont.ts');
   const face = (file) => BdfFont.parse(fs.readFileSync(path.join(appDir, 'fonts/terminus', file), 'utf8'));
   const small = face('ter-u16n.bdf');
   const large = face('ter-u24n.bdf');
+  const huge = face('ter-u32n.bdf');
   const hangul = path.join(appDir, 'graphics/hangul-glyphs.ts');
   if (fs.existsSync(hangul)) load('app/graphics/hangul-glyphs.ts').installHangulGlyphs();
   fonts = new Proxy({
     getDefaultSmallFont: () => small, getDefaultMediumFont: () => small, getDefaultLargeFont: () => large,
     defaultUiFontSize: () => 16,
   }, { get: (target, property) => (property in target ? target[property] : inert(`ui-fonts.${String(property)}`)) });
-  return { root, load, store, small, large, isFork: fs.existsSync(path.join(appDir, 'i18n/ko.ts')) };
+  return { root, load, store, small, large, huge, isFork: fs.existsSync(path.join(appDir, 'i18n/ko.ts')) };
 }
 
 /** The app registry's launcher fields, read from app/apps/<id>/index.ts in all-apps.ts order. */
@@ -139,8 +187,21 @@ function framed(env, image) {
   return image;
 }
 
-/** The launcher window: the real IconGrid over the tree's launcher entries. */
+/** The launcher window: the fork's LauncherGridLayer, or (upstream, which does not export it) its IconGrid. */
 function renderLauncher(env) {
+  if (env.isFork) {
+    const { LauncherGridLayer } = env.load('app/apps/launcher/launcher-app.ts');
+    const apps = launcherApps(env);
+    const layer = new LauncherGridLayer({
+      actions: inert('actions'), launchApp() {}, uninstallApp() {}, submitFrame: async () => {}, setSurfaceVisible() {},
+      apps: () => apps.map((app) => ({ appId: app.appId, label: app.title, icon: app.icon, uninstallable: false })),
+    });
+    return { image: framed(env, layer.paint(context(env))), apps };
+  }
+  return renderGridLauncher(env);
+}
+
+function renderGridLauncher(env) {
   const { GrayImage } = env.load('app/graphics/image.ts');
   const { IconGrid, iconGridIconSize } = env.load('app/ui/icon-grid.ts');
   const { renderIcon } = env.load('app/graphics/icons.ts');
@@ -192,6 +253,57 @@ function renderSystemMenu(env) {
   const below = renderLauncher(env).image;
   const image = layer.paint(context(env), () => below.dimmed(CONTEXT_MENU_DIM));
   return { image: framed(env, image), labels };
+}
+
+/** The R1 quick menu (ui/fork-hud/quick-menu.ts) as a double-tap at the launcher's root opens it. */
+function renderQuickMenu(env) {
+  const { QuickMenuLayer } = env.load('app/ui/fork-hud/quick-menu.ts');
+  return { image: framed(env, new QuickMenuLayer().paint(context(env))) };
+}
+
+/** The Notifications app's list (the real NotificationsListLayer) over the sample notifications, the second one opened. */
+function renderNotifications(env) {
+  const { NotificationsListLayer } = env.load('app/ui/notifications.ts');
+  env.load('app/ui/fork-hud/notifications-hud.ts').markNotificationRead(SAMPLE_NOTIFICATIONS[3].key);
+  const layer = new NotificationsListLayer();
+  const ctx = context(env);
+  layer.handleInput({ type: 'scroll-down', timestampMs: 0 }, ctx);
+  return { image: framed(env, layer.paint(ctx)) };
+}
+
+/** AI Chat's compact screen (ui/fork-hud/ai-chat-hud.ts) over a sample conversation, listening. */
+function renderAiChat(env) {
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const { paintAiChatHud } = env.load('app/ui/fork-hud/ai-chat-hud.ts');
+  const image = new GrayImage(WINDOW_WIDTH, WINDOW_HEIGHT, 0);
+  paintAiChatHud(image, env.small, {
+    transcript: SAMPLE_TRANSCRIPT, answerOffset: 0, listening: true, draftText: '내일 날씨는 어때',
+    languageName: '한국어', status: '음성 한국어 | 9:41',
+  });
+  return { image: framed(env, image) };
+}
+
+/** The compact Glanceboard (ui/fork-hud/glance-hud.ts) from glanceHudState over the sample data. */
+function renderGlance(env) {
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const { paintGlanceHud } = env.load('app/ui/fork-hud/glance-hud.ts');
+  const { glanceHudState } = env.load('app/ui/fork-hud/glance-hud-data.ts');
+  const image = new GrayImage(WINDOW_WIDTH, WINDOW_HEIGHT, 0);
+  paintGlanceHud(image, { small: env.small, large: env.huge }, glanceHudState());
+  return { image: framed(env, image) };
+}
+
+/** Navigate's compact guidance (ui/fork-hud/navigate-hud.ts) on a sample route. */
+function renderNavigate(env) {
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const { paintNavigateHud } = env.load('app/ui/fork-hud/navigate-hud.ts');
+  const image = new GrayImage(WINDOW_WIDTH, WINDOW_HEIGHT, 0);
+  paintNavigateHud(image, { small: env.small, large: env.large }, {
+    kind: 'guiding', maneuverType: 'turn', modifier: 'right', distance: '180 m', road: '테헤란로 진입',
+    next: { maneuverType: 'turn', modifier: 'left', distance: '350 m' }, remaining: '2.4 km', remainingSec: 480,
+    arrival: '9:49', status: '9:41',
+  });
+  return { image: framed(env, image) };
 }
 
 /** The copy of a phone page's `tags` elements, in document order (bindings and glyph-only text skipped). */
@@ -297,6 +409,11 @@ function main() {
       'glasses-settings-before.png': renderSettings(before).image,
       'glasses-settings-after.png': renderSettings(after, { section: 'Input & language', openRight: true }).image,
       'glasses-menu-after.png': renderSystemMenu(after).image,
+      'glasses-quick-menu-after.png': renderQuickMenu(after).image,
+      'glasses-ai-chat-after.png': renderAiChat(after).image,
+      'glasses-notifications-after.png': renderNotifications(after).image,
+      'glasses-glanceboard-after.png': renderGlance(after).image,
+      'glasses-navigate-after.png': renderNavigate(after).image,
       'phone-ui-before-after.png': renderPhoneUi(before, after),
     };
     for (const [name, image] of Object.entries(written)) {
@@ -310,4 +427,7 @@ function main() {
 
 if (require.main === module) main();
 
-module.exports = { createEnv, renderLauncher, renderSettings, renderSystemMenu, renderPhoneUi, REPO_ROOT };
+module.exports = {
+  createEnv, renderLauncher, renderSettings, renderSystemMenu, renderQuickMenu, renderAiChat, renderNotifications,
+  renderGlance, renderNavigate, renderPhoneUi, REPO_ROOT,
+};

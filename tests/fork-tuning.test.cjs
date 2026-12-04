@@ -143,7 +143,7 @@ test('Korean copy is one table: known strings translate, unknown strings stay En
   const { tr, uiLanguage } = load('app/i18n/ko.ts', { '../native/settings-store': settingsStore(new Map()) });
   assert.equal(uiLanguage(), 'ko');
   assert.equal(tr('Settings'), '설정');
-  assert.equal(tr('AI Chat'), 'AI 채팅');
+  assert.equal(tr('AI Chat'), 'AI 대화');
   assert.equal(tr('EvenHub'), 'EvenHub', 'brand names stay as written');
   assert.equal(tr('Not in the table'), 'Not in the table');
 });
@@ -184,15 +184,7 @@ function hangulCoverage() {
 }
 
 test('the launcher uses one row while seven or fewer apps are shown', () => {
-  const { launcherColumns } = load('app/apps/launcher/launcher-app.ts', {
-    '../../graphics/ui-fonts': {}, '../../graphics/textwrap': {}, '../../graphics/display-list': {},
-    '../../graphics/glyph-wire': {}, '../../graphics/image': {}, '../../graphics/plane': {}, '../../graphics/icons': {},
-    '../../ui/gestures': {}, '../../ui/layers': {}, '../../ui/menu': {}, '../../ui/menu-animation-pref': {},
-    '../../ui/menu-core': {}, '../../ui/window-menu': {}, '../../ui/dashboard-settings': {},
-    '../../ui/shell/in-process-window': {}, '../../ui/shell/shell': { shell: {} },
-    '../../ui/icon-grid': { IconGrid: class {}, iconGridIconSize() {}, iconGridRowHeight() {} },
-    './launcher-folders': {}, './folder-transition': {}, '../../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
-  });
+  const { launcherColumns } = preview.createEnv(preview.REPO_ROOT).load('app/apps/launcher/launcher-app.ts');
   assert.equal(launcherColumns(7), 7);
   assert.equal(launcherColumns(8), 5);
   assert.equal(launcherColumns(0), 1);
@@ -233,25 +225,82 @@ test('Hangul draws from the bundled LVGL font on the UI faces, scaled to the fac
   assert.ok(Math.ceil(font.measureText('설정')) <= 30);
 });
 
-test('the Korean launcher draws every label in one row of cells, unclipped and inked', () => {
+test('the Korean launcher draws every label in one row of boxed cells, with the focus line under it', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
   const { truncateText } = env.load('app/graphics/textwrap.ts');
   const { tr } = env.load('app/i18n/ko.ts');
   const { image, apps } = preview.renderLauncher(env);
   assert.deepEqual(apps.map((app) => app.appId).sort(), ['ai-chat', 'evenhub', 'glanceboard', 'music', 'navigate', 'notifications', 'terminal']);
-  // Seven columns across the 576px window's content (8px padding each side); IconGrid leaves 8px of each cell to the label's margins.
-  const labelRoom = Math.floor((576 - 16) / 7) - 8;
+  assert.deepEqual(apps.map((app) => tr(app.title)).sort(), ['AI 대화', 'EvenHub', '내비', '알림', '음악', '터미널', '한눈보드'].sort());
+  // Seven columns across the 548px content (14px insets); IconGrid leaves 8px of each cell to the label's margins.
+  const cellWidth = (576 - 28) / 7;
   for (const app of apps) {
     const label = tr(app.title);
-    assert.equal(truncateText(env.small, label, labelRoom), label, `${label} fits its cell`);
+    assert.equal(truncateText(env.small, label, Math.floor(cellWidth) - 8), label, `${label} fits its cell`);
   }
-  // Every cell's label band (under its icon) has ink, Hangul included.
-  const cellWidth = (576 - 16) / 7;
   for (let column = 0; column < 7; column++) {
-    const box = { x: Math.round(8 + column * cellWidth + 4), y: 52, width: Math.floor(cellWidth) - 8, height: 20 };
-    assert.ok(litPixels(image, box) > 20, `label ${column} (${tr(apps[column].title)}) is drawn`);
+    const x = Math.round(14 + column * cellWidth);
+    assert.ok(litPixels(image, { x: x + 4, y: 86, width: Math.floor(cellWidth) - 8, height: 22 }) > 20, `label ${column} is drawn`);
+    assert.ok(litPixels(image, { x, y: 42, width: Math.floor(cellWidth), height: 44 }) > 100, `icon box ${column} is drawn`);
   }
-  assert.equal(litPixels(image, { x: 1, y: 90, width: 574, height: 190 }), 0, 'a single row (inside the window frame)');
+  assert.ok(litPixels(image, { x: 14, y: 118, width: 548, height: 20 }) > 200, 'the focus line under the row');
+  assert.equal(litPixels(image, { x: 1, y: 142, width: 574, height: 112 }), 0, 'nothing else between it and the hint bar');
+});
+
+test('a double-tap at the launcher root opens the R1 quick menu, whose rows switch the language and sensitivity', async () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const { QuickMenuLayer } = env.load('app/ui/fork-hud/quick-menu.ts');
+  const { LauncherGridLayer } = env.load('app/apps/launcher/launcher-app.ts');
+  const pushed = [];
+  const stack = { getBaseSize: () => ({ width: 576, height: 288, padding: { top: 8, right: 8, bottom: 8, left: 8 } }), isFocused: () => true,
+    push: (layer) => pushed.push(layer), pop: () => pushed.pop() };
+  const launcher = new LauncherGridLayer({ actions: {}, launchApp() {}, uninstallApp() {}, submitFrame: async () => {}, setSurfaceVisible() {},
+    apps: () => [{ appId: 'music', label: 'Music', icon: 'music', uninstallable: false }] });
+  launcher.paint({ stack });
+  await launcher.handleInput({ type: 'double-click', timestampMs: 0 }, { stack });
+  assert.equal(pushed.length, 1);
+  assert.ok(pushed[0] instanceof QuickMenuLayer);
+  const menu = pushed[0];
+  menu.handleInput({ type: 'click', timestampMs: 0 }, { stack });
+  assert.equal(env.store.get('ui.language'), 'en', 'the first row switches the language');
+  menu.handleInput({ type: 'scroll-down', timestampMs: 0 }, { stack });
+  menu.handleInput({ type: 'click', timestampMs: 0 }, { stack });
+  assert.equal(env.store.get('voice.listenSensitivity'), '1');
+  // The stored level drives the speech-onset threshold of the real detector.
+  const store = new Map([['voice.listenSensitivity', '2']]);
+  const real = require('./helpers/load-typescript.cjs').loader({}, { '../native/settings-store': settingsStore(store) });
+  real('app/ui/listen-sensitivity.ts');
+  const { SpeechPauseDetector } = real('app/native/speech-pause.ts');
+  const tone = (amplitude) => { const bytes = new Uint8Array(1600); for (let i = 0; i < 800; i++) { const v = i % 2 ? amplitude : -amplitude; bytes[i * 2] = v & 0xff; bytes[i * 2 + 1] = (v >> 8) & 0xff; } return bytes; };
+  const hears = () => { const detector = new SpeechPauseDetector(); detector.accept(tone(500)); for (let i = 0; i < 40; i++) if (detector.accept(tone(0))) return true; return false; };
+  assert.equal(hears(), true, 'at +2 quiet speech (2.3x the floor) counts');
+  store.set('voice.listenSensitivity', '0');
+  assert.equal(hears(), false, 'at 0 it needs 3x the floor');
+  menu.handleInput({ type: 'double-click', timestampMs: 0 }, { stack });
+  assert.equal(pushed.length, 0, 'its own double-tap closes it');
+});
+
+test('the compact Notifications list marks read and selected rows with shapes, and times them relatively', () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const { notificationTime, isNotificationRead } = env.load('app/ui/fork-hud/notifications-hud.ts');
+  const now = Date.UTC(2026, 11, 4, 0, 41);
+  assert.equal(notificationTime(now - 20_000, now), '방금');
+  assert.equal(notificationTime(now - 15 * 60_000, now), '15분 전');
+  const { image } = preview.renderNotifications(env);
+  assert.equal(isNotificationRead('n4'), true);
+  assert.equal(isNotificationRead('n1'), false, 'nothing opens by itself');
+  assert.ok(litPixels(image, { x: 14, y: 36, width: 200, height: 18 }) > 50, 'the badge line');
+});
+
+test('Navigate and Glanceboard say turns and dates in Korean', () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const { maneuverText, tripMinutes } = env.load('app/ui/fork-hud/navigate-hud.ts');
+  assert.equal(maneuverText('turn', 'right'), '우회전');
+  assert.equal(maneuverText('roundabout', ''), '회전교차로');
+  assert.equal(tripMinutes(8 * 60), '8분');
+  assert.equal(tripMinutes(65 * 60), '1시간 5분');
+  const { glanceDate } = env.load('app/ui/fork-hud/glance-hud.ts');
+  assert.equal(glanceDate({ now: new Date(2026, 11, 4), englishDate: 'Fri 4 Dec' }), '12월 4일 금요일');
 });
 
 test('the system menu offers Settings and its footer reads in Korean', () => {
@@ -268,15 +317,24 @@ test('the system menu offers Settings and its footer reads in Korean', () => {
   assert.equal(trHints(gestureHints([[GESTURE_DOUBLE_CLICK, 'back']])), `${GESTURE_DOUBLE_CLICK} back`, 'English shows the glyphs');
 });
 
-test('the Korean HUD screens light at most a quarter of the window', () => {
+test('every Korean HUD screen lights at most a quarter of the window', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
   const screens = {
     launcher: preview.renderLauncher(env).image,
     settings: preview.renderSettings(env, { section: 'Input & language', openRight: true }).image,
     'system menu': preview.renderSystemMenu(env).image,
+    'quick menu': preview.renderQuickMenu(env).image,
+    'AI chat': preview.renderAiChat(env).image,
+    notifications: preview.renderNotifications(env).image,
+    glanceboard: preview.renderGlance(env).image,
+    navigate: preview.renderNavigate(env).image,
   };
+  // Lit: brighter than 12 (a 4bpp level of 1 or more), over all 576x288 pixels.
   for (const [name, image] of Object.entries(screens)) {
-    const share = litPixels(image) / (image.width * image.height);
+    const pixels = image.withDrawsBaked().pixels;
+    let lit = 0;
+    for (const value of pixels) if (value > 12) lit++;
+    const share = lit / pixels.length;
     assert.ok(share <= 0.25, `${name} lights ${(share * 100).toFixed(1)}% of its pixels`);
   }
 });

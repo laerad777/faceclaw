@@ -12,6 +12,7 @@ import { WindowMenuLayer } from "../../ui/window-menu";
 import { createInProcessWindow, type InProcessAppOptions, type InProcessWindow } from "../../ui/shell/in-process-window";
 import { shell } from "../../ui/shell/shell";
 import { VoiceDraft } from "./voice-draft";
+import { forkHudEnabled, maxAnswerOffset, paintAiChatScreen } from "../../ui/fork-hud/ai-chat-hud";
 
 /** The transcript's scrollbar, hugging the window's right padding, and the gap the text keeps from it. */
 const SCROLLBAR_WIDTH = 2;
@@ -21,6 +22,8 @@ class AiChatLayer implements Layer {
   readonly acceptsDirectional = true;
   private firstLine: number | null = null; // null follows the streaming tail
   private maxFirstLine = 0;
+  /** Compact HUD: answers back from the latest (0 = latest). */
+  private answerOffset = 0;
   private selectedId = "";
   private requestRender = () => {};
   private readonly wrappedEntries = new WeakMap<AssistantTranscriptEntry, {
@@ -44,6 +47,12 @@ class AiChatLayer implements Layer {
     const size = ctx.stack.getBaseSize();
     const { padding } = size;
     const image = new GrayImage(size.width, size.height);
+    if (forkHudEnabled()) {
+      const record = this.conversations.current();
+      paintAiChatScreen(image, getDefaultSmallFont(), record.session?.transcript ?? record.history?.transcript ?? [],
+        this.answerOffset, this.draft.active, this.draft.text);
+      return image;
+    }
     const font = getDefaultSmallFont();
     const step = font.lineHeight + 3;
     // The title, and the footer under the transcript, stay put inside the
@@ -103,6 +112,14 @@ class AiChatLayer implements Layer {
     return image;
   }
   handleInput(event: InputEvent): void {
+    const older = event.type === "scroll-up" || event.type === "swipe-up";
+    if (forkHudEnabled() && (older || event.type === "scroll-down" || event.type === "swipe-down")) {
+      // Compact HUD: up pages back to older answers, down returns toward the latest.
+      const record = this.conversations.current();
+      const max = maxAnswerOffset(record.session?.transcript ?? record.history?.transcript ?? []);
+      this.answerOffset = Math.min(max, Math.max(0, this.answerOffset + (older ? 1 : -1)));
+      return;
+    }
     switch (event.type) {
       case "scroll-up": case "swipe-up":
         this.firstLine = Math.max(0, (this.firstLine ?? this.maxFirstLine) - 3); return;

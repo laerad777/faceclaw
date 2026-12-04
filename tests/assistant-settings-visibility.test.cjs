@@ -56,7 +56,9 @@ function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glasse
     '@nativescript/core': { knownFolders: {} },
     '../../apps/launcher/app-visibility': { setAppShown() {}, shownAppIds: () => new Set() },
     './fork-settings': { speechLanguageSetting: { ...dummySetting, id: 'speech-language', label: 'Speech language' },
-      uiLanguageSetting: { ...dummySetting, id: 'ui-language', label: 'Display language' } },
+      uiLanguageSetting: { ...dummySetting, id: 'ui-language', label: 'Display language' },
+      listenSensitivitySetting: { ...dummySetting, id: 'listen-sensitivity', label: 'Listening sensitivity' },
+      compactHudSetting: { ...dummySetting, id: 'compact-hud', label: 'Compact HUD' } },
     '../../graphics/ui-fonts': { getDefaultSmallFont: () => ({}) },
     '../../graphics/logo': { getDashboardLogo: () => null },
     '../../graphics/textwrap': { wrapText: () => [] },
@@ -216,7 +218,7 @@ test('Settings lists the everyday sections first and folds the rest under Advanc
   assert.ok(sections.find(section => section.label === 'Watch').items.length > 0);
   const language = sections.find(section => section.label === 'Input & language');
   // The middle row is phoneInputStyleSetting, a stand-in here.
-  assert.deepEqual([...language.items.map(item => item.label)], ['Display language', 'Setting', 'Speech language']);
+  assert.deepEqual([...language.items.map(item => item.label)], ['Display language', 'Setting', 'Speech language', 'Listening sensitivity', 'Compact HUD']);
 });
 
 test('Whisper server rows appear only while Whisper server is the selected transcription provider', () => {

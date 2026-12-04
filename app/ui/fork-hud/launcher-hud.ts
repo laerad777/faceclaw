@@ -9,7 +9,9 @@ import { truncateText } from "../../graphics/textwrap";
 import { ALL_APPS } from "../../apps/all-apps";
 import { CORE_APP_IDS, visibleLauncherApps } from "../../apps/launcher/app-visibility";
 import { tr } from "../../i18n/ko";
-import { drawHudChrome, drawHudLine, drawHudRight, HUD_L1, HUD_L2, HUD_L3, HUD_SEPARATOR, HUD_SYMBOL_SIZE, type HudFrame } from "./hud";
+import { drawHudChrome, drawHudLine, drawHudRight, HUD_L1, HUD_L2, HUD_L3, HUD_SEPARATOR, HUD_SYMBOL_SIZE, forkHudEnabled, type HudFrame } from "./hud";
+import { hudStatusLine } from "./hud-status";
+import { QuickMenuLayer } from "./quick-menu";
 
 /** Icon box line width. */
 const BOX_LINE = 2;
@@ -30,7 +32,7 @@ const APP_SUMMARIES: Record<string, string> = {
 /** The focus line's text for a grid entry (an app id, or null for a folder). */
 export function launcherSummary(appId: string | null, label: string): string {
   const summary = appId ? APP_SUMMARIES[appId] : undefined;
-  return `${tr("About")}: ${summary ? tr(summary) : label}`;
+  return `${tr("Description")}: ${summary ? tr(summary) : label}`;
 }
 
 const boxed = new WeakMap<GrayImage, { selected: GrayImage; plain: GrayImage }>();
@@ -52,6 +54,11 @@ export function boxedLauncherIcon(icon: GrayImage | null, size: number, selected
   return selected ? pair.selected : pair.plain;
 }
 
+/** A grid cell in the compact HUD: the icon boxed, the selected one (and its label) brightest. */
+export function boxedLauncherCell(label: string, icon: GrayImage | null, size: number, selected: boolean) {
+  return { label, icon: boxedLauncherIcon(icon, size, selected), labelValue: selected ? HUD_L3 : HUD_L2 };
+}
+
 /** "Shown 7/7 | Hidden 9": the core apps shown, and how many other apps the launcher leaves out. */
 export function launcherCounts(): string {
   // Read at paint, not at load: all-apps imports the launcher, which imports this.
@@ -68,11 +75,11 @@ export function launcherCounts(): string {
  */
 export function paintLauncherHud(
   image: GrayImage, font: UiFont, rowHeight: number,
-  focus: { appId: string | null; label: string } | null, status: string,
+  focus: { appId: string | null; label: string } | null,
 ): HudFrame {
   const frame = drawHudChrome(image, font, {
     title: "Launcher | 7 core apps",
-    status,
+    status: hudStatusLine(),
     hints: ["swipe to move", "tap to open", "hold to talk"],
   });
   const gridTop = frame.top + FOCUS_LINE_GAP;
@@ -85,3 +92,5 @@ export function paintLauncherHud(
   return { left: frame.left, right: frame.right, top: gridTop, bottom: gridTop + rowHeight };
 }
 
+
+export { forkHudEnabled, QuickMenuLayer };

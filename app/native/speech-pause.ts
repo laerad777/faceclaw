@@ -2,6 +2,12 @@
 export const TRANSCRIPT_PAUSE_MS = 1500;
 
 export class SpeechPauseDetector {
+  /**
+   * Factor on the speech-onset thresholds, read each sample: below 1 hears
+   * quieter speech. ui/listen-sensitivity.ts installs the stored Listening
+   * sensitivity here.
+   */
+  static thresholdScale: () => number = () => 1;
   private noiseFloor = 220;
   private speaking = false;
   private quietSamples = 0;
@@ -23,7 +29,7 @@ export class SpeechPauseDetector {
       squares += sample * sample;
     }
     const rms = Math.sqrt(squares / count);
-    const threshold = this.noiseFloor * (this.speaking ? 1.8 : 3);
+    const threshold = this.noiseFloor * (this.speaking ? 1.8 : 3) * SpeechPauseDetector.thresholdScale();
     if (rms >= threshold) {
       this.speaking = true;
       this.quietSamples = 0;

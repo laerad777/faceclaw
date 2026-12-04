@@ -16,6 +16,7 @@ import { openWatchAppInstall, watchAppPrompt, type WatchAppPrompt } from './watc
 import { setUiLanguage, tr, uiLanguage, type UiLanguage } from '../i18n/ko';
 import { ALL_APPS } from '../apps/all-apps';
 import { CORE_APP_IDS, setAppShown, shownAppIds } from '../apps/launcher/app-visibility';
+import { formatListenSensitivity, LISTEN_SENSITIVITY_MAX, LISTEN_SENSITIVITY_MIN, setListenSensitivity } from '../ui/listen-sensitivity';
 
 /** One row of the "Apps on the glasses" list: a core app and its launcher switch. */
 export type AppToggle = {
@@ -86,6 +87,24 @@ export class SettingsViewModel extends Observable {
     // settings-page.ts re-translates the page's fixed copy on this one.
     this.notifyPropertyChange("uiLanguage", uiLanguage());
     this.notifyPropertyChange("appToggles", this.appToggles);
+    this.notifyPropertyChange("listenSensitivityLabel", this.listenSensitivityLabel);
+  }
+
+  // ---- listening sensitivity (ui/listen-sensitivity.ts) ----
+
+  get listenSensitivityLabel(): string {
+    return formatListenSensitivity() + " ▾";
+  }
+
+  async onListenSensitivityTap(): Promise<void> {
+    const levels: number[] = [];
+    for (let level = LISTEN_SENSITIVITY_MIN; level <= LISTEN_SENSITIVITY_MAX; level++) levels.push(level);
+    const options = levels.map((level) => formatListenSensitivity(level));
+    const picked = await Dialogs.action({ title: tr("Listening sensitivity"), cancelButtonText: tr("Cancel"), actions: options });
+    const index = options.indexOf(picked);
+    if (index < 0) return;
+    setListenSensitivity(levels[index]!);
+    this.notifyPropertyChange("listenSensitivityLabel", this.listenSensitivityLabel);
   }
 
   // ---- the core apps' launcher switches (app/apps/launcher/app-visibility.ts) ----

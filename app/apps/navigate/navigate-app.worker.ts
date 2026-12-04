@@ -92,6 +92,8 @@ import {
 import { calibrateHeading, normalizeHeading } from "../compass/calibration";
 import { bearingDegrees, haversineMeters, RouteFollower, type RouteProgress } from "./route-follower";
 import { drawManeuverGlyph } from "./maneuver-icons";
+import { forkHudEnabled } from "../../ui/fork-hud/hud";
+import { paintNavigateHud, type NavigateHudState } from "../../ui/fork-hud/navigate-hud";
 
 declare const global: any;
 
@@ -270,6 +272,8 @@ type DestinationEdit = {
 let editing: DestinationEdit | null = null;
 
 let mapMode: MapMode = "follow";
+/** Compact HUD: guidance shows the map and panel instead of the one-glance layout (a tap flips it). */
+let hudMapView = false;
 let zoomOffset = 0;
 let mapImage: GrayImage | null = null;
 let mapFetchedKey = "";
@@ -1415,7 +1419,9 @@ function handleInput(win: NavWindow, event: InputEvent, frameId: number): void {
     return;
   }
   if (event.type === "click") {
-    if (phase === "navigating") {
+    if (phase === "navigating" && forkHudEnabled()) {
+      hudMapView = !hudMapView;
+    } else if (phase === "navigating") {
       mapMode = mapMode === "follow" ? "overview" : "follow";
       resetMapState();
       maybeRefreshMap();
@@ -1608,7 +1614,32 @@ const INSTRUCTION_Y = 70;
 const PANEL_STATUS_GAP = 10;
 const PANEL_ETA_GAP = 6;
 
+/** What the compact HUD's guidance screen shows now (ui/fork-hud/navigate-hud.ts). */
+function navigateHudState(): NavigateHudState {
+  const status = formatClock(Date.now());
+  if (phase === "arrived") return { kind: "arrived", destination: destinationName, status };
+  const step = follower && progress ? follower.route.steps[progress.nextStepIndex] : null;
+  if (!follower || !progress || !step) return { kind: "waiting", status };
+  const after = follower.route.steps[progress.nextStepIndex + 1];
+  return {
+    kind: "guiding",
+    maneuverType: step.maneuverType,
+    modifier: step.maneuverModifier,
+    distance: formatDistanceShort(progress.metersToNextManeuver),
+    road: step.name || step.instruction,
+    next: after ? { maneuverType: after.maneuverType, modifier: after.maneuverModifier, distance: formatDistanceShort(step.distanceMeters) } : null,
+    remaining: formatDistance(progress.remainingMeters),
+    remainingSec: progress.remainingSec,
+    arrival: formatClock(Date.now() + progress.remainingSec * 1000),
+    status,
+  };
+}
+
 function paintNavigating(image: GrayImage, win: NavWindow): void {
+  if (forkHudEnabled() && !hudMapView) {
+    paintNavigateHud(image, { small: smallFont, large: mediumFont }, navigateHudState());
+    return;
+  }
   // Map pane (left).
   const mapSize = mapPaneSize();
   if (mapImage) {

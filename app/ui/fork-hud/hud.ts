@@ -17,7 +17,7 @@
 import type { GrayImage, UiFont } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
 import { getBooleanSetting } from "../../native/settings-store";
-import { tr } from "../../i18n/ko";
+import { tr, uiLanguage } from "../../i18n/ko";
 
 /** The one focused thing on a screen (with ▶ ● ▲ ▣). */
 export const HUD_L3 = 255;
@@ -107,6 +107,11 @@ export function drawHudRight(image: GrayImage, font: UiFont, right: number, y: n
   const left = right - Math.ceil(font.measureText(shown));
   image.drawText(font, left, y, shown, value);
   return left;
+}
+
+/** A labelled count: "새 알림 3건" in Korean, "New notifications 3" in English. */
+export function hudCount(label: string, count: number): string {
+  return uiLanguage() === "ko" ? `${tr(label)} ${count}건` : `${label} ${count}`;
 }
 
 /** The translated parts of a hint or status line, joined with HUD_SEPARATOR. */

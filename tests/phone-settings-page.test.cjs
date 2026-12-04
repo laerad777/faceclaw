@@ -240,13 +240,13 @@ test('the phone opens in Korean, and the Language buttons switch the page betwee
     assert.ok(xml.includes(`{{ ${binding} }}`), `settings-page.xml binds ${binding}`);
   }
   // The footer tells how to reach the glasses Settings app and the hidden apps.
-  assert.match(xml, /hold the ring to open the system menu, then pick Settings/);
+  assert.match(xml, /double-tap the ring in the launcher for the quick menu and pick Open all settings, or hold the ring for the system menu and pick Settings/);
 });
 
 test('the phone Settings page switches the seven core apps on the glasses, in Korean', () => {
   const h = fixture(null);
   const toggles = h.model.appToggles;
-  assert.deepEqual([...toggles.map((toggle) => toggle.label)], ['AI 채팅', '알림', '글랜스', '길안내', '음악', '터미널', 'EvenHub']);
+  assert.deepEqual([...toggles.map((toggle) => toggle.label)], ['AI 대화', '알림', '한눈보드', '내비', '음악', '터미널', 'EvenHub']);
   assert.ok(toggles.every((toggle) => toggle.checked), 'all seven start on');
   toggles[4].onCheckedChange({ value: true });
   assert.equal(h.store.get('launcher.visibleApps'), undefined, 'the binding echoing the current state writes nothing');
