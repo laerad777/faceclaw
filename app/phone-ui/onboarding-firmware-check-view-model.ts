@@ -385,23 +385,17 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
       case "older-faceclaw":
         this.setPhase("flashable");
         this.headline = tr("Firmware Update Available");
-        this.status =
-          trFormat("Your glasses run {0}. This version of Faceclaw needs revision {1}. Tap Install Firmware to update it.", firmware(), REQUIRED_FACECLAW_FIRMWARE_VERSION) +
-          "Tap Install Firmware to update it.";
+        this.status = trFormat("Your glasses run {0}. This version of Faceclaw needs revision {1}. Tap Install Firmware to update it.", firmware(), REQUIRED_FACECLAW_FIRMWARE_VERSION);
         break;
       case "other-custom":
         this.setPhase("flashable");
         this.headline = tr("Other Custom Firmware");
-        this.status =
-          trFormat("Your glasses run {0}. Faceclaw needs its own custom firmware (revision {1}). Tap Install Firmware to replace the current firmware with it.", firmware(), REQUIRED_FACECLAW_FIRMWARE_VERSION) +
-          "Tap Install Firmware to replace the current firmware with it.";
+        this.status = trFormat("Your glasses run {0}. Faceclaw needs its own custom firmware (revision {1}). Tap Install Firmware to replace the current firmware with it.", firmware(), REQUIRED_FACECLAW_FIRMWARE_VERSION);
         break;
       case "flashable-stock":
         this.setPhase("flashable");
         this.headline = tr("Ready to Install");
-        this.status =
-          trFormat("Your glasses run stock firmware {0}. This is compatible \u2014 tap Install Firmware to flash Faceclaw's custom firmware.", version) +
-          "Faceclaw's custom firmware.";
+        this.status = trFormat("Your glasses run stock firmware {0}. This is compatible \u2014 tap Install Firmware to flash Faceclaw's custom firmware.", version);
         break;
       case "newer-stock-validated":
         this.setPhase("newer-validated");
