@@ -32,7 +32,6 @@ export const ko: Record<string, string> = {
   "N": "북",
   "NE": "북동",
   "New game": "새 게임",
-  "Not connected": "연결 안 됨",
   "Not connected.": "연결되지 않았습니다.",
   "Nothing is playing.": "재생 중인 항목이 없습니다.",
   "Nothing to save yet.": "아직 저장할 내용이 없습니다.",

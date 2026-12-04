@@ -18,7 +18,6 @@ export const ko: Record<string, string> = {
   "Follow my location": "내 위치 따라가기",
   "Get a free token in the phone browser": "휴대폰 브라우저에서 무료 토큰 받기",
   "go": "이동",
-  "Home": "집",
   "Loading map...": "지도 불러오는 중...",
   'Locating you for "{0}"...': '"{0}" 안내를 위해 위치 찾는 중...',
   "Locating you for the map...": "지도에 표시할 현재 위치 찾는 중...",

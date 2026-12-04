@@ -26,7 +26,6 @@ export const ko: Record<string, string> = {
   "Tap to type a problem on your phone": "탭하여 휴대폰에서 문제 입력",
   "Say a problem, then \"{0}\"": "문제를 말한 뒤 \"{0}\"라고 말하세요",
   "Tap to say a problem \u2014 or use Voice input to type one": "탭하여 문제를 말하거나 음성 입력으로 입력하세요",
-  "Entered": "입력",
   "Heard": "인식",
   "keep going": "계속",
   "leave it": "그만두기",

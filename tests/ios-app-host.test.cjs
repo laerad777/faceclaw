@@ -232,6 +232,8 @@ test('iOS main page localizes app alert buttons and polls bandwidth only while f
     '../g2/ios-peripheral-identity': { deviceAddressError: () => 'no test devices' },
     './onboarding-state': { isPreviewOnlyMode: () => false },
     '../g2/reconnect-policy': { isAutoReconnectSuppressed: () => false },
+    // This fork's design A shell only rearranges the page; the footer is the page's own.
+    './fork-shell/fork-shell.ios': { installForkShell() {} },
     '../i18n/ko': { tr: message => copy.tr(message) }, '../i18n/phone-localize': { localizePage() {} },
   };
   modules['./keyboard-input-view-model'] = load('app/phone-ui/keyboard-input-view-model.ts', { require: id => modules[id] });

@@ -1034,7 +1034,6 @@ const TABLE: Record<string, string> = {
   "Scan paused. Tap Scan again to look for glasses.": "검색을 일시 정지했습니다. 다시 검색을 탭하여 안경을 찾으세요.",
   "Listening for glasses\u2026": "안경을 찾는 중...",
   "No ring heard yet. Tap the ring to wake it if you have one.": "아직 링을 찾지 못했습니다. 링이 있다면 탭해서 깨우세요.",
-  "Save": "저장",
   "Scan paused.": "검색을 일시 정지했습니다.",
   "Scanning\u2026": "검색 중...",
   "G1 glasses": "G1 안경",
@@ -1404,7 +1403,6 @@ const TABLE: Record<string, string> = {
   "Display off": "화면 꺼짐",
   "Glasses disconnected": "안경 연결 안 됨",
   "Silent mode": "무음 모드",
-  "Launcher": "런처",
   "On-device (Apple)": "기기 내장(Apple)",
 
   // ---- Nightscout ----
