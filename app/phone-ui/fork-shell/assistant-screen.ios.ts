@@ -60,7 +60,7 @@ export function createAssistantScreen(): ShellScreen {
     shown = key;
     content.removeChildren();
 
-    const backends = list("a-list a-list-first");
+    const backends = list("a-list a-list-first a-choices");
     for (const [value, iconName, label] of BACKENDS) {
       backends.addChild(row({
         label: tr(label),
@@ -76,7 +76,7 @@ export function createAssistantScreen(): ShellScreen {
     if (backend === "external") {
       content.addChild(groupLabel(tr("Connection")));
       const connection = list();
-      connection.addChild(row({ label: tr("Status"), value: bridgePhaseValue(phase), valueEmphasis: phase === "connected" }));
+      connection.addChild(row({ label: tr("Status"), value: bridgePhaseValue(phase) }));
       connection.addChild(row({ label: tr("Address"), value: plainValue(host),
         onTap: () => { void edit(assistantBridgeHostSetting, "Address", "text"); } }));
       connection.addChild(row({ label: tr("Port"), value: plainValue(port),
@@ -91,7 +91,7 @@ export function createAssistantScreen(): ShellScreen {
     sending.addChild(switchRow(tr("Send without confirming"), skip, (on) => assistantSkipConfirmationSetting.set(on)));
     // Proactive actions are the bridge agent's; the on-phone model has none.
     if (backend === "external") {
-      sending.addChild(switchRow(tr("Proactive agent actions"), proactive, (on) => assistantAllowProactiveSetting.set(on)));
+      sending.addChild(switchRow(tr("Tell me first"), proactive, (on) => assistantAllowProactiveSetting.set(on)));
     }
     content.addChild(sending);
   }

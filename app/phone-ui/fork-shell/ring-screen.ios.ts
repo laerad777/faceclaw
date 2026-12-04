@@ -103,7 +103,9 @@ export function createRingScreen(): ShellScreen {
     common.className = "a-legend";
     for (const gesture of COMMON) common.addChild(gestureRow(gesture));
     content.addChild(common);
-    content.addChild(groupLabel(tr("Differs by app")));
+    const perApp = groupLabel(tr("Differs by app"));
+    perApp.className += " a-group-apart";
+    content.addChild(perApp);
     for (const gesture of PER_APP) content.addChild(gestureRow(gesture));
   }
 

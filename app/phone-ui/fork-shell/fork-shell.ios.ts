@@ -38,7 +38,8 @@ const PARENT: Partial<Record<ShellMode, ShellMode>> = { glasses: "home", apps: "
 const TITLES: Record<Exclude<ShellMode, "glasses">, string> = {
   home: "Home",
   ring: "Ring controls",
-  assistant: "Assistant",
+  // The tab's word: "AI 비서" over a tab reading "비서" said the same thing twice (item 712).
+  assistant: "Assist",
   settings: "Settings",
   apps: "Apps on the glasses",
 };

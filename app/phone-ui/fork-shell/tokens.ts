@@ -24,5 +24,14 @@ export const ICON_STROKE_PT = 1.75;
 /** The top line's thinner glasses and ring drawings. */
 export const TOP_ICON_STROKE_PT = 1.6;
 
-/** Ring marks (HUD notation A): points per HUD pixel. */
-export const MARK_UNIT_PT = 1.6;
+/** Row icons sit in a column this wide whatever their size, so every label starts at 66 pt. */
+export const ICON_COLUMN_PT = 24;
+
+/**
+ * Ring marks (HUD notation A): points per HUD pixel. The widest mark (swipe,
+ * 28 px) fits the 36 pt mark column, so the words start at 66 pt like row labels.
+ */
+export const MARK_UNIT_PT = 1.25;
+
+/** On/off switches drawn smaller than UIKit's, about 38 x 17 pt (item 712). */
+export const SWITCH_SCALE = 0.6;

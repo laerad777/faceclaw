@@ -4,7 +4,7 @@
  */
 import { AccessibilityRole, AccessibilityState, ContentView, GridLayout, Image, Label, StackLayout, Switch, type View } from "@nativescript/core";
 import { iconSource, type PhoneIconName } from "./icons.ios";
-import { ICON_STROKE_PT } from "./tokens";
+import { ICON_COLUMN_PT, ICON_STROKE_PT, SWITCH_SCALE } from "./tokens";
 import type { IconName } from "../../graphics/icons";
 
 export function text(value: string, className: string): Label {
@@ -34,7 +34,7 @@ export type RowOptions = {
   iconSize?: number;
   /** Text at the right edge. */
   value?: string;
-  /** The value is the state to notice (e.g. connected): HI instead of MID. */
+  /** The value needs attention (e.g. the glasses' firmware): HI instead of MID. */
   valueEmphasis?: boolean;
   /** A control at the right edge instead of a value. */
   trailing?: View;
@@ -62,6 +62,8 @@ export function row(options: RowOptions): GridLayout {
   grid.addChild(bar);
   if (options.icon && options.iconSize) {
     const image = icon(options.icon, options.iconSize, "a-row-icon");
+    // A fixed column (aspectFit centres a smaller icon in it), so labels line up across screens.
+    image.width = ICON_COLUMN_PT;
     GridLayout.setColumn(image, 1);
     grid.addChild(image);
   }
@@ -92,12 +94,20 @@ export function switchRow(label: string, on: boolean, set: (on: boolean) => void
   toggle.checked = on;
   toggle.className = on ? "a-switch a-switch-on" : "a-switch";
   toggle.accessibilityLabel = label;
+  // Drawn smaller, shrunk toward its right edge so it still ends at the list's.
+  toggle.scaleX = SWITCH_SCALE;
+  toggle.scaleY = SWITCH_SCALE;
+  toggle.originX = 1;
   toggle.on("checkedChange", () => {
     toggle.className = toggle.checked ? "a-switch a-switch-on" : "a-switch";
     // Setting `checked` above fires this too; only a real flip writes.
     if (toggle.checked !== on) set(toggle.checked);
   });
-  return row({ label, trailing: toggle });
+  const grid = row({ label, trailing: toggle });
+  // The small switch is no 44 pt target, the row is. A tap on the switch itself is
+  // the switch's own (UIKit keeps it from the row); VoiceOver reads the switch.
+  grid.on("tap", () => { toggle.checked = !toggle.checked; });
+  return grid;
 }
 
 /** The small dim label over a group of rows. */

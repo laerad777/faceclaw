@@ -68,8 +68,8 @@ export function createSettingsScreen(context: ShellContext): ShellScreen {
       onTap: () => { void (warning.visibility === "visible" ? showFirmwareWarning() : openDevices()); } }));
     glasses.addChild(row({ label: tr("Screen brightness"), icon: "sun", iconSize: size, value: brightnessValue(brightness),
       onTap: () => { void pick(tr("Screen brightness"), BRIGHTNESS_VALUES, brightnessValue, brightness, (value) => brightnessSetting.set(value)); } }));
-    glasses.addChild(row({ label: tr("Screen timeout"), icon: "timer", iconSize: size, value: screenTimeoutValue(timeout),
-      onTap: () => { void pick(tr("Screen timeout"), screenTimeoutSetting.values, screenTimeoutValue, timeout, (value) => screenTimeoutSetting.set(value)); } }));
+    glasses.addChild(row({ label: tr("Screen off time"), icon: "timer", iconSize: size, value: screenTimeoutValue(timeout),
+      onTap: () => { void pick(tr("Screen off time"), screenTimeoutSetting.values, screenTimeoutValue, timeout, (value) => screenTimeoutSetting.set(value)); } }));
     glasses.addChild(row({ label: tr("New notifications"), icon: "bell", iconSize: size, value: newNotificationValue(notifications),
       onTap: () => { void pick(tr("New notifications"), newNotificationDisplaySetting.values, newNotificationValue, notifications, (value) => newNotificationDisplaySetting.set(value)); } }));
     glasses.addChild(row({ label: tr("Apps on the glasses"), icon: "layout-grid", iconSize: size, onTap: () => context.show("apps") }));
@@ -81,8 +81,8 @@ export function createSettingsScreen(context: ShellContext): ShellScreen {
       onTap: () => { void pick(tr("Language"), LANGUAGES, (language) => UI_LANGUAGE_NAMES[language], uiLanguage(), setUiLanguage); } }));
     const levels: number[] = [];
     for (let level = LISTEN_SENSITIVITY_MIN; level <= LISTEN_SENSITIVITY_MAX; level++) levels.push(level);
-    phone.addChild(row({ label: tr("Listening sensitivity"), icon: "mic", iconSize: size, value: listenValue(listen),
-      onTap: () => { void pick(tr("Listening sensitivity"), levels, listenValue, listen, setListenSensitivity); } }));
+    phone.addChild(row({ label: tr("Mic sensitivity"), icon: "mic", iconSize: size, value: listenValue(listen),
+      onTap: () => { void pick(tr("Mic sensitivity"), levels, listenValue, listen, setListenSensitivity); } }));
     // Only with a paired Apple Watch: whether it has the watch app, or the way to get it.
     if (watch.visible) {
       phone.addChild(row({

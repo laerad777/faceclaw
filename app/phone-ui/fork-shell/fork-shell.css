@@ -2,10 +2,10 @@
  * This fork's iPhone design A shell (fork-shell.ios.ts). Item 703 directions,
  * section A: black, no cards or boxes, rules and space; hierarchy only by the
  * HUD's three brightness levels and weight:
- *   HI  #F2F2F2  selected rows, active tab, actions, "connected"
- *   MID #929292  body, unselected rows, values, top-line title and numbers
+ *   HI  #F2F2F2  selected rows, active tab, the screen title
+ *   MID #929292  body, unselected rows, values, home actions, top-line numbers
  *   LO  #6A6A6A  group labels, top-line battery icons
- *   rule #2E2E2E, and green #44FF88 only for the app on the glasses now.
+ *   rule #4A4A4A, and green #44FF88 only for the app on the glasses now.
  * Icon and ring-mark sizes are in tokens.ts; keep the two in step.
  * Colours are set outright (no .ns-dark): the shell is black in light mode too.
  *
@@ -29,23 +29,24 @@ Page.main-page.a-page {
 }
 
 /* ---- top line: like the HUD's top bar ---- */
-/* 44: the 15 pt title (18 tall) and 13 above and below. */
+/* 44: the 17 pt title (20 tall) and 12 above and below. */
 .a-top {
   margin: 0 16;
   border-bottom-width: 1;
-  border-bottom-color: #2E2E2E;
+  border-bottom-color: #4A4A4A;
 }
+/* HI and larger than the 13 pt LO group label right under it (item 712). */
 .a-title {
-  font-size: 15;
-  color: #929292;
-  padding: 13 0;
+  font-size: 17;
+  color: #F2F2F2;
+  padding: 12 0;
   vertical-align: middle;
 }
 .a-close {
   font-size: 15;
   color: #F2F2F2;
   min-width: 44;
-  padding: 13 16 13 0;
+  padding: 12 16 12 0;
   vertical-align: middle;
 }
 .a-batteries {
@@ -77,13 +78,17 @@ Page.main-page.a-page {
 .a-row {
   padding: 13 0;
 }
-/* 58: 20 pt text (28 tall) and 15 above and below. */
+/* 58: its 32 pt selection bar (taller than the 20 pt text) and 13 above and below. */
 .a-row-large {
-  padding: 15 0;
+  padding: 13 0;
 }
-/* 52: a switch (31 tall) and 10.5 above and below. */
+/* 52: a switch (28 tall before its scale) and 12 above and below. */
 .a-row-control {
-  padding: 10.5 0;
+  padding: 12 0;
+}
+/* The assistant's two choices: large type, but the 52 of the rows under them. */
+.a-choices .a-row-large {
+  padding: 10 0;
 }
 /* The 2 pt selection bar; its column is the row's 12 pt inset. */
 .a-bar {
@@ -91,6 +96,9 @@ Page.main-page.a-page {
   height: 26;
   margin-right: 10;
   vertical-align: middle;
+}
+.a-row-large .a-bar {
+  height: 32;
 }
 .a-sel .a-bar {
   background-color: #F2F2F2;
@@ -136,7 +144,12 @@ Page.main-page.a-page {
 .a-group-first {
   margin-top: 18;
 }
-/* Switch: on = white track and black knob, off = dark track and dim knob.
+/* The ring legend's per-app group: 43 from the common rows (item 712). */
+.a-group-apart {
+  margin-top: 39;
+}
+/* Switch: on = light grey track (not HI: the switch would outshine the selected row) and black knob,
+ * off = dark track and dim knob. Drawn at SWITCH_SCALE (tokens.ts); the whole row toggles it.
  * The track is the background colour, swapped with the class on each flip
  * (ui.ios.ts switchRow): off-background-color only applies after a flip.
  * Scoped under .a-row: the theme's `.ns-ios Switch` margin outranks a lone class. */
@@ -148,13 +161,14 @@ Page.main-page.a-page {
 }
 .a-row .a-switch-on {
   color: #000000;
-  background-color: #F2F2F2;
+  background-color: #B8B8B8;
 }
 
 /* ---- tabs: text and the launcher's selection underline ---- */
 .a-tabs {
+  margin: 0 16;
   border-top-width: 1;
-  border-top-color: #2E2E2E;
+  border-top-color: #4A4A4A;
 }
 /* 49: 11 above the 15 pt label (22 tall), 5 to the 2 pt underline, 9 below it. */
 .a-tab {
@@ -188,12 +202,12 @@ Page.main-page.a-page {
   padding: 8 0;
 }
 .a-action-icon {
-  tint-color: #F2F2F2;
+  tint-color: #929292;
   horizontal-align: center;
 }
 .a-action-label {
   font-size: 15;
-  color: #F2F2F2;
+  color: #929292;
   margin-top: 8;
   text-align: center;
 }
@@ -205,9 +219,9 @@ Page.main-page.a-page {
 }
 
 /* ---- ring controls: segment and capsule legend ---- */
-/* 22 above the text and 28 from the edge in the design, less each item's touch padding. */
+/* The first label starts at 16, under the title, less each item's 14 touch padding. */
 .a-segment {
-  margin: 9 0 6 14;
+  margin: 9 0 6 2;
 }
 /* 10 + 20 pt label + 10 + 2 pt underline: over 44. */
 .a-segment-item {
@@ -232,13 +246,13 @@ Page.main-page.a-page {
 .a-legend {
   margin-top: 8;
 }
-/* 60: 20 pt word (28 tall) and 16 above and below. */
+/* 60: 20 pt word (28 tall) and 16 above and below. The word starts at 66 like every row label. */
 .a-gesture {
   margin: 0 16;
   padding: 16 0;
 }
 .a-gesture-cell {
-  width: 56;
+  width: 36;
 }
 .a-gesture-mark {
   tint-color: #929292;
