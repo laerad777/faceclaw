@@ -527,7 +527,7 @@ function captureText(env, paint) {
   const rows = [];
   const drawText = GrayImage.prototype.drawText;
   GrayImage.prototype.drawText = function(font, x, y, value, level) {
-    if (value) rows.push({ value, right: x + font.measureText(value) });
+    if (value) rows.push({ value, right: x + font.measureText(value), bottom: y + font.lineHeight });
     return drawText.call(this, font, x, y, value, level);
   };
   try { paint(GrayImage); } finally { GrayImage.prototype.drawText = drawText; }
@@ -652,6 +652,66 @@ test('the dashboard slot picker, the font picker and the voice dialog paint in K
   for (const screen of [ko.slotPicker, ko.fontPicker, ko.starting, ko.listening, ko.menu]) {
     for (const row of screen) assert.ok(row.right <= view.width, row.value);
   }
+});
+
+test('listening windows and full AI chat paint Korean with the bundled font and preserve English', () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  // A bordered RayNeo iO window is narrower and shorter than the G2 band.
+  const view = { width: 476, height: 192, edges: { left: 'border', right: 'border', top: 'border', bottom: 'border' },
+    padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const transcript = [{ role: 'user', text: '안녕하세요.' }, { role: 'assistant', text: '반갑습니다.' }];
+  const record = { id: '1', model: 'auto', reasoning: 'default', history: { transcript } };
+  const voice = loader({}, {
+    './cloud-stt-provider': {}, './speech-analyzer-stt.ios': {}, './mic-recorder.ios': {}, '../i18n/ko': i18n('en'),
+  })('app/native/voice-control.ios.ts').voiceControlBridge;
+  const env = preview.createEnv(ROOT, { language: 'ko', settings: [['hud.compactKorean', false]], overrides: {
+    'native/voice-control': { voiceControlBridge: voice },
+    'native/frame-timings': { startFrame: () => 1, finishFrame() {}, annotateFrame() {},
+      span: (_id, _name, fn) => fn(), spanCurrent: (_name, fn) => fn(), runWithFrame: (_id, fn) => fn() },
+    'ui/shell/shell': { shell: { setTrayIcon() {}, isWindowFocused: () => true, isWindowVisible: () => true,
+      getAssistantConversations: () => ({ current: () => record, title: () => '안녕하세요.', onChanged: () => () => {} }) } },
+    'apps/translate/translate-settings': { resolveTranslateProvider: () => null },
+  } });
+  const options = { actions: {}, submitFrame: async () => {}, setSurfaceVisible() {}, removeSurface() {}, onClosed() {},
+    startContinuousVoiceCapture() {}, stopContinuousVoiceCapture() {} };
+  const translate = env.load('app/apps/translate/translate-app.ts').createTranslateAppWindow(options);
+  const transcribe = env.load('app/apps/transcribe/transcribe-app.ts').createTranscribeAppWindow(options);
+  const chat = env.load('app/apps/ai-chat/ai-chat-app.ts').createAiChatWindow(options);
+  const paint = ({ stack }, viewport = view) => {
+    stack.setBaseSize(viewport);
+    let image;
+    const rows = captureText(env, () => { image = stack.paint()[0].image; });
+    return { rows, viewport, ink: image.withDrawsBaked().pixels.filter(pixel => pixel > 1).length / (image.width * image.height) };
+  };
+  const text = rows => rows.map(({ value }) => value);
+  const chatView = { ...view, width: 576, height: 260 };
+  const ko = [paint(translate), paint(transcribe), paint(chat, chatView)];
+  assert.deepEqual(text(ko[0].rows).slice(0, 2), ['통역', ' / 설정 필요']);
+  const setup = text(ko[0].rows).slice(2);
+  assert.ok(setup.length + 1 <= 7, `${setup.length} body lines plus header: ${setup.join(' | ')}`);
+  assert.equal(setup.join(' '), '다국어 음성 인식이 필요합니다. 설정 > API 키에서 ElevenLabs, OpenAI, Soniox 키 중 하나를 추가하거나, 설정 > 음성에서 Whisper 서버를 선택해 URL을 입력하세요. 탭하여 다시 확인하세요.');
+  assert.deepEqual(text(ko[1].rows), ['받아쓰기', ' / 음성 입력 준비가 되었습니다.']);
+  assert.ok(text(ko[2].rows).includes('나: 안녕하세요.'));
+  assert.ok(text(ko[2].rows).includes('AI 답변: 반갑습니다.'));
+  assert.ok(text(ko[2].rows).includes('길게 눌러 말하고 떼면 전송'));
+  assert.match(text(ko[2].rows).join(' '), /자동 \/ 기본 추론.*탭 메뉴.*더블탭 뒤로.*길게 말하기/);
+  for (const { rows, viewport, ink } of ko) {
+    assert.ok(ink <= 0.25, `${(ink * 100).toFixed(2)}% lit`);
+    for (const row of rows) {
+      assert.ok(row.right <= viewport.width - viewport.padding.right && row.bottom <= viewport.height, row.value);
+    }
+  }
+
+  // Keep the same windows/transcript entries alive: language changes must not reuse cached Korean rows.
+  env.load('app/i18n/ko.ts').setUiLanguage('en');
+  const en = [paint(translate), paint(transcribe), paint(chat, chatView)].map(({ rows }) => text(rows));
+  assert.deepEqual(en[0].slice(0, 2), ['Translate', ' · Setup needed']);
+  assert.equal(en[0].slice(2).join(' '), 'Translate needs a transcription provider that understands any language: add an ElevenLabs, OpenAI, or Soniox API key (Settings > API Keys), or choose Whisper server in Settings > Voice and set its URL. Tap to check again.');
+  assert.deepEqual(en[1], ['Transcribe', ' · Voice input ready.']);
+  assert.ok(en[2].includes('You: 안녕하세요.'));
+  assert.ok(en[2].includes('AI: 반갑습니다.'));
+  assert.ok(en[2].includes('Hold to speak; release to send'));
+  assert.match(en[2].join(' '), /Auto · default reasoning.*● menu.*●● back.*— hold to talk/);
 });
 
 test('Disconnect Other Apps reads in Korean with the Korean button names; English is the original copy', () => {

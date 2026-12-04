@@ -13,7 +13,7 @@ import { createInProcessWindow, type InProcessAppOptions, type InProcessWindow }
 import { shell } from "../../ui/shell/shell";
 import { VoiceDraft } from "./voice-draft";
 import { forkHudEnabled, maxAnswerOffset, paintAiChatScreen } from "../../ui/fork-hud/ai-chat-hud";
-import { tr, trFormat, trHints } from "../../i18n/ko";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 
 /** The transcript's scrollbar, hugging the window's right padding, and the gap the text keeps from it. */
 const SCROLLBAR_WIDTH = 2;
@@ -28,7 +28,7 @@ class AiChatLayer implements Layer {
   private selectedId = "";
   private requestRender = () => {};
   private readonly wrappedEntries = new WeakMap<AssistantTranscriptEntry, {
-    font: UiFont; width: number; text: string; lines: string[];
+    font: UiFont; width: number; text: string; prefix: string; lines: string[];
   }>();
   readonly draft: VoiceDraft;
 
@@ -69,21 +69,24 @@ class AiChatLayer implements Layer {
     const title = this.conversations.title();
     image.drawText(font, left, padding.top, truncateText(font, title, width), 180);
     const label = assistantBackendSetting.get() === "external" ? tr("External agent") :
-      `${assistantModelLabel(record.model)} · ${tr(record.reasoning === "default" ? "default reasoning" : record.reasoning)}`;
-    const footer = wrapText(font, `${label}   ${trHints(gestureHints([
-      [GESTURE_CLICK, "menu"], [GESTURE_DOUBLE_CLICK, "back"], [GESTURE_LONG_PRESS, "hold to talk"],
-    ]))}`, width);
+      trFormat("{0} \u00b7 {1}", assistantModelLabel(record.model), tr(record.reasoning === "default" ? "default reasoning" : record.reasoning));
+    const hints = trHints(gestureHints([
+      [GESTURE_CLICK, "menu"], [GESTURE_DOUBLE_CLICK, "back"], [GESTURE_LONG_PRESS, uiLanguage() === "ko" ? "Talk" : "hold to talk"],
+    ]));
+    const footer = wrapText(font, `${label}   ${hints}`, width);
     const footerY = size.height - padding.bottom - font.lineHeight - step * (footer.length - 1);
     const footerTop = footerY - step * 3 - 12;
     const historyTop = padding.top + step + 10;
     const visible = Math.max(1, Math.floor((footerTop - historyTop - 8) / step));
     const lines: { text: string; color: number }[] = [];
+    const userPrefix = tr("You:"), assistantPrefix = tr("AI:");
     for (const entry of transcript) {
       if (!entry.text) continue;
+      const prefix = entry.role === "user" ? userPrefix : assistantPrefix;
       let wrapped = this.wrappedEntries.get(entry);
-      if (!wrapped || wrapped.font !== font || wrapped.width !== width || wrapped.text !== entry.text) {
-        wrapped = { font, width, text: entry.text,
-          lines: wrapText(font, `${entry.role === "user" ? tr("You") : "AI"}: ${entry.text}`, width - 8) };
+      if (!wrapped || wrapped.font !== font || wrapped.width !== width || wrapped.text !== entry.text || wrapped.prefix !== prefix) {
+        wrapped = { font, width, text: entry.text, prefix,
+          lines: wrapText(font, `${prefix} ${entry.text}`, width - 8) };
         this.wrappedEntries.set(entry, wrapped);
       }
       for (const text of wrapped.lines) {

@@ -235,7 +235,9 @@ test('a parked iOS generation survives unrelated requests and is abandoned if it
 
 test('iOS offers the on-phone model where Apple Intelligence is supported', () => {
   const local = { LOCAL_MODEL: { label: 'Apple Intelligence', id: 'apple-foundation-model' }, isLocalModelReady: () => true, isLocalModelSupported: () => true };
-  const api = loader({ global: { isIOS: true } }, { '../native/local-llm': local })('app/assistant/models.ts');
+  const api = loader({ global: { isIOS: true } }, {
+    '../native/local-llm': local, '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
+  })('app/assistant/models.ts');
   assert.equal(api.ASSISTANT_MODEL_CHOICES.includes('qwen'), true);
   assert.equal(api.supportedAssistantModel('qwen'), 'qwen');
   assert.equal(api.assistantModelLabel('qwen'), 'Apple Intelligence (on-phone)');

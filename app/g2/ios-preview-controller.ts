@@ -65,6 +65,7 @@ import { resolveSpeechLanguage } from '../ui/speech-language'
 import { transcriptionKey, type VoiceProviderSelection } from '../native/cloud-stt-provider'
 import type { PhoneGesture } from '../phone-ui/phone-gestures'
 import { claimGlassesOnboardingAutoLaunch, ONBOARDING_APP_ID } from '../apps/onboarding/onboarding-progress'
+import { tr } from '../i18n/ko'
 
 const SHELL_SURFACE_ID = 'shell'
 // voiceActivity holder for continuous capture (Transcribe), as on Android.
@@ -73,6 +74,8 @@ const SHELL_SURFACE_Z_ORDER = 1
 const LOCK_SURFACE_Z_ORDER = 1000
 /** The shell render loop waits this long for the glasses to take a frame before moving on. */
 const FRAME_TRANSMIT_BACKPRESSURE_TIMEOUT_MS = 2000
+// Keep in sync with the availability check in App_Resources/iOS/src/FaceclawSpeechAnalyzer.swift.
+const SPEECH_ANALYZER_MIN_IOS = 26
 
 export type SessionPhase = 'disconnected' | 'connecting' | 'connected' | 'retrying' | 'disconnecting' | 'error'
 export type SessionState = { phase: SessionPhase; status: string; battery: number | null; charging: boolean | null;
@@ -1230,7 +1233,11 @@ export class IosPreviewController {
     this.continuousClients.set(client, options)
     if (!iosVoiceInput.supportsContinuous(this.voiceProvider())) {
       this.continuousClients.delete(client)
-      this.onError('On-device transcription for Transcribe needs iOS 26 or later; before that, choose a cloud or Whisper server transcription provider (Settings > Voice > Transcription Provider).')
+      // Unavailable can mean an unsupported device on a recent OS, not just an old OS.
+      const recentIos = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion >= SPEECH_ANALYZER_MIN_IOS
+      this.onError(tr(recentIos
+        ? 'On-device transcription is unavailable on this device. Choose a cloud or Whisper server transcription provider (Settings > Voice > Transcription Provider).'
+        : 'On-device transcription for Transcribe needs iOS 26 or later; before that, choose a cloud or Whisper server transcription provider (Settings > Voice > Transcription Provider).'))
       return
     }
     this.syncContinuousRecording()
@@ -1396,12 +1403,12 @@ export class IosPreviewController {
     if (!this.active) { this.logBluetooth('Editing text settings requires opening Faceclaw on the phone'); return false }
     let draft = setting.get()
     while (true) {
-      const result = await Dialogs.prompt({ title: setting.editorTitle, defaultText: draft, inputType: setting.inputKind, okButtonText: 'Save', cancelButtonText: 'Cancel' })
+      const result = await Dialogs.prompt({ title: setting.editorTitle, defaultText: draft, inputType: setting.inputKind, okButtonText: tr('Save'), cancelButtonText: tr('Cancel') })
       if (!result.result) return false
       draft = result.text
       const error = setting.validationError?.(draft)
       if (error) {
-        await Dialogs.alert({ title: setting.editorTitle, message: error, okButtonText: 'OK' })
+        await Dialogs.alert({ title: setting.editorTitle, message: tr(error), okButtonText: tr('OK') })
         continue
       }
       setting.set(draft)

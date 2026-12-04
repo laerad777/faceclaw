@@ -5,7 +5,7 @@ import { createCloudSttClient, usesCloudStt, type VoiceProviderSelection } from 
 import { createSpeechAnalyzerClient, speechAnalyzerSupported } from './speech-analyzer-stt.ios'
 import { MicRecorder } from './mic-recorder.ios'
 import { pcmLevel } from '../util/audio-level'
-import { trFormat } from '../i18n/ko'
+import { tr, trFormat } from '../i18n/ko'
 
 declare const FaceclawSpeech: any
 export type IosMicrophoneSession = {
@@ -144,7 +144,7 @@ export class IosVoiceControlBridge {
     }
     return true
   }
-  get statusText(): string { return this.status }
+  get statusText(): string { return tr(this.status) }
   async startGlassesCapture(session: IosMicrophoneSession, voice: VoiceProviderSelection, log: (message: string) => void, endpointing = false, continuous = false): Promise<void> {
     if (this.joinsContinuous(continuous)) return
     // Speech capture preempts the raw tap; its mic release is queued before this enable, which wins.

@@ -24,6 +24,7 @@ function sharedEnv() {
     '../../native/openai': { streamOpenAiResponse: fail('openai') },
     '../../native/local-llm': localLlm,
     '../native/local-llm': localLlm,
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     '../../native/openai-chat': {
       streamOpenAiCompatibleChat: options => {
         compatible.push(options);
