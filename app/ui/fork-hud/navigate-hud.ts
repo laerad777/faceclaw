@@ -27,9 +27,13 @@ const ARROW_X = HUD_X0 + 1 - ARROW_INK_INSET;
 const HERO_X = 124;
 const HERO_BASELINE = 124;
 const ROAD_BASELINE = 158;
-/** Gaps after the distance and after its unit. */
+/**
+ * Gaps after the distance and after its unit. The design's picture (05-navigate.png,
+ * the reference) has the turn 12px after the unit; its spec table's "+ 18" counts
+ * from the distance's end before the unit gap.
+ */
 const UNIT_GAP = 6;
-const TURN_GAP = 18;
+const TURN_GAP = 12;
 /** The rule above the bottom line, and that line's baseline; its icons' size and top above the baseline. */
 const BOTTOM_RULE_Y = 182;
 const BOTTOM_BASELINE = 214;
