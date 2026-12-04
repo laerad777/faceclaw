@@ -76,6 +76,7 @@ import { syncAssistantBridge } from "../assistant/bridge-sync";
 import { registerWindowTools } from "../assistant/window-tools";
 import { WorkerAppHost } from "../ui/shell/worker-window";
 import { ALL_APPS } from "../apps/all-apps";
+import { withoutHiddenApps } from "../apps/launcher/hidden-apps";
 import { type AppContext, type AppDefinition, type AppLaunchParams, type TextEditorHost } from "../apps/app-definition";
 import { type InProcessAppOptions, type InProcessWindow } from "../ui/shell/in-process-window";
 import { loadPersistedOpenApps, savePersistedOpenApps } from "../ui/shell/open-apps-persistence";
@@ -547,7 +548,8 @@ class DashboardController {
       shouldReconnect: () => this.phase === "connected" && shell.isScreenOn(),
     });
     this.wearRemote = new WearRemote({
-      apps: launchableApps,
+      // The launcher grid's apps: hidden ones stay out (apps.launch keeps them).
+      apps: () => withoutHiddenApps(launchableApps()),
       injectInput: (kind) => this.injectSyntheticRingInput(kind, "watch"),
       launchApp: (appId) => this.launchApp(appId),
       connect: () => this.connect(),

@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
 
-function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glassesType = 'g2', { ios = false } = {}) {
+function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glassesType = 'g2', { ios = false, apps = [] } = {}) {
   let url = initialUrl;
   let model = initialModel;
   let webSearch = false;
@@ -51,6 +51,8 @@ function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glasse
       return property in target ? target[property] : dummySetting;
     },
   });
+  const subMenus = [];
+  const hidden = new Set();
   const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
     './remote-input-menu': { remoteInputMenuItem: () => ({ label: 'Remote input' }) },
     '@nativescript/core': { knownFolders: {} },
@@ -74,14 +76,14 @@ function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glasse
     '../../apps/files/text-viewer': { TextViewerLayer: class {} },
     '../menu': {
       drawRightValueMenuItem() {}, openModalMenu() {},
-      submenuItem: label => ({ label, onSelect() {} }),
+      submenuItem: (label, onSelect) => ({ label, onSelect }),
     },
     '../shell/shell': { shell: { noteUserActivity() {} } },
     '../dashboard-settings': dashboardSettings,
     '../../native/wear-bridge': { wearBridge: {} },
     './settings-panel': {
       SettingsPanelLayer: class { constructor(sections) { this.sections = sections; } },
-      openSettingsSubMenu() {},
+      openSettingsSubMenu(ctx, title, items) { subMenus.push({ title, items }); },
     },
     '../font-picker': { uiFontPickerMenuItem: () => ({ label: 'Font' }) },
     '../notification-filter': { NotificationFilterLayer: class {} },
@@ -91,8 +93,12 @@ function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glasse
       compatibleModelDiscoveryMenuItem: () => ({ label: 'Discover models' }),
     },
     './sse': {},
+    '../../apps/launcher/hidden-apps': {
+      getHiddenApps: () => new Set(hidden),
+      setAppHidden: (appId, on) => { if (on) hidden.add(appId); else hidden.delete(appId); },
+    },
   });
-  const panel = load('app/ui/dashboard/settings-menus.ts').createSettingsPanelLayer();
+  const panel = load('app/ui/dashboard/settings-menus.ts').createSettingsPanelLayer(apps);
   const section = panel.sections.find(item => item.label === 'Assistant');
   assert.ok(section);
   return {
@@ -104,6 +110,8 @@ function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glasse
     setUrl: value => { url = value; },
     setModel: value => { model = value; },
     searchSetting,
+    subMenus,
+    hidden,
   };
 }
 
@@ -112,6 +120,24 @@ test('the Watch section lists its toggles, with no install row where the phone h
   const watch = settingsEnv().sections.find(item => item.label === 'Watch');
   assert.ok(watch.items.length >= 3);
   assert.equal(watch.items.some(item => item.label === 'Install watch app'), false);
+});
+
+test('Customization > Launcher apps toggles each app the glasses can run, in label order', () => {
+  const env = settingsEnv('', 'auto', 'g2', { apps: [
+    { appId: 'launcher', title: 'Apps', showInLauncher: false },
+    { appId: 'timer', title: 'Timer' },
+    { appId: 'compass', title: 'Compass', isSupported: () => false },
+    { appId: 'blocks', title: 'Blocks' },
+  ] });
+  const customization = env.sections.find(section => section.label === 'Customization');
+  customization.items.find(item => item.label === 'Launcher apps').onSelect({});
+  const [{ title, items }] = env.subMenus;
+  assert.equal(title, 'Launcher apps');
+  assert.equal(items.map(item => item.label).join(), 'Blocks,Timer');
+  items[1].onSelect();
+  assert.deepEqual([...env.hidden], ['timer']);
+  items[1].onSelect();
+  assert.deepEqual([...env.hidden], []);
 });
 
 test('Venice web search row follows the current URL and never appears for other providers', () => {

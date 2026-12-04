@@ -3,6 +3,7 @@ import type { KeyboardInputSession } from '../ui/shell/keyboard-input'
 import { acceptInput, resetRingInputFilter } from "../ui/input-monitor";
 import { bindIosNotifications, iosNotificationsChanged, onIosNotificationPopup, readActiveNotifications } from '../native/notification-icons.ios'
 import { launcherEntries } from '../apps/launcher'
+import { withoutHiddenApps } from '../apps/launcher/hidden-apps'
 import { discardZeroedEvenHubPackage, getInstalledEvenHubAppById, installedEvenHubPackageId, uninstallEvenHubPackage } from '../apps/evenhub/installed-apps'
 import { isInstalledPackagePresent } from '../apps/evenhub/updates'
 import { openEvenHubStoreForPackage } from '../apps/evenhub'
@@ -313,7 +314,7 @@ export class IosPreviewController {
     iosVoiceInput.onSpeechEnd(() => this.handleVoiceCaptureEnded())
     for (const app of ALL_APPS) if (app.appId !== 'launcher' && !iosAppUnavailableReason(app.appId)) app.boot?.(this.buildAppContext(app))
     this.wearRemote = new WearRemote({
-      apps: () => ALL_APPS.filter(app => app.showInLauncher !== false && app.isSupported?.() !== false && !iosAppUnavailableReason(app.appId)),
+      apps: () => withoutHiddenApps(ALL_APPS).filter(app => app.showInLauncher !== false && app.isSupported?.() !== false && !iosAppUnavailableReason(app.appId)),
       injectInput: kind => this.injectWatchInput(kind),
       launchApp: id => this.launchApp(id),
       // The watch's Connect/Disconnect are explicit user choices, like the phone's own buttons.

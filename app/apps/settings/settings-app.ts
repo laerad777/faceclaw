@@ -1,3 +1,4 @@
+import { type AppDefinition } from "../app-definition";
 import { type Plane } from "../../graphics/plane";
 import { LayerActions } from "../../ui/layers";
 import { EditTextSettingLayer } from "../../ui/dashboard-settings";
@@ -10,6 +11,8 @@ export const SETTINGS_WINDOW_ID = "settings";
 export const SETTINGS_SURFACE_ID = "window:settings";
 
 export type SettingsAppOptions = {
+  /** Every built-in app, for Customization > Launcher apps. */
+  apps: readonly AppDefinition[];
   actions: LayerActions;
   submitFrame: (planes: Plane[], paintMs: number, frameId: number) => Promise<void>;
   setSurfaceVisible: (visible: boolean) => void;
@@ -37,7 +40,7 @@ export type SettingsAppWindow = {
  * controller, which lives on the main thread.
  */
 export function createSettingsAppWindow(options: SettingsAppOptions): SettingsAppWindow {
-  const panel = createSettingsPanelLayer();
+  const panel = createSettingsPanelLayer(options.apps);
   const inProcess = createInProcessWindow({
     appId: "settings",
     windowId: SETTINGS_WINDOW_ID,

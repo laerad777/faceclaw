@@ -24,7 +24,9 @@ import {
 } from "../../native/asr-model";
 import { TextViewerLayer } from "../../apps/files/text-viewer";
 import type { LayerContext } from "../layers";
-import { drawRightValueMenuItem, openModalMenu, submenuItem, type MenuItem } from "../menu";
+import { drawRightValueMenuItem, drawToggleMenuItem, openModalMenu, submenuItem, type MenuItem } from "../menu";
+import type { AppDefinition } from "../../apps/app-definition";
+import { getHiddenApps, setAppHidden } from "../../apps/launcher/hidden-apps";
 import { shell } from "../shell/shell";
 import {
   anthropicApiKeySetting,
@@ -112,13 +114,16 @@ import { isVeniceApiBaseUrl } from "../../native/openai-chat";
 /** The Settings section the Notifications app's "Settings" menu item opens. */
 export const NOTIFICATIONS_SETTINGS_SECTION = "Notifications";
 
-/** The Settings app's master-detail panel (sections on the left, contents on the right). */
-export function createSettingsPanelLayer(): SettingsPanelLayer {
-  return new SettingsPanelLayer(settingsSections());
+/**
+ * The Settings app's master-detail panel (sections on the left, contents on the right).
+ * `apps` is every built-in app, for Customization > Launcher apps.
+ */
+export function createSettingsPanelLayer(apps: readonly AppDefinition[]): SettingsPanelLayer {
+  return new SettingsPanelLayer(settingsSections(apps));
 }
 
-function settingsSections(): SettingsSection[] {
-  const customizationItems = customizationRows();
+function settingsSections(apps: readonly AppDefinition[]): SettingsSection[] {
+  const customizationItems = customizationRows(apps);
   const voiceItems = voiceRows();
   const sections: SettingsSection[] = [
     {
@@ -337,7 +342,7 @@ function voiceRows(): () => MenuItem[] {
  * array while the switcher position stays put, so the panel's menu sees a
  * stable list between paints.
  */
-function customizationRows(): () => MenuItem[] {
+function customizationRows(apps: readonly AppDefinition[]): () => MenuItem[] {
   // Opens the modal font picker (face, weight, size) for UI text.
   const font = uiFontPickerMenuItem();
   // Left / right / bottom edge, or popup; the dashboard controller moves or
@@ -357,6 +362,8 @@ function customizationRows(): () => MenuItem[] {
   // controller resizes windows when the border's rows come or go.
   const windowBorder = enumSettingMenuItem(windowBorderSetting);
   const rest = [
+    // Submenu: which built-in apps the launcher grid and watch remote show.
+    launcherAppsMenuItem(apps),
     // Submenu: top-bar battery indicator style plus per-device visibility.
     batteryIndicatorsMenuItem(),
     // Submenu: toggles for menu/icon-grid motion and the screen on/off fade.
@@ -381,6 +388,31 @@ function customizationRows(): () => MenuItem[] {
         return sideRows;
     }
   };
+}
+
+/**
+ * Customization > Launcher apps: a toggle per built-in app the paired glasses
+ * can run, in the launcher's label order. Off hides it from the grid (see
+ * apps/launcher/hidden-apps.ts); the launcher repaints on the change.
+ */
+function launcherAppsMenuItem(apps: readonly AppDefinition[]): MenuItem {
+  return submenuItem(
+    "Launcher apps",
+    (ctx) => {
+      const hideable = apps
+        .filter((app) => app.showInLauncher !== false && app.isSupported?.() !== false)
+        .sort((a, b) => a.title.localeCompare(b.title));
+      openSettingsSubMenu(ctx, "Launcher apps", hideable.map((app) => ({
+        label: app.title,
+        onSelect: () => setAppHidden(app.appId, !getHiddenApps().has(app.appId)),
+        render: ({ image, x, y, width, selected }) => {
+          drawToggleMenuItem(image, getDefaultSmallFont(), x, y, width, app.title,
+            !getHiddenApps().has(app.appId), selected, `launcher-app:${app.appId}`);
+        },
+      })));
+    },
+    { description: "Choose which apps the launcher and the watch remote show. A hidden app still works, and the assistant can still open it." },
+  );
 }
 
 /** Notifications > Notification filter: per-app toggles for which notifications pop up. */

@@ -28,6 +28,7 @@ test('the launcher grid leaves out an app the paired glasses cannot run', () => 
     '../../ui/shell/shell': { shell: {} },
     './launcher-app': {},
     '../evenhub/installed-apps': installedApps,
+    './hidden-apps': { withoutHiddenApps: (apps) => apps.slice() },
   });
   let supported = true;
   const apps = [

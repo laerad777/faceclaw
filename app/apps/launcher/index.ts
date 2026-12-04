@@ -6,11 +6,12 @@ import {
   installedEvenHubAppId,
   renderInstalledEvenHubIcon,
 } from "../evenhub/installed-apps";
+import { withoutHiddenApps } from "./hidden-apps";
 
-/** Shared built-in and installed-app listing for both phone hosts. */
+/** Shared built-in and installed-app listing for both phone hosts. Hidden built-in apps are left out. */
 export function launcherEntries(apps: readonly AppDefinition[]) {
   return [
-    ...apps
+    ...withoutHiddenApps(apps)
       .filter((app) => app.showInLauncher !== false && app.isSupported?.() !== false)
       .map((app) => ({
         appId: app.appId,
