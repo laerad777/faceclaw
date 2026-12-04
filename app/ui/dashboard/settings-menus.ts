@@ -28,7 +28,7 @@ import { drawRightValueMenuItem, drawToggleMenuItem, openModalMenu, submenuItem,
 import { setAppShown, shownAppIds } from "../../apps/launcher/app-visibility";
 import type { AppDefinition } from "../../apps/app-definition";
 import { shell } from "../shell/shell";
-import { compactHudSetting, listenSensitivitySetting, speechLanguageSetting, uiLanguageSetting } from "./fork-settings";
+import { compactHudSetting, koreanFontSetting, listenSensitivitySetting, speechLanguageSetting, uiLanguageSetting } from "./fork-settings";
 import { arrangeSettingsSections } from "./settings-layout";
 import {
   anthropicApiKeySetting,
@@ -184,6 +184,7 @@ function settingsSections(): SettingsSection[] {
         enumSettingMenuItem(speechLanguageSetting),
         enumSettingMenuItem(listenSensitivitySetting),
         toggleSettingMenuItem(compactHudSetting),
+        toggleSettingMenuItem(koreanFontSetting),
       ],
     },
     {

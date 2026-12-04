@@ -1,5 +1,5 @@
 import { knownFolders } from "@nativescript/core";
-import type { GrayImage } from "./image";
+import type { GlyphFont, GrayImage } from "./image";
 
 export type Glyph = {
   encoding: number;
@@ -60,10 +60,11 @@ export class BdfFont {
   private readonly glyphs: Map<number, Glyph>;
   /**
    * Glyphs for scripts no BDF face here covers (Hangul; installed by
-   * graphics/hangul-glyphs.ts), at an em of the face's line height. Consulted
-   * after the face and its fallback, before the default char.
+   * graphics/hangul-glyphs.ts), at an em of the face's line height, for the
+   * face asking (its weight picks the Hangul's). Consulted after the face and
+   * its fallback, before the default char.
    */
-  static supplementalGlyph: ((codePoint: number, emPx: number) => Glyph | undefined) | null = null;
+  static supplementalGlyph: ((codePoint: number, emPx: number, host: GlyphFont) => Glyph | undefined) | null = null;
 
   constructor(opts: {
     ascent: number;
@@ -167,7 +168,7 @@ export class BdfFont {
   /** Exact lookup for a single code point, with no default-char substitution. */
   private getExactGlyph(codePoint: number): Glyph | undefined {
     return this.glyphs.get(codePoint) ?? this.fallback?.getExactGlyph(codePoint) ??
-      BdfFont.supplementalGlyph?.(codePoint, this.lineHeight);
+      BdfFont.supplementalGlyph?.(codePoint, this.lineHeight, this);
   }
 
   getGlyph(codePoint: number): Glyph | undefined {
@@ -181,7 +182,7 @@ export class BdfFont {
 
   hasGlyph(codePoint: number): boolean {
     return this.glyphs.has(codePoint) || (this.fallback?.hasGlyph(codePoint) ?? false) ||
-      BdfFont.supplementalGlyph?.(codePoint, this.lineHeight) !== undefined;
+      BdfFont.supplementalGlyph?.(codePoint, this.lineHeight, this) !== undefined;
   }
 
   measureText(text: string): number {

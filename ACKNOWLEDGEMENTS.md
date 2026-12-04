@@ -51,3 +51,9 @@ https://github.com/adobe-fonts/source-han-sans. It is distributed under the SIL
 Open Font License, Version 1.1; see app/fonts/source-han-sans/LICENSE.txt.
 Faceclaw includes the G2's serialized 20 px LVGL build of the font so
 phone-side rendering matches the glasses.
+
+The Korean UI font is Noto Sans KR by Google and Adobe:
+https://github.com/google/fonts/tree/main/ofl/notosanskr. It is distributed
+under the SIL Open Font License, Version 1.1; see app/fonts/noto-sans-kr/OFL.txt.
+Faceclaw includes Regular and Bold instances subset to Hangul
+(scripts/update-korean-font.cjs).

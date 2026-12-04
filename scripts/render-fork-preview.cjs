@@ -85,10 +85,12 @@ function partial(name, values) {
 /**
  * One app tree loaded for rendering: `root` is a checkout (or extracted tree)
  * whose app/ sources run; `language` is the stored ui.language ("ko"/"en",
- * or null for unset, the fork's Korean default).
+ * or null for unset, the fork's Korean default); `settings` are more stored
+ * [key, value] pairs; `overrides` adds or replaces host ports of app modules
+ * (e.g. "native/font-renderer").
  */
-function createEnv(root, { language = null } = {}) {
-  const store = new Map(language ? [['ui.language', language]] : []);
+function createEnv(root, { language = null, settings = [], overrides: extraOverrides = {} } = {}) {
+  const store = new Map([...(language ? [['ui.language', language]] : []), ...settings]);
   const listeners = [];
   const changed = (key) => { for (const listener of listeners) listener(key); };
   const settingsStore = {
@@ -126,6 +128,7 @@ function createEnv(root, { language = null } = {}) {
     'native/calendar': partial('calendar', { readUpcomingEvents: () => [SAMPLE_EVENT] }),
     'native/weather': partial('weather', { weatherBridge: { snapshot: () => SAMPLE_WEATHER } }),
   };
+  Object.assign(overrides, extraOverrides);
   load = createAppLoader({ root, overrides, globals: { Date: PreviewDate }, mocks: { '@nativescript/core': core } });
   const { BdfFont } = load('app/graphics/bdffont.ts');
   const face = (file) => BdfFont.parse(fs.readFileSync(path.join(appDir, 'fonts/terminus', file), 'utf8'));
@@ -430,5 +433,5 @@ if (require.main === module) main();
 
 module.exports = {
   createEnv, renderLauncher, renderSettings, renderSystemMenu, renderQuickMenu, renderAiChat, renderNotifications,
-  renderGlance, renderNavigate, renderPhoneUi, REPO_ROOT,
+  renderGlance, renderNavigate, renderPhoneUi, writePng, REPO_ROOT, WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_BORDER,
 };

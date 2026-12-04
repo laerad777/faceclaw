@@ -8,13 +8,16 @@
  * the face's size so the syllables sit on its baseline at a matching height.
  *
  * installHangulGlyphs() hooks the source into BdfFont and TtfFont; ui-fonts.ts
- * calls it, so every isolate that resolves a UI font gets it. A code point the
- * LVGL font does not map (it has the KS X 1001 syllables, no conjoining jamo)
+ * calls it, so every isolate that resolves a UI font gets it. The bundled
+ * Noto Sans KR TTFs (graphics/hangul-ttf.ts: any size, regular and bold) come
+ * first; these LVGL glyphs draw what they don't. A code point neither maps
  * falls through to the face's own lookup.
  */
 import { knownFolders } from "@nativescript/core";
 import { BdfFont, type Glyph } from "./bdffont";
+import type { GlyphFont } from "./image";
 import { TtfFont } from "./ttf-font";
+import { isKoreanFont, koreanTtfGlyph } from "./hangul-ttf";
 import { lvglGlyph } from "../native/lvgl-font";
 
 /** Same bundled file as graphics/evenhub-font.ts's CJK_ASSET_PATH. */
@@ -130,8 +133,17 @@ function scaleGlyph(codePoint: number, source: SourceGlyph, scale: number): Glyp
   return { ...base, bbxWidth: width, bbxHeight: height, bbxX: left, bbxY: -bottom, coverage };
 }
 
-/** Route Hangul in every BdfFont and TtfFont through hangulGlyph. Idempotent. */
+/**
+ * The Hangul a host face draws: the Korean TTF's, else the LVGL font's. The
+ * Korean TTFs themselves render their own glyphs natively.
+ */
+function supplementalHangul(codePoint: number, emPx: number, host?: GlyphFont): Glyph | undefined {
+  if (isKoreanFont(host)) return undefined;
+  return koreanTtfGlyph(codePoint, emPx, host) ?? hangulGlyph(codePoint, emPx);
+}
+
+/** Route Hangul in every BdfFont and TtfFont through supplementalHangul. Idempotent. */
 export function installHangulGlyphs(): void {
-  BdfFont.supplementalGlyph = hangulGlyph;
-  TtfFont.supplementalGlyph = hangulGlyph;
+  BdfFont.supplementalGlyph = supplementalHangul;
+  TtfFont.supplementalGlyph = supplementalHangul;
 }
