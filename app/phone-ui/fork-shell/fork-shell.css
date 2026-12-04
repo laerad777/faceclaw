@@ -1,0 +1,258 @@
+/*
+ * This fork's iPhone design A shell (fork-shell.ios.ts). Item 703 directions,
+ * section A: black, no cards or boxes, rules and space; hierarchy only by the
+ * HUD's three brightness levels and weight:
+ *   HI  #F2F2F2  selected rows, active tab, actions, "connected"
+ *   MID #929292  body, unselected rows, values, top-line title and numbers
+ *   LO  #6A6A6A  group labels, top-line battery icons
+ *   rule #2E2E2E, and green #44FF88 only for the app on the glasses now.
+ * Icon and ring-mark sizes are in tokens.ts; keep the two in step.
+ * Colours are set outright (no .ns-dark): the shell is black in light mode too.
+ *
+ * Heights are padding around the text, not min-height: a GridLayout measured
+ * without a height bound keeps its content row at the content's height, so a
+ * min-height taller than that leaves the content at the top. Padding keeps it
+ * centred and grows with Dynamic Type. The comments give the design height
+ * at the default text size.
+ */
+Page.main-page.a-page {
+  background-color: #000000;
+  color: #929292;
+}
+.a-frame {
+  background-color: #000000;
+}
+/* Rows and type grow with the system text size (Dynamic Type). */
+.a-scaled {
+  ios-a11y-adjusts-font-size: true;
+  letter-spacing: -0.018;
+}
+
+/* ---- top line: like the HUD's top bar ---- */
+/* 44: the 15 pt title (18 tall) and 13 above and below. */
+.a-top {
+  margin: 0 16;
+  border-bottom-width: 1;
+  border-bottom-color: #2E2E2E;
+}
+.a-title {
+  font-size: 15;
+  color: #929292;
+  padding: 13 0;
+  vertical-align: middle;
+}
+.a-close {
+  font-size: 15;
+  color: #F2F2F2;
+  min-width: 44;
+  padding: 13 16 13 0;
+  vertical-align: middle;
+}
+.a-batteries {
+  vertical-align: middle;
+}
+.a-battery-icon {
+  tint-color: #6A6A6A;
+  margin-right: 5;
+  vertical-align: middle;
+}
+.a-battery-level {
+  font-size: 15;
+  color: #929292;
+  margin-right: 10;
+  vertical-align: middle;
+}
+.a-battery-last {
+  margin-right: 0;
+}
+
+/* ---- lists ---- */
+.a-list {
+  margin: 0 16;
+}
+.a-list-first {
+  margin-top: 14;
+}
+/* 52: 17 pt text (26 tall with the Korean system font) and 13 above and below. */
+.a-row {
+  padding: 13 0;
+}
+/* 58: 20 pt text (28 tall) and 15 above and below. */
+.a-row-large {
+  padding: 15 0;
+}
+/* 52: a switch (31 tall) and 10.5 above and below. */
+.a-row-control {
+  padding: 10.5 0;
+}
+/* The 2 pt selection bar; its column is the row's 12 pt inset. */
+.a-bar {
+  width: 2;
+  height: 26;
+  margin-right: 10;
+  vertical-align: middle;
+}
+.a-sel .a-bar {
+  background-color: #F2F2F2;
+}
+.a-now .a-bar {
+  background-color: #44FF88;
+}
+.a-row-icon {
+  tint-color: #929292;
+  margin-right: 14;
+  vertical-align: middle;
+}
+.a-sel .a-row-icon {
+  tint-color: #F2F2F2;
+}
+.a-row-label {
+  font-size: 17;
+  color: #929292;
+  vertical-align: middle;
+}
+.a-row-large .a-row-label {
+  font-size: 20;
+}
+.a-sel .a-row-label {
+  color: #F2F2F2;
+  font-weight: 600;
+}
+.a-row-value {
+  font-size: 17;
+  color: #929292;
+  text-align: right;
+  margin-left: 12;
+  vertical-align: middle;
+}
+.a-row-value-em {
+  color: #F2F2F2;
+}
+.a-group {
+  margin: 28 16 4 16;
+  font-size: 13;
+  color: #6A6A6A;
+}
+.a-group-first {
+  margin-top: 18;
+}
+/* Switch: on = white track and black knob, off = dark track and dim knob.
+ * The track is the background colour, swapped with the class on each flip
+ * (ui.ios.ts switchRow): off-background-color only applies after a flip.
+ * Scoped under .a-row: the theme's `.ns-ios Switch` margin outranks a lone class. */
+.a-row .a-switch {
+  margin: 0;
+  vertical-align: middle;
+  color: #6A6A6A;
+  background-color: #262626;
+}
+.a-row .a-switch-on {
+  color: #000000;
+  background-color: #F2F2F2;
+}
+
+/* ---- tabs: text and the launcher's selection underline ---- */
+.a-tabs {
+  border-top-width: 1;
+  border-top-color: #2E2E2E;
+}
+/* 49: 11 above the 15 pt label (22 tall), 5 to the 2 pt underline, 9 below it. */
+.a-tab {
+  padding-top: 11;
+}
+.a-tab-label {
+  font-size: 15;
+  color: #929292;
+  horizontal-align: center;
+}
+.a-tab-on .a-tab-label {
+  color: #F2F2F2;
+  font-weight: 600;
+}
+.a-tab-line {
+  width: 20;
+  height: 2;
+  margin: 5 0 9 0;
+  horizontal-align: center;
+}
+.a-tab-on .a-tab-line {
+  background-color: #F2F2F2;
+}
+
+/* ---- home: speak, type, screenshot ---- */
+.a-actions {
+  margin: 0 16 24 16;
+}
+/* 72: the 26 pt icon, 8, the 15 pt label (22 tall), and 8 above and below. */
+.a-action {
+  padding: 8 0;
+}
+.a-action-icon {
+  tint-color: #F2F2F2;
+  horizontal-align: center;
+}
+.a-action-label {
+  font-size: 15;
+  color: #F2F2F2;
+  margin-top: 8;
+  text-align: center;
+}
+.a-action-disabled .a-action-icon {
+  tint-color: #6A6A6A;
+}
+.a-action-disabled .a-action-label {
+  color: #6A6A6A;
+}
+
+/* ---- ring controls: segment and capsule legend ---- */
+/* 22 above the text and 28 from the edge in the design, less each item's touch padding. */
+.a-segment {
+  margin: 9 0 6 14;
+}
+/* 10 + 20 pt label + 10 + 2 pt underline: over 44. */
+.a-segment-item {
+  padding: 10 14 0 14;
+  min-width: 44;
+}
+.a-segment-label {
+  font-size: 17;
+  color: #929292;
+}
+.a-segment-on .a-segment-label {
+  color: #F2F2F2;
+  font-weight: 600;
+}
+.a-segment-line {
+  height: 2;
+  margin-top: 7;
+}
+.a-segment-on .a-segment-line {
+  background-color: #F2F2F2;
+}
+.a-legend {
+  margin-top: 8;
+}
+/* 60: 20 pt word (28 tall) and 16 above and below. */
+.a-gesture {
+  margin: 0 16;
+  padding: 16 0;
+}
+.a-gesture-cell {
+  width: 56;
+}
+.a-gesture-mark {
+  tint-color: #929292;
+  horizontal-align: right;
+  vertical-align: middle;
+}
+.a-gesture-action {
+  font-size: 20;
+  color: #F2F2F2;
+  margin-left: 14;
+  vertical-align: middle;
+}
+.a-gesture-where {
+  font-size: 15;
+  color: #929292;
+  vertical-align: middle;
+}

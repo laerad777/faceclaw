@@ -12,6 +12,7 @@ import { sampleBleTraffic } from '../native/ble-traffic'
 import { onAnySettingChanged, mirrorTouchSetting, showBleBandwidthSetting } from '../ui/dashboard-settings'
 import { loadDeviceAddresses } from '../g2/device-addresses'
 import { deviceAddressError } from '../g2/ios-peripheral-identity'
+import { installForkShell } from './fork-shell/fork-shell.ios'
 
 export function createMainPage(): Page {
   const page = new Page()
@@ -270,6 +271,8 @@ export function createMainPage(): Page {
     pause(); offSettings?.(); offSettings = null
     Application.off(Application.suspendEvent, pause); Application.off(Application.resumeEvent, resume)
   })
+  // This fork: design A's top line, four screens and tabs around the page built above.
+  installForkShell({ page, root, header, mirror, controller, keyboardModel, status: state, warning, openDevices, showFirmwareWarning })
   // Fixed copy in the UI language, again on every return (the language may have changed in Settings).
   localizePage(page)
   page.on('navigatingTo', () => localizePage(page))
