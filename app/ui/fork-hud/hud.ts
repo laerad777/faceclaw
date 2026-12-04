@@ -73,10 +73,27 @@ export function hudText(image: GrayImage, x: number, baseline: number, text: str
   return font.measureText(text);
 }
 
-/** Text ending at `right`; returns its width. */
+/** UTF-16 low surrogates: the second unit of a code point above U+FFFF. */
+const LOW_SURROGATE_FIRST = 0xdc00;
+const LOW_SURROGATE_LAST = 0xdfff;
+
+/**
+ * Text whose ink ends at `right` (its last lit column is right - 1): the last
+ * glyph's trailing side bearing is left out, so right-aligned figures meet the
+ * right axis whatever they end in. Returns the width from where it starts to
+ * `right`.
+ */
 export function hudTextRight(image: GrayImage, right: number, baseline: number, text: string, size: number, value: number, bold = false): number {
-  const width = hudFont(size, bold).measureText(text);
-  hudText(image, right - Math.ceil(width), baseline, text, size, value, bold);
+  const font = hudFont(size, bold);
+  // The last code point: back one more unit when the text ends in a surrogate pair.
+  const end = text.length - 1;
+  const lowSurrogate = end > 0 && text.charCodeAt(end) >= LOW_SURROGATE_FIRST && text.charCodeAt(end) <= LOW_SURROGATE_LAST;
+  const last = text.codePointAt(lowSurrogate ? end - 1 : end);
+  const glyph = last === undefined ? undefined : font.getGlyph(last);
+  const trailing = glyph && glyph.bbxWidth > 0
+    ? Math.max(0, Math.floor((glyph.advance ?? glyph.dwidthX) - glyph.bbxX - glyph.bbxWidth)) : 0;
+  const width = Math.ceil(font.measureText(text)) - trailing;
+  hudText(image, right - width, baseline, text, size, value, bold);
   return width;
 }
 
@@ -110,26 +127,27 @@ export type HudHint = readonly [HudGesture, string];
  * iPhone settings legend if it ever draws them.
  */
 type Capsule = readonly [x0: number, y0: number, x1: number, y1: number, radius: number];
-const PRESS = 2.5;
+/** On whole pixels: a press is 6 thick (rows 5..10 about the centre line y = 8), a line 2 (rows 7..8). */
+const PRESS = 3;
 const LINE = 1;
 const GESTURE_MARKS: Readonly<Record<HudGesture, { width: number; capsules: readonly Capsule[] }>> = {
-  tap: { width: 8, capsules: [[2.5, 8, 5.5, 8, PRESS]] },
-  double: { width: 19, capsules: [[2.5, 8, 5.5, 8, PRESS], [13.5, 8, 16.5, 8, PRESS]] },
-  hold: { width: 24, capsules: [[2.5, 8, 21.5, 8, PRESS]] },
+  tap: { width: 8, capsules: [[3, 8, 5, 8, PRESS]] },
+  double: { width: 19, capsules: [[3, 8, 5, 8, PRESS], [14, 8, 16, 8, PRESS]] },
+  hold: { width: 24, capsules: [[3, 8, 21, 8, PRESS]] },
   "scroll-h": {
     width: 28,
     capsules: [
-      [4, 4.5, 1, 8, LINE], [1, 8, 4, 11.5, LINE], [1.5, 8, 8.5, 8, LINE],
-      [12.5, 8, 15.5, 8, PRESS],
-      [19.5, 8, 26.5, 8, LINE], [24, 4.5, 27, 8, LINE], [27, 8, 24, 11.5, LINE],
+      [5, 5, 2, 8, LINE], [2, 8, 5, 11, LINE], [2, 8, 8, 8, LINE],
+      [13, 8, 15, 8, PRESS],
+      [20, 8, 26, 8, LINE], [23, 5, 26, 8, LINE], [26, 8, 23, 11, LINE],
     ],
   },
   "scroll-v": {
-    width: 11,
+    width: 12,
     capsules: [
-      [2, 3.5, 5.5, 0.8, LINE], [5.5, 0.8, 9, 3.5, LINE],
-      [5.5, 8, 5.5, 8, PRESS],
-      [2, 12.5, 5.5, 15.2, LINE], [5.5, 15.2, 9, 12.5, LINE],
+      [2, 3, 6, 1, LINE], [6, 1, 10, 3, LINE],
+      [6, 8, 6, 8, PRESS],
+      [2, 13, 6, 15, LINE], [6, 15, 10, 13, LINE],
     ],
   },
 };
