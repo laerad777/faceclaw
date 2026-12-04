@@ -164,10 +164,15 @@ export function installForkShell(parts: MainPageParts): Page {
     renderTabs();
   }
 
-  // Every frame: the app on the glasses may have changed (Home's green bar, the glasses view's title).
+  // Every frame: the app on the glasses may have changed (Home's green bar, the glasses view's title),
+  // or the first frame made a screenshot possible. Re-render only then, not at the frame rate.
+  let frameState = "";
   mirror.on("imageSourceChange", () => {
+    const state = `${shell.getForegroundApp()?.appId ?? ""}:${Boolean(mirror.imageSource)}`;
+    if (state === frameState) return;
+    frameState = state;
     screens.home.render();
-    if (mode === "glasses") renderTop();
+    renderTop();
   });
   // The page rewrites its connection status on every change of phase or firmware warning.
   status.on("textChange", () => screens.settings.render());
