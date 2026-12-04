@@ -28,19 +28,19 @@ const HERO_X = 124;
 const HERO_BASELINE = 124;
 const ROAD_BASELINE = 158;
 /**
- * Gaps after the distance and after its unit. The design's picture (05-navigate.png,
- * the reference) has the turn 12px after the unit; its spec table's "+ 18" counts
- * from the distance's end before the unit gap.
+ * The unit follows the distance with no gap ("180m", as the next turn writes
+ * it; the digits' side bearing leaves about their own spacing). The design's
+ * picture (05-navigate.png, the reference) has the turn 12px after the unit.
  */
-const UNIT_GAP = 6;
 const TURN_GAP = 12;
 /** The rule above the bottom line, and that line's baseline; its icons' size and top above the baseline. */
 const BOTTOM_RULE_Y = 182;
 const BOTTOM_BASELINE = 214;
 const SMALL_ICON_SIZE = 18;
 const SMALL_ICON_RISE = 15;
-/** Gaps on the bottom line: icon to text, arrival to minutes, flag to arrival. */
+/** Gaps on the bottom line: icon to text, arrival to minutes, the next turn to the flag, flag to arrival. */
 const ICON_TEXT_GAP = 8;
+const ARRIVAL_GAP = 6;
 const TRIP_GAP = 14;
 const FLAG_GAP = 8;
 
@@ -132,7 +132,7 @@ function splitDistance(distance: string): [string, string] {
 function drawHero(image: GrayImage, icon: HudIconName, figure: string, unit: string, words: string): void {
   drawHudIcon(image, icon, ARROW_X, ARROW_TOP, ARROW_SIZE, HUD_HI, HUD_ARROW_STROKE_PX);
   let x = HERO_X - HUD_BOLD_DIGIT_BEARING;
-  x += Math.round(hudText(image, x, HERO_BASELINE, figure, HUD_SIZE_DISTANCE, HUD_HI, true)) + UNIT_GAP;
+  x += Math.round(hudText(image, x, HERO_BASELINE, figure, HUD_SIZE_DISTANCE, HUD_HI, true));
   if (unit) x += Math.round(hudText(image, x, HERO_BASELINE, unit, HUD_SIZE_UNIT, HUD_MID)) + TURN_GAP;
   hudText(image, x, HERO_BASELINE, hudFit(words, HUD_SIZE_LEAD, hudRight(image) - x, true), HUD_SIZE_LEAD, HUD_HI, true);
 }
@@ -156,11 +156,12 @@ export function paintNavigateHud(image: GrayImage, state: NavigateHudState): voi
 
   image.fillRect(HUD_X0, BOTTOM_RULE_Y, right - HUD_X0, HUD_RULE, HUD_LO);
   const iconTop = BOTTOM_BASELINE - SMALL_ICON_RISE;
-  let tripLeft = right - Math.round(hudTextRight(image, right, BOTTOM_BASELINE, tripMinutes(state.remainingSec), HUD_SIZE_BODY, HUD_MID));
-  tripLeft -= TRIP_GAP;
-  tripLeft -= Math.round(hudTextRight(image, tripLeft, BOTTOM_BASELINE, arrivalText(state.arrival), HUD_SIZE_BODY, HUD_MID));
+  // The trip (arrival and minutes) a level under the next turn.
+  let tripLeft = right - Math.round(hudTextRight(image, right, BOTTOM_BASELINE, tripMinutes(state.remainingSec), HUD_SIZE_BODY, HUD_LO));
+  tripLeft -= ARRIVAL_GAP;
+  tripLeft -= Math.round(hudTextRight(image, tripLeft, BOTTOM_BASELINE, arrivalText(state.arrival), HUD_SIZE_BODY, HUD_LO));
   tripLeft -= FLAG_GAP + SMALL_ICON_SIZE;
-  drawHudIcon(image, "flag", tripLeft, iconTop, SMALL_ICON_SIZE, HUD_MID);
+  drawHudIcon(image, "flag", tripLeft, iconTop, SMALL_ICON_SIZE, HUD_LO);
   if (state.next) {
     const textX = HUD_X0 + SMALL_ICON_SIZE + ICON_TEXT_GAP;
     drawHudIcon(image, maneuverIcon(state.next.maneuverType, state.next.modifier), HUD_X0, iconTop, SMALL_ICON_SIZE, HUD_MID);

@@ -21,8 +21,8 @@ export const LAUNCHER_HUD_ICON_SIZE = 48;
 /** Icon top; the name's baseline; the underline's drop below it and half its length. */
 const ICON_TOP = 104;
 const LABEL_BASELINE = 178;
-const UNDERLINE_DROP = 9;
-const UNDERLINE_HALF = 10;
+const UNDERLINE_DROP = 7;
+const UNDERLINE_HALF = 14;
 /** Room kept between neighbouring names. */
 const LABEL_GAP = 4;
 
@@ -55,9 +55,9 @@ export function compareLauncherHudEntries(a: { label: string; appId?: string }, 
   return rank(a) - rank(b) || a.label.localeCompare(b.label);
 }
 
-/** A cell's width: the span between the axes over seven. */
-function cellPitch(windowWidth: number): number {
-  return (windowWidth - HUD_X0 - HUD_MARGIN) / LAUNCHER_HUD_COLUMNS;
+/** Column `column`'s left edge: the span between the axes over seven, on whole pixels so the last cell ends on the right axis. */
+function cellEdge(windowWidth: number, column: number): number {
+  return HUD_X0 + Math.round((column * (windowWidth - HUD_X0 - HUD_MARGIN)) / LAUNCHER_HUD_COLUMNS);
 }
 
 /** The first cell on the page showing `selected`. */
@@ -83,13 +83,14 @@ export function paintLauncherHud(image: GrayImage, cells: readonly LauncherHudCe
     status,
     hints: [["scroll-h", "Move"], ["tap", "Open"], ["hold", "Menu"]],
   });
-  const pitch = cellPitch(image.width);
   const first = pageStart(selected);
   for (let column = 0; column < LAUNCHER_HUD_COLUMNS; column++) {
     const index = first + column;
     const cell = cells[index];
     if (!cell) break;
-    const center = HUD_X0 + pitch * (column + 0.5);
+    const left = cellEdge(image.width, column);
+    const pitch = cellEdge(image.width, column + 1) - left;
+    const center = left + pitch / 2;
     const focused = index === selected;
     const value = focused ? HUD_HI : HUD_MID;
     drawCellIcon(image, cell, Math.round(center - LAUNCHER_HUD_ICON_SIZE / 2), value);
@@ -101,8 +102,8 @@ export function paintLauncherHud(image: GrayImage, cells: readonly LauncherHudCe
 /** The cell index under a touch on the phone's mirror at (x, y), or null. */
 export function launcherHudCellAt(image: { width: number }, x: number, y: number, count: number, selected: number | null): number | null {
   if (y < ICON_TOP || y > LABEL_BASELINE + UNDERLINE_DROP + HUD_BAR || x < HUD_X0) return null;
-  const pitch = cellPitch(image.width);
-  const column = Math.floor((x - HUD_X0) / pitch);
+  let column = 0;
+  while (column < LAUNCHER_HUD_COLUMNS && x >= cellEdge(image.width, column + 1)) column++;
   const index = pageStart(selected) + column;
   return column < LAUNCHER_HUD_COLUMNS && index < count ? index : null;
 }

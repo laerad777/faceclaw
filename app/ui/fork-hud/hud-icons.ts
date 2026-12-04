@@ -78,15 +78,30 @@ export const HUD_ICON_SVGS = {
     '<svg viewBox="0 0 24 24" fill="none"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5 5.5 5.5 0 0 1-5.5 5.5H11"/></svg>',
   x:
     '<svg viewBox="0 0 24 24" fill="none"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
-  // Drawn for the HUD (no Lucide equivalent): glasses, 20x14 in a 24x16.8 box at the top of the square.
+  // Drawn for the HUD (no Lucide equivalent): glasses, two lenses on the square's middle line.
   glasses:
     '<svg viewBox="0 0 24 24" fill="none"><circle cx="5.5" cy="12" r="4"/><circle cx="18.5" cy="12" r="4"/><path d="M9.5 12q2.5-2 5 0"/></svg>',
   // The R1 ring seen at an angle.
   ring:
-    '<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="9.5" ry="5.5"/><path d="M5.5 10.5a6.5 2.5 0 0 1 13 0"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="10" ry="7"/><path d="M7 12a5 2.5 0 0 0 10 0"/></svg>',
 } as const;
 
 export type HudIconName = keyof typeof HUD_ICON_SVGS;
+
+/**
+ * A row icon's ink, lines included, across its longer side: the ring menu's
+ * rows and AI Chat's mic. The antialiased edge adds about a pixel, so they
+ * keep inside an 18px square.
+ */
+export const HUD_ROW_ICON_INK_PX = 17;
+/** How far an outline's longer side spans its 24-unit grid: most Lucide outlines here span 20, these less. */
+const DEFAULT_SPAN_UNITS = 20;
+const SPAN_UNITS: Partial<Record<HudIconName, number>> = { calendar: 19, hash: 18, "layout-grid": 18, x: 12 };
+
+/** The size to render `name` at so its ink is `inkPx` across, whatever its outline spans. */
+export function hudIconSizeForInk(name: HudIconName, inkPx: number, strokePx = HUD_ICON_STROKE_PX): number {
+  return Math.round(((inkPx - strokePx) * VIEWBOX_UNITS) / (SPAN_UNITS[name] ?? DEFAULT_SPAN_UNITS));
+}
 
 const rendered = new Map<string, GrayImage | null>();
 

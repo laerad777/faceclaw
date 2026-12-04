@@ -19,7 +19,7 @@ import {
 } from "../native/notification-icons";
 import { setNotificationSourceEnabled } from "../native/notification-sources";
 import { notificationIconSize } from "../native/notification-icon-size";
-import { notificationEmptyMessage } from "../native/notification-access";
+import { notificationEmptyMessage, notificationListenerState } from "../native/notification-access";
 import { noteStaleDataUsed, renderPassAllowsStaleData } from "../util/render-freshness";
 import { type InputEvent } from "./gestures";
 import { type Layer, type LayerContext, type PaintBelow } from "./layers";
@@ -155,7 +155,9 @@ export class NotificationsListLayer implements Layer {
     const notifications = readActiveNotifications(MAX_NOTIFICATIONS);
     const selectedIndex = this.resolveSelectedIndex(notifications);
     if (forkHudEnabled()) {
-      paintNotificationsScreen(image, notifications, selectedIndex, notificationEmptyMessage());
+      const listener = notifications.length ? null : notificationListenerState();
+      const blocked = listener === "no-access" || listener === "stuck";
+      paintNotificationsScreen(image, notifications, selectedIndex, blocked ? notificationEmptyMessage() : null);
       return image;
     }
     const layouts = notifications.map((notification, index) =>

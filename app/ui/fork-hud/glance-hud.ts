@@ -22,7 +22,7 @@ const WEATHER_X = 44;
 const WEATHER_BASELINE = 200;
 /** The column rule (x, rows), and the right column's x. */
 const COLUMN_RULE_X = 276;
-const COLUMN_RULE_TOP = 80;
+const COLUMN_RULE_TOP = 78;
 const COLUMN_RULE_BOTTOM = 208;
 const RIGHT_X = 300;
 /** Right column: the countdown, event and place baselines; the place's icon (size, top) and text x. */
@@ -34,7 +34,7 @@ const PLACE_ICON_TOP = 142;
 const PLACE_X = 326;
 const PLACE_BASELINE = 157;
 /** The rule over the notifications figure, its bell (size, top), the figure's x and baseline, and the gap before its label. */
-const FIGURE_RULE_Y = 174;
+const FIGURE_RULE_Y = 171;
 const BELL_SIZE = 20;
 const BELL_TOP = 184;
 const FIGURE_X = 328;
@@ -123,11 +123,15 @@ export function paintGlanceHud(image: GrayImage, state: GlanceHudState): void {
       hudText(image, PLACE_X, PLACE_BASELINE, hudFit(event.place, HUD_SIZE_BODY, right - PLACE_X), HUD_SIZE_BODY, HUD_MID);
     }
   } else {
-    hudText(image, RIGHT_X, COUNTDOWN_BASELINE, tr("No upcoming events"), HUD_SIZE_BODY, HUD_MID);
+    hudText(image, RIGHT_X, COUNTDOWN_BASELINE, tr("No events"), HUD_SIZE_BODY, HUD_MID);
   }
   image.fillRect(RIGHT_X, FIGURE_RULE_Y, right - RIGHT_X, HUD_RULE, HUD_LO);
-  const lit = state.newNotifications > 0 ? HUD_HI : HUD_MID;
-  drawHudIcon(image, "bell", RIGHT_X, BELL_TOP, BELL_SIZE, lit);
-  const figureWidth = hudText(image, FIGURE_X, FIGURE_BASELINE, String(state.newNotifications), HUD_SIZE_LEAD, lit, true);
+  if (state.newNotifications === 0) {
+    drawHudIcon(image, "bell", RIGHT_X, BELL_TOP, BELL_SIZE, HUD_MID);
+    hudText(image, FIGURE_X, FIGURE_BASELINE, tr("No notifications"), HUD_SIZE_BODY, HUD_MID);
+    return;
+  }
+  drawHudIcon(image, "bell", RIGHT_X, BELL_TOP, BELL_SIZE, HUD_HI);
+  const figureWidth = hudText(image, FIGURE_X, FIGURE_BASELINE, String(state.newNotifications), HUD_SIZE_LEAD, HUD_HI, true);
   hudText(image, Math.round(FIGURE_X + figureWidth) + FIGURE_LABEL_GAP, FIGURE_BASELINE, tr("New notifications"), HUD_SIZE_BODY, HUD_MID);
 }

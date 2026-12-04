@@ -59,7 +59,7 @@ class PreviewDate extends Date {
 const SAMPLE_NOTIFICATIONS = [
   ['n1', '김대리', '메시지', 'com.example.messages', 'msg', '3월 정산서 최종본 확인 부탁드립니다', 2],
   ['n2', '택배', '우체국', 'kr.co.epost', '', '우체국 반품 수거 14시 방문 예정', 15],
-  ['n3', '슬랙', 'Slack', 'com.Slack', '', 'iOS 빌드 통과, PR 확인 대기 중', 28],
+  ['n3', '슬랙', 'Slack', 'com.Slack', '', '아이폰 빌드 통과, 병합 요청 대기', 28],
   ['n4', '캘린더', '캘린더', 'com.example.calendar', 'event', '오전 10시 30분 주간 회의', 60],
 ].map(([key, title, appName, packageName, category, text, minutesAgo]) => ({
   key, title, appName, packageName, text, bigText: '', subText: '', infoText: '', summaryText: '',
@@ -78,7 +78,7 @@ const SAMPLE_TRANSCRIPT = [
   { role: 'user', text: '오늘 오후 일정 뭐 있어?' },
   { role: 'assistant', text: '오후 2시 반, 강남역에서 팀 미팅\n지금 출발하면 20분 일찍 도착해요.' },
 ];
-const SAMPLE_DRAFT = '내일 날씨도 알려';
+const SAMPLE_DRAFT = '내일 날씨 알려줘';
 
 /** An override module: `values`, with anything else an inert stub. */
 function partial(name, values) {
