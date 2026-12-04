@@ -12,6 +12,5 @@
   ["app/apps/navigate/navigate-app.worker.ts","Stop the current navigation session."],
   ["app/apps/navigate/navigate-app.worker.ts","Travel mode (default driving)."],
   ["app/apps/navigate/navigate-app.worker.ts","{0} and {1} remaining; "],
-  ["app/apps/navigate/navigate-app.worker.ts","{0} ft"],
-  ["app/apps/navigate/navigate-app.worker.ts","{0} minutes"]
+  ["app/apps/navigate/navigate-app.worker.ts","{0} ft"]
 ]

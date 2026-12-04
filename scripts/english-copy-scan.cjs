@@ -118,6 +118,7 @@ const EXCEPTIONS = [
   { file: 'app/ui/shell/geometry.ts', where: 'return displayLayout', reason: 'a display layout id, not copy' },
   { file: 'app/phone-ui/conversation-view-model.ts', where: 'lines =', text: 'neutral', reason: 'an emotion id for the sentiment graph, not copy' },
   { file: 'app/ui/fork-hud/navigate-hud.ts', where: 'return nextTurnText', reason: 'the English branch; uiLanguage() "ko" builds the Korean beside it' },
+  { file: 'app/phone-ui/fork-shell/icons.ios.ts', where: 'body =', reason: 'SVG markup for a drawn icon, not copy' },
 ];
 /** EXCEPTIONS rules that matched a finding in this run (scan() reports the rest as stale). */
 const usedExceptions = new Set();
