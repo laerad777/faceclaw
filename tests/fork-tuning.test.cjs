@@ -55,7 +55,7 @@ test('unset launcher visibility offers only the daily apps, and a stored set rep
     '../../native/settings-store': settingsStore(store),
     '../app-definition': {},
   });
-  assert.deepEqual([...api.CORE_APP_IDS], ['ai-chat', 'notifications', 'glanceboard', 'navigate', 'music', 'terminal']);
+  assert.deepEqual([...api.CORE_APP_IDS], ['ai-chat', 'notifications', 'glanceboard', 'navigate', 'music', 'terminal', 'evenhub']);
   const apps = [
     { appId: 'launcher', showInLauncher: false },
     { appId: 'ai-chat' },
@@ -67,7 +67,7 @@ test('unset launcher visibility offers only the daily apps, and a stored set rep
   assert.deepEqual(api.visibleLauncherApps(apps).map((app) => app.appId), ['ai-chat', 'music']);
   api.setAppShown('blocks', true);
   assert.deepEqual(JSON.parse(store.get('launcher.visibleApps')), [
-    'ai-chat', 'blocks', 'glanceboard', 'music', 'navigate', 'notifications', 'terminal',
+    'ai-chat', 'blocks', 'evenhub', 'glanceboard', 'music', 'navigate', 'notifications', 'terminal',
   ]);
   assert.deepEqual(api.visibleLauncherApps(apps).map((app) => app.appId), ['ai-chat', 'blocks', 'music']);
   api.setAppShown('ai-chat', false);
@@ -122,4 +122,62 @@ test('cloud captures use the speech-language setting on both phone hosts', () =>
   const menus = fs.readFileSync(path.join(__dirname, '../app/ui/dashboard/settings-menus.ts'), 'utf8');
   assert.match(menus, /enumSettingMenuItem\(speechLanguageSetting\)/);
   assert.match(menus, /label: "Apps"/);
+});
+
+test('Korean copy is one table: known strings translate, unknown strings stay English', () => {
+  const { tr, uiLanguage } = load('app/i18n/ko.ts', { '../native/settings-store': settingsStore(new Map()) });
+  assert.equal(uiLanguage(), 'ko');
+  assert.equal(tr('Settings'), '설정');
+  assert.equal(tr('EvenHub'), '이븐허브');
+  assert.equal(tr('Not in the table'), 'Not in the table');
+});
+
+test('Korean copy uses only Hangul syllables the bundled glasses font maps', () => {
+  const source = fs.readFileSync(path.join(__dirname, '../app/i18n/ko.ts'), 'utf8');
+  const hangul = source.match(/[\uAC00-\uD7A3]/g) ?? [];
+  const font = hangulCoverage();
+  const missing = hangul.filter((ch) => !font.has(ch.codePointAt(0)));
+  assert.deepEqual(missing, []);
+  assert.equal(/[\u1100-\u11FF\u00B7\u2026\u2014\u2018\u2019]/.test(source), false);
+});
+
+function hangulCoverage() {
+  const bytes = fs.readFileSync(path.join(__dirname, '../app/fonts/source-han-sans/SourceHanSansSC-Light-20.lvgl.bin'));
+  const base = 0x80100000;
+  const u16 = (o) => bytes[o] | (bytes[o + 1] << 8);
+  const u32 = (o) => (u16(o) | (u16(o + 2) << 16)) >>> 0;
+  const descriptor = (u32(0x34) >>> 0) - base;
+  const cmaps = (u32(descriptor + 8) >>> 0) - base;
+  const cmapCount = u16(descriptor + 18) & 0x1ff;
+  const covered = new Set();
+  for (let i = 0; i < cmapCount; i++) {
+    const address = cmaps + i * 20;
+    const start = u32(address);
+    const length = u16(address + 4);
+    const listPointer = u32(address + 8);
+    const listLength = u16(address + 16);
+    const type = bytes[address + 18];
+    const count = type === 2 || type === 0 ? length : listLength;
+    const list = type === 3 || type === 1 ? (listPointer >>> 0) - base : -1;
+    for (let index = 0; index < count; index++) {
+      const codePoint = start + (list < 0 ? index : u16(list + index * 2));
+      if (codePoint >= 0xac00 && codePoint <= 0xd7a3) covered.add(codePoint);
+    }
+  }
+  return covered;
+}
+
+test('the launcher uses one row while seven or fewer apps are shown', () => {
+  const { launcherColumns } = load('app/apps/launcher/launcher-app.ts', {
+    '../../graphics/ui-fonts': {}, '../../graphics/textwrap': {}, '../../graphics/display-list': {},
+    '../../graphics/glyph-wire': {}, '../../graphics/image': {}, '../../graphics/plane': {}, '../../graphics/icons': {},
+    '../../ui/gestures': {}, '../../ui/layers': {}, '../../ui/menu': {}, '../../ui/menu-animation-pref': {},
+    '../../ui/menu-core': {}, '../../ui/window-menu': {}, '../../ui/dashboard-settings': {},
+    '../../ui/shell/in-process-window': {}, '../../ui/shell/shell': { shell: {} },
+    '../../ui/icon-grid': { IconGrid: class {}, iconGridIconSize() {}, iconGridRowHeight() {} },
+    './launcher-folders': {}, './folder-transition': {},
+  });
+  assert.equal(launcherColumns(7), 7);
+  assert.equal(launcherColumns(8), 5);
+  assert.equal(launcherColumns(0), 1);
 });

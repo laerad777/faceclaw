@@ -10,6 +10,7 @@ import { MENU_ANIMATION_KEY, menuAnimationDurationMs, nextAnimationToken, setMen
 import { Menu, MENU_HIGHLIGHT_FILL, MENU_HIGHLIGHT_STROKE } from "./menu-core";
 
 import { GESTURE_DOUBLE_CLICK, InputEvent } from "./gestures";
+import { tr } from "../i18n/ko";
 import { LIST_ROW_TEXT_INSET, lineStep, listRowHeight, menuTitleHeight } from "./metrics";
 
 // Menu<T> and IconGrid consult this (through their motion classes) at each
@@ -275,7 +276,7 @@ export function submenuItem(
     render: ({ image, x, y, width, height, selected, disabled, text }) => {
       const font = getDefaultSmallFont();
       const value = disabled ? 70 : selected ? 255 : 200;
-      image.drawText(font, x, y + LIST_ROW_TEXT_INSET, text, value);
+      image.drawText(font, x, y + LIST_ROW_TEXT_INSET, tr(text), value);
       drawSubmenuIndicator(image, font, x, y, width, height, value);
     },
   };
@@ -344,7 +345,7 @@ export function drawToggleMenuItem(
   const switchX = x + width - TOGGLE_SWITCH_WIDTH - 2;
   // Center the switch on the row's line box (legacy y+1 at the 12px default).
   const switchY = y + Math.max(1, Math.round((listRowHeight(font) - 2 - TOGGLE_SWITCH_HEIGHT) / 2));
-  image.drawText(font, x, y + LIST_ROW_TEXT_INSET, label, 200);
+  image.drawText(font, x, y + LIST_ROW_TEXT_INSET, tr(label), 200);
   image.drawToggleSwitch(switchX, switchY, enabled, selected,
     motionKey === undefined ? undefined : toggleAnimation(motionKey, enabled));
 }
@@ -358,9 +359,10 @@ export function drawRightValueMenuItem(
   label: string,
   value: string,
 ): void {
-  image.drawText(font, x, y + LIST_ROW_TEXT_INSET, label, 200);
-  const valueX = x + width - font.measureText(value) - 2;
-  image.drawText(font, valueX, y + LIST_ROW_TEXT_INSET, value, 220);
+  image.drawText(font, x, y + LIST_ROW_TEXT_INSET, tr(label), 200);
+  const shown = tr(value);
+  const valueX = x + width - font.measureText(shown) - 2;
+  image.drawText(font, valueX, y + LIST_ROW_TEXT_INSET, shown, 220);
 }
 
 /** How far context menus (window and system) dim the content beneath them. */
@@ -405,11 +407,11 @@ export class MenuLayer implements Layer {
             height: height - 2,
             selected,
             disabled,
-            text: item.label,
+            text: tr(item.label),
             ctx: this.paintCtx!,
           });
         } else {
-          image.drawText(font, x + MENU_ROW_TEXT_INSET, y + LIST_ROW_TEXT_INSET, item.label,
+          image.drawText(font, x + MENU_ROW_TEXT_INSET, y + LIST_ROW_TEXT_INSET, tr(item.label),
             disabled ? 70 : selected ? 255 : 200);
         }
       },

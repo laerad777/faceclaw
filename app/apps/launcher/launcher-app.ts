@@ -24,6 +24,12 @@ import {
 import { shell, type ShellWindow } from "../../ui/shell/shell";
 import { folderTransitionList, type FolderTransition } from "./folder-transition";
 
+/** Columns for the daily grid: one row while seven or fewer apps are shown, else the stock five. */
+export function launcherColumns(count: number): number {
+  if (count <= 0) return 1;
+  return count <= 7 ? count : 5;
+}
+
 export type LauncherAppEntry = {
   appId: string;
   label: string;
@@ -124,8 +130,8 @@ class LauncherGridLayer implements Layer {
   /** The grid's box in the last paint. */
   private box: MenuBox | null = null;
   private readonly grid = new IconGrid<LauncherGridEntry>({
+    columns: () => launcherColumns(this.entries().length),
     items: () => this.entries(),
-    describe: describeEntry,
     onActivate: (entry, index, ctx) => this.openEntry(entry, index, ctx),
     onBack: () => {
       shell.yieldFocusToSidebar();

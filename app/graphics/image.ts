@@ -8,6 +8,7 @@ import type { MenuHighlightAnimation } from "../ui/menu-highlight-motion";
 import { Glyph } from "./bdffont";
 import { wrapText } from "./textwrap";
 
+
 // For callers that lay a switch out (ui/menu.ts) without importing more than this module.
 export { TOGGLE_SWITCH_HEIGHT, TOGGLE_SWITCH_WIDTH, type ToggleSwitchAnimation } from "./toggle-switch-list";
 

@@ -25,6 +25,7 @@ export const CORE_APP_IDS: readonly string[] = [
   "navigate",
   "music",
   "terminal",
+  "evenhub",
 ];
 
 function parseShown(raw: string): Set<string> | null {

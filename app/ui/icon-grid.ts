@@ -60,8 +60,8 @@ export type IconGridCell = {
 export type IconGridOptions<T> = {
   /** The items to show, fetched fresh at every paint, input, and selection call. */
   items: () => readonly T[];
-  /** Columns per grid row. Default 5. */
-  columns?: number;
+  /** Columns per grid row. Default 5. A function is read on each paint. */
+  columns?: number | (() => number);
   /** How to draw an item. `selected` is true while it alone is selected (item mode, or a wide row). */
   describe: (item: T, selected: boolean) => IconGridCell;
   /**
@@ -166,7 +166,8 @@ export class IconGrid<T> {
 
   /** Cells per grid row. */
   get columns(): number {
-    return this.options.columns ?? DEFAULT_COLUMNS;
+    const columns = this.options.columns;
+    return (typeof columns === "function" ? columns() : columns) ?? DEFAULT_COLUMNS;
   }
 
   /** Back to row mode on the first row, scrolled to the top (e.g. after entering a directory). */
