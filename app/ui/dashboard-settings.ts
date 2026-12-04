@@ -1,5 +1,5 @@
 import { normalizeNightscoutThreshold, type NightscoutThresholds } from "../apps/nightscout/nightscout-alerts";
-import { GESTURE_DOUBLE_CLICK, InputEvent } from "./gestures";
+import { GESTURE_DOUBLE_CLICK, gestureHints, InputEvent } from "./gestures";
 import { DEFAULT_BRIGHTNESS_CURVE, G1_BRIGHTNESS_CURVE, RAYNEO_IO_BRIGHTNESS_CURVE, normalizeBrightnessCurve, brightnessCurveError } from "../g2/brightness-curve";
 import {
   getBooleanSetting,
@@ -23,7 +23,7 @@ import { normalizeWhisperServerUrl } from "../native/whisper-server-stt";
 import { normalizeOpenAiCompatibleUrl } from "../native/openai-chat";
 import { isValidSpotifyClientId, SPOTIFY_CLIENT_ID_KEY } from "../native/spotify-auth";
 import { drawRightValueMenuItem, drawToggleMenuItem, MenuItem, openModalMenu } from "./menu";
-import { tr, trFormat } from "../i18n/ko";
+import { tr, trFormat, trHints } from "../i18n/ko";
 import { ANIMATION_SPEEDS, animationSpeedLabel, scaleAnimationDuration, type AnimationSpeed } from "./animation-speed";
 import { MENU_ANIMATION_KEY } from "./menu-animation-pref";
 import { LIST_ROW_TEXT_INSET, lineStep } from "./metrics";
@@ -1605,7 +1605,7 @@ export const nightscoutMissedBolusCooldownSetting = new ConfigSettingString({
   defaultValue: "120",
   editorTitle: "Missed-bolus alert cooldown (min)",
   normalize: normalizeNightscoutThreshold,
-  formatValue: (value) => `${value} min`,
+  formatValue: (value) => `${value} ${tr("min")}`,
   description: "After a missed-bolus alert, wait at least this many minutes before showing another.",
 });
 
@@ -1940,7 +1940,7 @@ export class EditTextSettingLayer implements Layer {
     // leaves it no room under the value and error.
     const contentBottom = errorLines.length ? messageTop + (message.length + 4 + errorLines.length) * step : valueY + step;
     const hintY = height - padding.bottom - font.lineHeight;
-    if (hintY >= contentBottom) image.drawText(font, x, hintY, `${GESTURE_DOUBLE_CLICK} back`, 110);
+    if (hintY >= contentBottom) image.drawText(font, x, hintY, trHints(gestureHints([[GESTURE_DOUBLE_CLICK, "back"]])), 110);
     return image;
   }
 

@@ -101,8 +101,10 @@ test('every key of the Korean table is a string the app draws, character for cha
   // A rendered template (e.g. "Below 50%") counts when the template's fixed text is most of the key.
   const unknown = baseline.map(([key]) => key).filter((key) => !literals.has(key)
     && !templates.some((template) => template.fixed >= key.length * 0.4 && template.pattern.test(key)));
-  // "Ring battery" was only matched by the Configure Devices card's `Ring ${name}` template, now trFormat("Ring {0}").
-  assert.deepEqual(unknown, ['Yes', 'Ring battery'].filter((key) => unknown.includes(key)), 'keys not found in app/');
+  // Inherited keys the app no longer draws, each once matched only by a template now through trFormat()
+  // (table order): "Open all settings" by the dashboard's `${widget.label} settings` (now "{0} settings"),
+  // and "Ring battery" by the Configure Devices card's `Ring ${name}` (now "Ring {0}").
+  assert.deepEqual(unknown, ['Yes', 'Open all settings', 'Ring battery'].filter((key) => unknown.includes(key)), 'keys not found in app/');
   assert.deepEqual(extra.map(([key]) => key).filter(key => !literals.has(key)), [], 'new keys must match source literals exactly');
 });
 
@@ -529,6 +531,76 @@ test('Settings > Keyboard paints the scan results and the code check in Korean, 
   }
 });
 
+/** What a screen's paint draws, through the real fonts: each piece of text and its right edge. */
+function captureText(env, paint) {
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const rows = [];
+  const drawText = GrayImage.prototype.drawText;
+  GrayImage.prototype.drawText = function(font, x, y, value, level) {
+    if (value) rows.push({ value, right: x + font.measureText(value) });
+    return drawText.call(this, font, x, y, value, level);
+  };
+  try { paint(GrayImage); } finally { GrayImage.prototype.drawText = drawText; }
+  return rows;
+}
+
+test('the dashboard (Glanceboard), Nightscout and text-edit screens paint in Korean, and the original English with "en"', () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const view = { width: 576, height: 288, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push() {} }, actions: { requestRender() {} } };
+  const screens = (language) => {
+    const env = preview.createEnv(preview.REPO_ROOT, { language, overrides: {
+      'native/nightscout-bridge': { nightscoutBridge: { snapshot: () => ({ configurationMissing: true }) } },
+    } });
+    const { GlanceboardHomeLayer } = env.load('app/apps/glanceboard/glanceboard-app.ts');
+    const { MenuLayer, menuHeadingItem } = env.load('app/ui/menu.ts');
+    const { NightscoutLayer } = env.load('app/apps/nightscout/nightscout.ts');
+    const settings = env.load('app/ui/dashboard-settings.ts');
+    const glance = env.load('app/apps/glanceboard/glanceboard-settings.ts');
+    const paint = (layer) => captureText(env, (GrayImage) => layer.paint(ctx, () => new GrayImage(view.width, view.height)));
+    return {
+      home: paint(new GlanceboardHomeLayer(() => {})),
+      settings: paint(new MenuLayer('Glanceboard settings', [menuHeadingItem('Layout'), menuHeadingItem('Trigger'),
+        settings.toggleSettingMenuItem(glance.glanceShowOnLongPressSetting)], { page: true })),
+      nightscout: paint(new NightscoutLayer()),
+      edit: paint(new settings.EditTextSettingLayer(settings.nightscoutMissedBolusCooldownSetting)),
+      values: [glance.glanceTapDurationSetting.displayValue('5s'), glance.glanceTapDurationSetting.displayValue('1min'),
+        glance.glanceTiltTimeoutSetting.displayValue('60s'), glance.glanceDepthSetting.displayValue('16'),
+        settings.nightscoutMissedBolusCooldownSetting.displayValue('120')],
+    };
+  };
+  const ko = screens('ko'), en = screens('en');
+  const text = (rows) => rows.map(({ value }) => value);
+  const korean = /^[^A-Za-z]*$/;
+
+  // The entry page: the intro paragraph and the menu, inside the left half, in Korean.
+  const home = text(ko.home);
+  assert.ok(home.includes('내용 선택') && home.includes('대시보드 사용'), home.join('|'));
+  assert.equal(home.slice(1, home.indexOf('대시보드 사용')).join(' '), '대시보드는 빠르게 확인할 정보를 모아 보여 주는 화면입니다. 화면이 꺼진 상태에서 탭하거나 길게 누르고 있으면 대시보드가 나타나고, 잠시 뒤 자동으로 닫힙니다.');
+  for (const row of ko.home.slice(0, home.indexOf('설정') + 1)) {
+    assert.match(row.value, korean);
+    assert.ok(row.right <= view.width / 2, row.value);
+  }
+  const english = text(en.home);
+  assert.equal(english.slice(1, english.indexOf('Enable Glanceboard')).join(' '), "Your Glanceboard is a display for things you want to look at quickly. Starting from the screen being off, you can show the glanceboard with a tap or long-press-and-hold. It will close automatically.");
+  assert.ok(english.includes('Select Contents'));
+
+  // Settings: the title, the section headings (capitals only in English) and a row.
+  assert.deepEqual(text(ko.settings).slice(0, 4), ['대시보드 설정', '배치', '표시 방법', '길게 누르면 표시']);
+  assert.deepEqual(text(en.settings).slice(0, 4), ['Glanceboard settings', 'LAYOUT', 'TRIGGER', 'Show on long press']);
+  assert.deepEqual(ko.values, ['5초', '1분', '60초', '+16(가깝게)', '120 분']);
+  assert.deepEqual(en.values, ['5 s', '1 min', '60 s', '+16 (nearer)', '120 min']);
+
+  // Nightscout before it is set up: Korean help wrapped inside the window; the same English sentences.
+  assert.deepEqual(text(ko.nightscout), ['Nightscout', 'Nightscout 설정이 필요합니다.', '길게 눌러 메뉴를 열고 설정을 골라 사이트 URL과 API 토큰을 입력하세요.']);
+  for (const row of ko.nightscout) assert.ok(row.right <= view.width - view.padding.right, row.value);
+  assert.equal(text(en.nightscout).slice(1).join(' '), 'Nightscout needs configuration. Long-press for the menu, then pick Settings to set the site URL and API token.');
+
+  // The glasses' text-edit page ends on its back hint.
+  assert.equal(text(ko.edit).at(-1), '더블탭 뒤로');
+  assert.equal(text(en.edit).at(-1), '\u25cf\u25cf back');
+});
+
 test('Disconnect Other Apps reads in Korean with the Korean button names; English is the original copy', () => {
   const page = (language, { ios = false, glasses = 'g2', ring = false } = {}) => {
     const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
@@ -596,4 +668,60 @@ test('Configure Devices status, identity card and errors read in Korean; English
   const { tr } = i18n('ko');
   const android = screen('ko')[0];
   for (const button of ['Scan for glasses', 'Load paired devices', 'Continue']) assert.ok(android.includes(tr(button)), `${tr(button)} in ${android}`);
+});
+
+test('the phone touchpad names what the next gesture lands on in Korean, and the original English with "en"', () => {
+  const pad = (language) => new (loader({}, {
+    '@nativescript/core': { Observable: class { notifyPropertyChange() {} } },
+    '../ui/dashboard-settings': { phoneInputStyleSetting: { get: () => 'watch' } },
+    '../i18n/ko': i18n(language),
+  })('app/phone-ui/remote-controls-view-model.ts').RemoteControlsViewModel)();
+  for (const [language, expected] of [['ko', ['설정', '화면 꺼짐', '안경 연결 안 됨']], ['en', ['Settings', 'Display off', 'Glasses disconnected']]]) {
+    const model = pad(language);
+    assert.deepEqual(['Settings', 'Display off', 'Glasses disconnected'].map((label) => {
+      model.setPadStatus({ label, asleep: false, detail: '' });
+      return model.padFocusLine;
+    }), expected);
+  }
+});
+
+test('the native iOS sentences have Korean for every FaceclawLocalized() source, with the same format specifiers and the same glossary', () => {
+  const src = path.join(ROOT, 'App_Resources/iOS/src');
+  const unescape = (text) => text.replace(/\\(.)/g, '$1');
+  const sources = new Set();
+  for (const file of fs.readdirSync(src).filter((name) => name.endsWith('.m'))) {
+    for (const match of fs.readFileSync(path.join(src, file), 'utf8').matchAll(/FaceclawLocalized\(@"((?:[^"\\]|\\.)*)"\)/g)) sources.add(unescape(match[1]));
+  }
+  const strings = fs.readFileSync(path.join(ROOT, 'App_Resources/iOS/ko.lproj/FaceclawNative.strings'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const entries = [...strings.matchAll(/^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/gm)].map((match) => [unescape(match[1]), unescape(match[2])]);
+  assert.equal(entries.length, strings.split('\n').filter((line) => line.trim()).length, 'every line is one "key" = "value"; entry');
+  assert.equal(new Set(entries.map(([key]) => key)).size, entries.length, 'no duplicate keys');
+  assert.deepEqual(entries.map(([key]) => key).sort(), [...sources].sort(), 'one entry per FaceclawLocalized() source');
+
+  const euckr = new TextDecoder('euc-kr');
+  const ksx = new Set();
+  for (let lead = 0xb0; lead <= 0xc8; lead++) {
+    for (let trail = 0xa1; trail <= 0xfe; trail++) ksx.add(euckr.decode(new Uint8Array([lead, trail])));
+  }
+  const lvgl = require('./helpers/lvgl-font.cjs');
+  const lvglFont = path.join(ROOT, 'app/fonts/source-han-sans/SourceHanSansSC-Light-20.lvgl.bin');
+  const specifiers = (text) => text.match(/%(?:\d+\$)?(?:l{0,2}[dux]|@)/g) ?? [];
+  const edges = (text) => [text.match(/^\s*/)[0], text.match(/\s*$/)[0]];
+  for (const [key, value] of entries) {
+    assert.deepEqual(specifiers(value), specifiers(key), `format specifiers of ${key}`);
+    assert.deepEqual(edges(value), edges(key), `leading/trailing whitespace of ${key}`);
+    assert.match(value, /^[\x20-\x7e\uac00-\ud7a3]+$/, `characters of ${key}`);
+    assert.match(value, /[\uac00-\ud7a3]/, `${key} is translated`);
+    for (const pattern of [/(^|[^대])폰/, /시계 (리모컨|앱|입력)|시계에|시계로/, /비서/, /블루투스|스와이프|달력|연결 끊|한눈보드/]) {
+      assert.doesNotMatch(value, pattern, `glossary of ${key}`);
+    }
+    // The speech statuses reach the glasses, so every syllable must be one the lens font draws.
+    for (const ch of value.replace(/[\x20-\x7e]/g, '')) {
+      assert.ok(ksx.has(ch), `${ch} of ${key} is outside KS X 1001`);
+      assert.ok(lvgl.lvglGlyph(lvglFont, ch.codePointAt(0)).length > 0, `${ch} of ${key} has no lens glyph`);
+    }
+  }
+  // The native lookup follows the same setting as tr(), so a language switch reaches both.
+  const native = fs.readFileSync(path.join(src, 'FaceclawLocalization.m'), 'utf8');
+  assert.equal(native.match(/FaceclawUiLanguageKey = @"([^"]+)"/)[1], i18n('en').UI_LANGUAGE_KEY);
 });

@@ -1,4 +1,5 @@
 #import "FaceclawQrScanner.h"
+#import "FaceclawLocalization.h"
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
 
@@ -11,11 +12,11 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.view.backgroundColor = UIColor.blackColor;
-    self.title = @"Scan app QR code";
+    self.title = FaceclawLocalized(@"Scan app QR code");
     self.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc]
         initWithBarButtonSystemItem:UIBarButtonSystemItemCancel target:self action:@selector(cancelScan)];
     UILabel *instructions = [UILabel new];
-    instructions.text = @"Point the camera at the app's QR code.";
+    instructions.text = FaceclawLocalized(@"Point the camera at the app's QR code.");
     instructions.textColor = UIColor.whiteColor;
     instructions.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.7];
     instructions.textAlignment = NSTextAlignmentCenter;
@@ -59,14 +60,14 @@
 + (BOOL)isAvailable { return [AVCaptureDevice defaultDeviceWithMediaType:AVMediaTypeVideo] != nil; }
 - (void)startWithCompletion:(void (^)(NSString *, NSString *))completion {
     NSAssert(NSThread.isMainThread, @"Start QR scanner on the main thread");
-    if (_completion || _finished) { completion(nil, @"This QR scanner has already been used."); return; }
+    if (_completion || _finished) { completion(nil, FaceclawLocalized(@"This QR scanner has already been used.")); return; }
     _completion = [completion copy];
     _cameraQueue = dispatch_queue_create("com.faceclaw.qr-camera", DISPATCH_QUEUE_SERIAL);
     if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) {
-        [self finish:nil error:@"Open Faceclaw on your iPhone to scan a QR code."]; return;
+        [self finish:nil error:FaceclawLocalized(@"Open Faceclaw on your iPhone to scan a QR code.")]; return;
     }
     if (![FaceclawQrScanner isAvailable]) {
-        [self finish:nil error:@"No camera is available on this device."]; return;
+        [self finish:nil error:FaceclawLocalized(@"No camera is available on this device.")]; return;
     }
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(backgrounded:)
         name:UIApplicationDidEnterBackgroundNotification object:nil];
@@ -76,11 +77,11 @@
             dispatch_async(dispatch_get_main_queue(), ^{
                 if (self.finished) return;
                 if (granted) [self presentScanner];
-                else [self finish:nil error:@"Camera access denied. Allow Camera for Faceclaw in iPhone Settings, then scan again."];
+                else [self finish:nil error:FaceclawLocalized(@"Camera access denied. Allow Camera for Faceclaw in iPhone Settings, then scan again.")];
             });
         }];
     } else if (status == AVAuthorizationStatusAuthorized) [self presentScanner];
-    else [self finish:nil error:@"Camera access is unavailable. Check Camera permission for Faceclaw in iPhone Settings."];
+    else [self finish:nil error:FaceclawLocalized(@"Camera access is unavailable. Check Camera permission for Faceclaw in iPhone Settings.")];
 }
 - (void)presentScanner {
     if (_finished) return;
@@ -94,7 +95,7 @@
     if (!presenter) presenter = UIApplication.sharedApplication.keyWindow.rootViewController;
     while (presenter.presentedViewController) presenter = presenter.presentedViewController;
     if (!presenter.view.window || presenter.isBeingDismissed || presenter.isBeingPresented || [presenter isKindOfClass:UIAlertController.class]) {
-        [self finish:nil error:@"Close the phone dialog and open Faceclaw to scan again."]; return;
+        [self finish:nil error:FaceclawLocalized(@"Close the phone dialog and open Faceclaw to scan again.")]; return;
     }
     _screen = [FaceclawQrScreen new];
     __weak FaceclawQrScanner *weakSelf = self;
@@ -136,7 +137,7 @@
         }
         [self.session commitConfiguration];
         if (!ready) {
-            dispatch_async(dispatch_get_main_queue(), ^{ [self finish:nil error:error.localizedDescription ?: @"Could not start the QR camera. Try scanning again."]; });
+            dispatch_async(dispatch_get_main_queue(), ^{ [self finish:nil error:error.localizedDescription ?: FaceclawLocalized(@"Could not start the QR camera. Try scanning again.")]; });
             return;
         }
         dispatch_async(dispatch_get_main_queue(), ^{ [self.screen.view setNeedsLayout]; });
@@ -151,10 +152,10 @@
     }
 }
 - (void)cameraFailed:(NSNotification *)notification {
-    dispatch_async(dispatch_get_main_queue(), ^{ [self finish:nil error:@"The camera stopped. Try scanning again."]; });
+    dispatch_async(dispatch_get_main_queue(), ^{ [self finish:nil error:FaceclawLocalized(@"The camera stopped. Try scanning again.")]; });
 }
 - (void)cameraInterrupted:(NSNotification *)notification {
-    dispatch_async(dispatch_get_main_queue(), ^{ [self finish:nil error:@"Camera interrupted. Return to Faceclaw and scan again."]; });
+    dispatch_async(dispatch_get_main_queue(), ^{ [self finish:nil error:FaceclawLocalized(@"Camera interrupted. Return to Faceclaw and scan again.")]; });
 }
 - (void)backgrounded:(NSNotification *)notification { [self cancel]; }
 - (void)cancel { [self finish:nil error:nil]; }

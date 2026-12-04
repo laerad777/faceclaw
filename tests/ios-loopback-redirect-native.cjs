@@ -7,7 +7,7 @@ const { join, resolve } = require('node:path');
 const root = resolve(__dirname, '..'), dir = mkdtempSync(join(tmpdir(), 'faceclaw-loopback-'));
 try {
   execFileSync('xcrun', ['clang', '-fobjc-arc', '-framework', 'Foundation', '-I', 'App_Resources/iOS/src',
-    'tests/native/ios-loopback-redirect-test.m', 'App_Resources/iOS/src/FaceclawLoopbackRedirect.m',
+    'tests/native/ios-loopback-redirect-test.m', 'App_Resources/iOS/src/FaceclawLoopbackRedirect.m', 'App_Resources/iOS/src/FaceclawLocalization.m',
     '-o', join(dir, 'loopback-test')], { cwd: root, stdio: 'inherit' });
   // A port unlikely to be taken on a dev machine; the app's own port is in spotify-auth.ts.
   execFileSync(join(dir, 'loopback-test'), ['43899'], { stdio: 'inherit' });

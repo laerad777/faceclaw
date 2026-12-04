@@ -1,4 +1,5 @@
 #import "FaceclawEvenHubWebView.h"
+#import "FaceclawLocalization.h"
 #import <UIKit/UIKit.h>
 #import <SafariServices/SafariServices.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -60,7 +61,7 @@ static BOOL FCIsInterruption(NSError *error) {
 - (void)startURL:(NSString *)url script:(NSString *)script {
     NSURL *target = [NSURL URLWithString:url];
     if (!target.host.length || !FCIsWebURL(target) || target.user || target.password) {
-        [self emit:@{@"kind": @"error", @"message": @"Invalid app URL."}]; return;
+        [self emit:@{@"kind": @"error", @"message": FaceclawLocalized(@"Invalid app URL.")}]; return;
     }
     [self startRequest:target script:script];
 }
@@ -90,7 +91,7 @@ static BOOL FCIsInterruption(NSError *error) {
         for (UIWindow *candidate in ((UIWindowScene *)scene).windows) if (candidate.isKeyWindow) window = candidate;
     }
     if (!window) window = UIApplication.sharedApplication.keyWindow;
-    if (!window) { [self emit:@{@"kind": @"error", @"message": @"No phone window is available."}]; return; }
+    if (!window) { [self emit:@{@"kind": @"error", @"message": FaceclawLocalized(@"No phone window is available.")}]; return; }
     _host = [[UIView alloc] initWithFrame:window.bounds];
     _host.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _host.backgroundColor = UIColor.systemBackgroundColor;
@@ -100,12 +101,12 @@ static BOOL FCIsInterruption(NSError *error) {
     [_host addSubview:_webView];
     _webView.translatesAutoresizingMaskIntoConstraints = NO;
     _back = [UIButton buttonWithType:UIButtonTypeSystem];
-    [_back setTitle:@"Back to Faceclaw" forState:UIControlStateNormal];
+    [_back setTitle:FaceclawLocalized(@"Back to Faceclaw") forState:UIControlStateNormal];
     _back.accessibilityIdentifier = @"evenhub-back";
     [_back addTarget:self action:@selector(hideOnPhone) forControlEvents:UIControlEventTouchUpInside];
     // Shown only while the page is outside the app, e.g. an abandoned sign-in.
     _returnButton = [UIButton buttonWithType:UIButtonTypeSystem];
-    [_returnButton setTitle:@"Return to app" forState:UIControlStateNormal];
+    [_returnButton setTitle:FaceclawLocalized(@"Return to app") forState:UIControlStateNormal];
     _returnButton.accessibilityIdentifier = @"evenhub-return";
     _returnButton.hidden = YES;
     [_returnButton addTarget:self action:@selector(returnToApp) forControlEvents:UIControlEventTouchUpInside];
@@ -252,7 +253,7 @@ static BOOL FCIsInterruption(NSError *error) {
     if (!FCIsInterruption(error)) [self emit:@{@"kind": @"error", @"message": error.localizedDescription}];
 }
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)webView {
-    [self emit:@{@"kind": @"error", @"fatal": @YES, @"message": @"The app's web process ended. Close and reopen the app."}];
+    [self emit:@{@"kind": @"error", @"fatal": @YES, @"message": FaceclawLocalized(@"The app's web process ended. Close and reopen the app.")}];
 }
 /** What to present over, only while the app's phone UI is shown and not mid-transition. */
 - (UIViewController *)presenter {

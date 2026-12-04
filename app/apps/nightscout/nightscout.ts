@@ -1,7 +1,8 @@
 import { evaluateNightscoutAlerts } from "./nightscout-alerts";
 import { getDefaultLargeFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage, type UiFont } from "../../graphics/image";
-import { truncateText } from "../../graphics/textwrap";
+import { truncateText, wrapText } from "../../graphics/textwrap";
+import { tr } from "../../i18n/ko";
 import { InputEvent } from "../../ui/gestures";
 import { Layer, LayerContext } from "../../ui/layers";
 import { nightscoutBridge, type NightscoutState } from "../../native/nightscout-bridge";
@@ -328,14 +329,14 @@ export class NightscoutLayer implements Layer {
 
     const messageY = top + PAGE_MESSAGE_OFFSET_Y;
     if (!isNightscoutSettingsConfigured() || nightscout.configurationMissing) {
-      image.drawText(font, left, messageY, "Nightscout needs configuration.", 180);
-      image.drawText(font, left, messageY + step, "Long-press for the menu, then pick Settings to set", 140);
-      image.drawText(font, left, messageY + 2 * step, "the site URL and API token.", 140);
+      image.drawText(font, left, messageY, tr("Nightscout needs configuration."), 180);
+      const hint = wrapText(font, tr("Long-press for the menu, then pick Settings to set the site URL and API token."), right - left);
+      hint.forEach((line, index) => image.drawText(font, left, messageY + (index + 1) * step, line, 140));
       return image;
     }
 
     if (!nightscout.available || !nightscout.latest) {
-      image.drawText(font, left, messageY, "No Nightscout data available.", 180);
+      image.drawText(font, left, messageY, tr("No Nightscout data available."), 180);
       image.drawText(font, left, messageY + step, truncateLine(nightscout.status, 60), 140);
       return image;
     }

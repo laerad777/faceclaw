@@ -156,7 +156,8 @@ export function createMainPage(): Page {
       }
     } else if (choice === 'Connect') { resumeAutoReconnect(); await controller.connect() }
     else if (choice === 'Disconnect') { suppressAutoReconnect(); await controller.disconnect() }
-    else if (choice === 'Connection details') await Dialogs.alert({ title: 'Connection details', message: controller.connectionDetails, okButtonText: 'OK' })
+    // The details are the session's status and log as they come; only the preview's placeholder is copy.
+    else if (choice === 'Connection details') await Dialogs.alert({ title: tr('Connection details'), message: tr(controller.connectionDetails), okButtonText: tr('OK') })
   }
   const watchInput = new PhoneGestureRecognizer(gesture => controller.gesture(gesture, 'watch'))
   const ringInput = new PhoneGestureRecognizer(gesture => controller.gesture(gesture, 'ring'))

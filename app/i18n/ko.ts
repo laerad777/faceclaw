@@ -26,6 +26,8 @@
  */
 import { getStringSetting, setStringSetting } from "../native/settings-store";
 
+// The iOS native sentences (App_Resources/iOS/src/FaceclawLocalization.m) read the same
+// setting, with the same default; keep the key and values in sync there.
 export const UI_LANGUAGE_KEY = "ui.language";
 export type UiLanguage = "ko" | "en";
 export const DEFAULT_UI_LANGUAGE: UiLanguage = "ko";
@@ -1325,6 +1327,48 @@ const TABLE: Record<string, string> = {
   "Saved. Continuing...": "저장했습니다. 계속하는 중...",
   "Saved device addresses.": "기기 주소를 저장했습니다.",
   "Discovery is only available on Android.": "기기 검색은 Android에서만 할 수 있습니다.",
+
+  // ---- Dashboard (Glanceboard) app: entry page and its settings ----
+  "Your Glanceboard is a display for things you want to look at quickly. Starting from the screen being off, you can show the glanceboard with a tap or long-press-and-hold. It will close automatically.":
+    "대시보드는 빠르게 확인할 정보를 모아 보여 주는 화면입니다. 화면이 꺼진 상태에서 탭하거나 길게 누르고 있으면 대시보드가 나타나고, 잠시 뒤 자동으로 닫힙니다.",
+  "Select Contents": "내용 선택",
+  "Empty": "비어 있음",
+  "System card": "시스템 카드",
+  "Glanceboard settings": "대시보드 설정",
+  "{0} settings": "{0} 설정",
+  "Enable Glanceboard": "대시보드 사용",
+  "Layout": "배치",
+  "Trigger": "표시 방법",
+  "Show on tap": "탭하면 표시",
+  "Show on long press": "길게 누르면 표시",
+  "Show on head tilt": "고개를 들면 표시",
+  "Head tilt timeout": "고개 들기 표시 시간",
+  "Head tilt angle": "고개 들기 각도",
+  "Glasses default": "안경 기본값",
+  "Show lines": "구분선 표시",
+  "Cards": "카드",
+  "{0} s": "{0}초",
+  "{0} min": "{0}분",
+
+  // ---- iOS connection details ----
+  "Preview only. Configure devices, then connect.": "미리보기 전용입니다. 기기를 설정한 뒤 연결하세요.",
+
+  // ---- Notification filter, the phone's touchpad, voice provider ----
+  "No notification sources discovered yet.": "아직 찾은 알림 출처가 없습니다.",
+  "On = show popups on glasses": "켜짐 = 안경에 팝업 표시",
+  "Display off": "화면 꺼짐",
+  "Glasses disconnected": "안경 연결 안 됨",
+  "Silent mode": "무음 모드",
+  "Launcher": "런처",
+  "On-device (Apple)": "기기 내장(Apple)",
+
+  // ---- Nightscout ----
+  "Nightscout needs configuration.": "Nightscout 설정이 필요합니다.",
+  "Long-press for the menu, then pick Settings to set the site URL and API token.":
+    "길게 눌러 메뉴를 열고 설정을 골라 사이트 URL과 API 토큰을 입력하세요.",
+  "No Nightscout data available.": "Nightscout 데이터가 없습니다.",
+  "Refresh": "새로 고침",
+  "Nightscout settings": "Nightscout 설정",
 };
 
 /** Gesture glyphs (ui/gestures.ts) spelled out in Korean hints, where words read better than the glyphs. */

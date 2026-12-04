@@ -1,4 +1,5 @@
 #import "FaceclawLocation.h"
+#import "FaceclawLocalization.h"
 #import <CoreLocation/CoreLocation.h>
 #import <math.h>
 
@@ -45,7 +46,7 @@
     NSArray *callbacks = [self.permissionCallbacks copy];
     [self.permissionCallbacks removeAllObjects];
     for (void (^callback)(BOOL) in callbacks) callback([self hasPermission]);
-    if (![self hasPermission]) [self finishWithError:@"Location permission is required for true north"];
+    if (![self hasPermission]) [self finishWithError:FaceclawLocalized(@"Location permission is required for true north")];
 }
 - (void)requestPrecisePermission:(void (^)(BOOL))completion {
     [self requestPermission:^(BOOL granted) {
@@ -60,7 +61,7 @@
 }
 - (void)requestDeclination:(void (^)(double, double, double, NSString *))completion {
     if (![self hasPermission] || ![CLLocationManager headingAvailable]) {
-        completion(0, 0, 0, @"Location or heading unavailable for true north");
+        completion(0, 0, 0, FaceclawLocalized(@"Location or heading unavailable for true north"));
         return;
     }
     [self.declinationCallbacks addObject:[completion copy]];
@@ -73,7 +74,7 @@
     [self.manager startUpdatingLocation];
     [self.manager startUpdatingHeading];
     self.timer = [NSTimer scheduledTimerWithTimeInterval:20 repeats:NO block:^(NSTimer *timer) {
-        [self finishWithError:@"Timed out obtaining the true-north correction"];
+        [self finishWithError:FaceclawLocalized(@"Timed out obtaining the true-north correction")];
     }];
 }
 - (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations {
@@ -130,10 +131,10 @@
     self.manager.delegate = self;
     CLAuthorizationStatus status = self.manager.authorizationStatus;
     if (status != kCLAuthorizationStatusAuthorizedAlways && status != kCLAuthorizationStatusAuthorizedWhenInUse) {
-        [self fail:@"Location permission is required. Allow location in the phone's Settings, then retry."]; return;
+        [self fail:FaceclawLocalized(@"Location permission is required. Allow location in the phone's Settings, then retry.")]; return;
     }
     if (!once && self.manager.accuracyAuthorization != CLAccuracyAuthorizationFullAccuracy) {
-        [self fail:@"Precise location is required for navigation. Enable Precise Location in the phone's Settings."]; return;
+        [self fail:FaceclawLocalized(@"Precise location is required for navigation. Enable Precise Location in the phone's Settings.")]; return;
     }
     self.running = YES;
     self.manager.desiredAccuracy = once ? kCLLocationAccuracyKilometer : kCLLocationAccuracyBestForNavigation;
@@ -146,7 +147,7 @@
     }
     [self.manager startUpdatingLocation];
     if (once) self.timeout = [NSTimer scheduledTimerWithTimeInterval:20 repeats:NO block:^(NSTimer *timer) {
-        [self fail:@"Couldn't get a current location. Check Location Services and retry."];
+        [self fail:FaceclawLocalized(@"Couldn't get a current location. Check Location Services and retry.")];
     }];
 }
 - (void)stop {
@@ -171,7 +172,7 @@
     CLAuthorizationStatus status = manager.authorizationStatus;
     if (status == kCLAuthorizationStatusDenied || status == kCLAuthorizationStatusRestricted ||
         (!self.once && manager.accuracyAuthorization != CLAccuracyAuthorizationFullAccuracy))
-        [self fail:@"Location permission changed. Allow precise location in the phone's Settings, then retry."];
+        [self fail:FaceclawLocalized(@"Location permission changed. Allow precise location in the phone's Settings, then retry.")];
 }
 - (void)locationManager:(CLLocationManager *)manager didUpdateLocations:(NSArray<CLLocation *> *)locations {
     if (!self.running) return;

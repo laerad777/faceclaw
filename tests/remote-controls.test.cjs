@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 
 function fixture() {
   let style = 'watch';
@@ -11,6 +12,7 @@ function fixture() {
   const { RemoteControlsViewModel } = loader({}, {
     '@nativescript/core': { Observable, Frame: { topmost: () => ({ navigate: entry => navigations.push(entry) }) } },
     '../ui/dashboard-settings': { phoneInputStyleSetting: { get: () => style } },
+    '../i18n/ko': i18n(),
   })('app/phone-ui/remote-controls-view-model.ts');
   return { model: new RemoteControlsViewModel(), create: () => new RemoteControlsViewModel(), changes, navigations,
     setStyle: value => { style = value; } };

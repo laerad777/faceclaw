@@ -1,4 +1,5 @@
 #import "FaceclawWatchBridge.h"
+#import "FaceclawLocalization.h"
 #import <UIKit/UIKit.h>
 #import <WatchConnectivity/WatchConnectivity.h>
 
@@ -254,7 +255,7 @@ static double ReadSeq(NSString *json) {
         message.receivedAt = now;
         [self.pending addObject:message];
     }
-    [self sendAck:ReadSeq(json) ok:NO jsReady:NO message:@"Faceclaw is not running on the phone. Open it to connect the glasses."];
+    [self sendAck:ReadSeq(json) ok:NO jsReady:NO message:FaceclawLocalized(@"Faceclaw is not running on the phone. Open it to connect the glasses.")];
 }
 
 /** The watch leaves its battery in the application context while it can't message us live. */

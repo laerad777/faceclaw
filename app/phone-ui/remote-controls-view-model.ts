@@ -2,6 +2,7 @@ import { Frame, Observable, type ImageSource } from '@nativescript/core';
 import { phoneInputStyleSetting, type PhoneInputStyle } from '../ui/dashboard-settings';
 import type { PhoneUiButton } from '../apps/evenhub/manager';
 import type { GlassesPadStatus } from '../g2/glasses-display-state';
+import { tr } from '../i18n/ko';
 
 /** Shared state and actions for remote-controls.xml; transport stays in the host. */
 export class RemoteControlsViewModel extends Observable {
@@ -51,9 +52,9 @@ export class RemoteControlsViewModel extends Observable {
     }
   }
 
-  /** What the next gesture lands on: the foreground window's title, or why there is none ("Display off"). */
+  /** What the next gesture lands on: the foreground window's title, or why there is none ("Display off"), in the UI language. */
   get padFocusLine(): string {
-    return this._padStatus.label;
+    return tr(this._padStatus.label);
   }
 
   /** "Display off" is dimmed like the dark screen it describes. */
