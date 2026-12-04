@@ -9,16 +9,19 @@
  * Scroll picks a row, a tap runs it, a double tap closes the menu back to
  * the window (Switch apps is the way to the app switcher).
  *
- * It covers the window as a full HUD screen on opaque black in two shell
+ * It covers the window as a full HUD screen on opaque black in several shell
  * surfaces, since one may hold at most 64 KiB (graphics/shell-scene.ts) and
- * a whole window is more: a backdrop with the window's upper band (the top
- * bar and the first rows), which also darkens the shell's own bars beside the
- * window, and the lower band with the other rows and the hints. openRingMenu
- * stacks both; leaving the menu takes both off.
+ * a whole window is more: the window's upper band (the top bar and the first
+ * rows) in a surface that also darkens the shell's own bars beside the
+ * window, then the rest cut into as many bands as the window's size needs (a
+ * Tall or Full Screen window takes more than the 288-row band). openRingMenu
+ * stacks enough band layers for any window on the screen, then the rows'
+ * layer, which paints the last band; leaving the menu takes them all off.
  *
  * The shell supplies the actions, so this module never imports it.
  */
 import { GrayImage } from "../../graphics/image";
+import { shellSurfaceMaxRows } from "../../graphics/shell-scene";
 import { tr } from "../../i18n/ko";
 import { brightnessSetting } from "../dashboard-settings";
 import type { InputEvent } from "../gestures";
@@ -37,7 +40,7 @@ const FIRST_BASELINE = 70;
 const ROW_PITCH = 40;
 const VISIBLE_ROWS = 5;
 const HINT_CLEARANCE = 12;
-/** Menu rows in the lower surface's band (the rest, and the hints, are in the upper's). */
+/** Menu rows in the first surface's band, with the top bar (the other rows and the hints are in the bands under it). */
 const SPLIT_AFTER_ROWS = 3;
 /** Icon size, its x and its top above the baseline; the name's x. */
 const ICON_SIZE = 22;
@@ -70,34 +73,56 @@ export type RingMenuActions = {
 /** The opaque black of a shell surface (0 is its transparent key). */
 const OPAQUE_BLACK = 1;
 
+/** The menu's whole picture in the window's coordinates, and the rows where each surface's band starts, then its end. */
+type RingMenuPicture = { image: GrayImage; rect: RingMenuRect; edges: number[] };
+
+/** The picture of the frame being painted, set by the rows' layer, which paints before the bands under it. */
+type SharedPicture = { picture: RingMenuPicture | null };
+
 /**
- * One band of the window's picture, rows [top, bottom), on a surface-sized
- * image at the window's place: opaque black where the picture is dark, so
- * nothing of the window shows through. The picture is baked to pixels: shell
- * surfaces travel as pixels anyway (graphics/shell-scene.ts).
+ * Where the picture is cut: under the third menu row (`split`), and each
+ * side into as few equal bands as fit in a surface `width` pixels wide.
  */
-function windowBand(ctx: LayerContext, rect: RingMenuRect, picture: GrayImage, top: number, bottom: number): GrayImage {
+function bandEdges(width: number, height: number, split: number): number[] {
+  const maxRows = shellSurfaceMaxRows(width);
+  const edges = [0];
+  for (const [top, bottom] of [[0, Math.min(split, height)], [Math.min(split, height), height]] as const) {
+    const parts = Math.ceil((bottom - top) / maxRows);
+    for (let part = 1; part <= parts; part++) edges.push(top + Math.round(((bottom - top) * part) / parts));
+  }
+  return edges;
+}
+
+/**
+ * Band `index` of the window's picture on a surface-sized image at the
+ * window's place (empty past the last band): opaque black where the picture
+ * is dark, so nothing of the window shows through. The picture is baked to
+ * pixels: shell surfaces travel as pixels anyway (graphics/shell-scene.ts).
+ */
+function windowBand(ctx: LayerContext, picture: RingMenuPicture | null, index: number): GrayImage {
   const { width, height } = ctx.stack.getBaseSize();
   const image = new GrayImage(width, height, 0);
-  const band = new GrayImage(rect.width, bottom - top, OPAQUE_BLACK);
-  const pixels = picture.withDrawsBaked().pixels;
+  if (!picture || index + 1 >= picture.edges.length) return image;
+  const { rect, edges } = picture;
+  const top = edges[index]!;
+  const band = new GrayImage(rect.width, edges[index + 1]! - top, OPAQUE_BLACK);
+  const pixels = picture.image.withDrawsBaked().pixels;
   for (let i = 0; i < band.pixels.length; i++) band.pixels[i] = Math.max(OPAQUE_BLACK, pixels[top * rect.width + i]!);
   image.bitBlt(band, rect.x, rect.y + top);
   return image;
 }
 
-/** The lower of the menu's two surfaces: the window's top band (the top bar and first rows); it also darkens the shell's bars. */
-export class RingMenuBackdropLayer implements Layer {
-  readonly dimUnderneath = UNDERLAY_DIM;
-  /** The menu's picture and where its two bands meet, set by the menu above as it paints (before this layer). */
-  picture: { image: GrayImage; rect: RingMenuRect; split: number } | null = null;
+/** A surface under the rows' layer: one band of its picture. The first band's layer also darkens the shell's bars. */
+export class RingMenuBandLayer implements Layer {
+  readonly dimUnderneath: number | undefined;
+
+  constructor(private readonly shared: SharedPicture, private readonly index: number) {
+    this.dimUnderneath = index === 0 ? UNDERLAY_DIM : undefined;
+  }
 
   paint(ctx: LayerContext, paintBelow: PaintBelow): GrayImage {
     paintBelow();
-    const { width, height } = ctx.stack.getBaseSize();
-    if (!this.picture) return new GrayImage(width, height, 0);
-    const { image, rect, split } = this.picture;
-    return windowBand(ctx, rect, image, 0, split);
+    return windowBand(ctx, this.shared.picture, this.index);
   }
 
   /** Only ever on top if the menu above it went alone: it goes too. */
@@ -125,11 +150,16 @@ function brightnessValue(): string {
   return value === "auto" ? tr(brightnessSetting.displayValue()) : `${value}%`;
 }
 
-/** Stack the ring menu (its backdrop, then its rows) on the shell's stack; returns the rows' layer. */
+/** Stack the ring menu (its band layers, then its rows) on the shell's stack; returns the rows' layer. */
 export function openRingMenu(stack: LayerStack, actions: RingMenuActions): RingMenuLayer {
-  const backdrop = new RingMenuBackdropLayer();
-  const menu = new RingMenuLayer(actions, backdrop);
-  stack.push(backdrop);
+  const shared: SharedPicture = { picture: null };
+  // Enough surfaces for any window on this screen: one above the split
+  // (shorter than a surface's limit), and the rest cut to the limit.
+  const { width, height } = stack.getBaseSize();
+  const surfaces = 1 + Math.ceil(height / shellSurfaceMaxRows(width));
+  const bands = Array.from({ length: surfaces - 1 }, (_, index) => new RingMenuBandLayer(shared, index));
+  const menu = new RingMenuLayer(actions, shared, bands[0]!, surfaces - 1);
+  for (const band of bands) stack.push(band);
   stack.push(menu);
   return menu;
 }
@@ -140,7 +170,14 @@ export class RingMenuLayer implements Layer {
   private selected: number;
   private keepWindowFocus = false;
 
-  constructor(private readonly actions: RingMenuActions, private readonly backdrop: RingMenuBackdropLayer) {
+  constructor(
+    private readonly actions: RingMenuActions,
+    private readonly shared: SharedPicture,
+    /** The lowest of the menu's layers: leaving the menu pops through it. */
+    private readonly firstBand: RingMenuBandLayer,
+    /** Which band of the picture this layer paints. */
+    private readonly bandIndex: number,
+  ) {
     const { voiceInput, closeWindow, openSettings } = actions;
     const rows: (RingMenuRow | null)[] = [
       voiceInput && { label: "Voice input", icon: "mic", run: voiceInput, keepsWindowFocus: true },
@@ -177,7 +214,7 @@ export class RingMenuLayer implements Layer {
       const shown = row.value?.();
       if (shown) hudTextRight(image, hudRight(image), baseline, shown, focused ? HUD_SIZE_LEAD : HUD_SIZE_BODY, value);
     });
-    // Each surface holds at most 64 KiB, about half the window: split in the gap under the third row.
+    // A surface holds at most 64 KiB, about half a 288-row window: the first cut is in the gap under the third row.
     const thirdBaseline = FIRST_BASELINE + (SPLIT_AFTER_ROWS - 1) * pitch;
     return { image, split: Math.round((thirdBaseline + BAR_DROP + thirdBaseline + pitch - BAR_RISE) / 2) };
   }
@@ -186,8 +223,8 @@ export class RingMenuLayer implements Layer {
     paintBelow();
     const rect = this.actions.windowRect();
     const { image, split } = this.paintWindow(rect);
-    this.backdrop.picture = { image, rect, split };
-    return windowBand(ctx, rect, image, split, rect.height);
+    this.shared.picture = { image, rect, edges: bandEdges(rect.width, rect.height, split) };
+    return windowBand(ctx, this.shared.picture, this.bandIndex);
   }
 
   /** The next enabled row up or down, wrapping. */
@@ -211,14 +248,14 @@ export class RingMenuLayer implements Layer {
         if (row.disabled) return;
         if (!row.stays) {
           this.keepWindowFocus = !!row.keepsWindowFocus;
-          ctx.stack.popThrough(this.backdrop);
+          ctx.stack.popThrough(this.firstBand);
         }
         row.run();
         return;
       }
       case "double-click": case "swipe-left":
         this.keepWindowFocus = true;
-        ctx.stack.popThrough(this.backdrop);
+        ctx.stack.popThrough(this.firstBand);
         return;
       default:
         return;
