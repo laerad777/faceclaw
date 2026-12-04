@@ -1,27 +1,38 @@
 /**
- * The Notifications list in the compact Korean HUD (ui/fork-hud/hud.ts): a
- * badge line with how many are new and how many there are, then up to four
- * rows on three fixed columns (sender, one-line summary, time at the right
- * edge). Selection and read state each have a shape as well as a brightness:
- * ▶/▷ for the selected row, ●/○ for unread/read. A notification counts as
- * read once it has been opened here (per app run). New notifications never
- * open by themselves: the list stays put and only a tap opens one.
+ * The Notifications list in the compact Korean HUD (ui/fork-hud/hud.ts): how
+ * many are new, then up to four rows on fixed columns (the app's icon, the
+ * sender, a one-line summary, the time at the right edge). The selected row
+ * is the brightest with a bar on the left axis, unread rows a level down and
+ * read ones the dimmest. A notification counts as read once it has been
+ * opened here (per app run). New notifications never open by themselves: the
+ * list stays put and only a tap opens one.
  */
-import type { GrayImage, UiFont } from "../../graphics/image";
-import { truncateText } from "../../graphics/textwrap";
+import type { GrayImage } from "../../graphics/image";
 import type { AndroidNotification } from "../../native/notification-types";
 import { tr, uiLanguage } from "../../i18n/ko";
-import { drawHudChrome, drawHudRight, drawHudSymbol, HUD_L1, HUD_L2, HUD_L3, HUD_SEPARATOR, HUD_SYMBOL_SIZE, forkHudEnabled, hudCount } from "./hud";
-import { hudStatusLine } from "./hud-status";
+import { HUD_SIZE_BODY, HUD_SIZE_CHROME, HUD_SIZE_LEAD } from "./hud-fonts";
+import { drawHudIcon, type HudIconName } from "./hud-icons";
+import { drawHudChrome, drawHudSelectionBar, HUD_HI, HUD_LO, HUD_MID, HUD_X0, hudFit, hudRight, hudText, hudTextRight, type HudStatus } from "./hud";
+import { forkHudEnabled } from "./hud-mode";
+import { hudStatus } from "./hud-status";
 
 const MAX_ROWS = 4;
-/** Row pitch beyond the line, and the gap under the badge line. */
-const ROW_GAP = 8;
-const BADGE_GAP = 8;
-/** Column widths and the gap between columns. */
-const SENDER_WIDTH = 112;
-const TIME_WIDTH = 56;
-const COLUMN_GAP = 10;
+/** The count line's baseline; the first row's baseline and the row pitch. */
+const HEADER_BASELINE = 64;
+const FIRST_ROW_BASELINE = 104;
+const ROW_PITCH = 36;
+/** Columns: the icon (size, x, top above the baseline), the sender, the summary. */
+const ICON_SIZE = 18;
+const ICON_X = 26;
+const ICON_RISE = 15;
+const SENDER_X = 54;
+const SUMMARY_X = 136;
+/** Space kept before the next column, and before the time. */
+const COLUMN_GAP = 8;
+const TIME_GAP = 12;
+/** The selection bar, from the baseline. */
+const BAR_RISE = 16;
+const BAR_DROP = 5;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
@@ -45,77 +56,87 @@ function summary(notification: AndroidNotification): string {
   return (notification.text || notification.bigText || notification.lines[0] || notification.subText || "").replace(/\s+/g, " ").trim();
 }
 
-/** "방금", "15분 전", "09:41", "12/3" (English: "now", "15 min ago", ...). */
+/** The row's icon, from the notification's category or its app. */
+const APP_ICON_PATTERNS: readonly [RegExp, HudIconName][] = [
+  [/slack/i, "hash"],
+  [/calendar|캘린더|달력/i, "calendar"],
+  [/mail|메일/i, "mail"],
+  [/deliver|parcel|courier|coupang|logistics|epost|택배|배송/i, "truck"],
+  [/messag|sms|mms|kakao|whatsapp|telegram|linecorp|메시지|문자/i, "message-square"],
+];
+const CATEGORY_ICONS: Readonly<Record<string, HudIconName>> = {
+  msg: "message-square",
+  email: "mail",
+  event: "calendar",
+  reminder: "calendar",
+};
+
+export function notificationIcon(notification: AndroidNotification): HudIconName {
+  const app = `${notification.packageName} ${notification.appName}`;
+  return APP_ICON_PATTERNS.find(([pattern]) => pattern.test(app))?.[1] ?? CATEGORY_ICONS[notification.category] ?? "bell";
+}
+
+/** "방금", "15분", "2시간", "12월 3일" (English: "now", "15 min", "2 h", "12/3"). */
 export function notificationTime(postTime: number, now: number): string {
   const age = Math.max(0, now - postTime);
   const korean = uiLanguage() === "ko";
   if (age < MINUTE_MS) return korean ? "방금" : "now";
   if (age < HOUR_MS) {
     const minutes = Math.floor(age / MINUTE_MS);
-    return korean ? `${minutes}분 전` : `${minutes} min ago`;
+    return korean ? `${minutes}분` : `${minutes} min`;
+  }
+  if (age < DAY_MS) {
+    const hours = Math.floor(age / HOUR_MS);
+    return korean ? `${hours}시간` : `${hours} h`;
   }
   const posted = new Date(postTime);
-  if (age < DAY_MS) return `${String(posted.getHours()).padStart(2, "0")}:${String(posted.getMinutes()).padStart(2, "0")}`;
-  return `${posted.getMonth() + 1}/${posted.getDate()}`;
+  return korean ? `${posted.getMonth() + 1}월 ${posted.getDate()}일` : `${posted.getMonth() + 1}/${posted.getDate()}`;
 }
 
 export type NotificationsHudState = {
   notifications: readonly AndroidNotification[];
   selectedIndex: number;
   now: number;
-  status: string;
-  /** Shown under the badge line when there are none (the platform's own reason). */
+  status: HudStatus;
+  /** Shown under the count line when there are none (the platform's own reason). */
   emptyMessage: string;
 };
 
-export function paintNotificationsHud(image: GrayImage, font: UiFont, state: NotificationsHudState): void {
-  const frame = drawHudChrome(image, font, {
-    title: "Notification summary",
+export function paintNotificationsHud(image: GrayImage, state: NotificationsHudState): void {
+  drawHudChrome(image, {
+    title: "Notifications",
     status: state.status,
-    hints: ["swipe to select", "tap for details", "hold to talk"],
+    hints: [["scroll-v", "Move"], ["tap", "Open"], ["double", "Back"]],
   });
   const { notifications, selectedIndex } = state;
+  const right = hudRight(image);
   const unread = notifications.filter((notification) => !opened.has(notification.key)).length;
-  const badgeY = frame.top + ROW_GAP / 2;
-  const totals = [hudCount("All", notifications.length), tr("Auto-open off")].join(HUD_SEPARATOR);
-  const totalsLeft = drawHudRight(image, font, frame.right, badgeY, totals, HUD_L1);
-  const symbolY = (y: number) => y + Math.round((font.lineHeight - HUD_SYMBOL_SIZE) / 2);
-  const badgeX = frame.left + drawHudSymbol(image, "badge", frame.left, symbolY(badgeY), HUD_SYMBOL_SIZE, unread ? HUD_L3 : HUD_L2);
-  image.drawText(font, badgeX, badgeY, truncateText(font, hudCount("New notifications", unread), totalsLeft - badgeX - COLUMN_GAP),
-    unread ? HUD_L3 : HUD_L2);
-
-  const listTop = badgeY + font.lineHeight + BADGE_GAP;
+  hudText(image, HUD_X0, HEADER_BASELINE, `${tr("New notifications")} ${unread}`, HUD_SIZE_LEAD, unread ? HUD_HI : HUD_MID, true);
   if (notifications.length === 0) {
-    image.drawText(font, frame.left, listTop, truncateText(font, tr(state.emptyMessage), frame.right - frame.left), HUD_L2);
+    hudText(image, HUD_X0, FIRST_ROW_BASELINE, hudFit(tr(state.emptyMessage), HUD_SIZE_BODY, right - HUD_X0), HUD_SIZE_BODY, HUD_MID);
     return;
   }
-  const step = font.lineHeight + ROW_GAP;
-  const rows = Math.max(1, Math.min(MAX_ROWS, Math.floor((frame.bottom - listTop) / step)));
-  const first = Math.max(0, Math.min(selectedIndex - rows + 1, notifications.length - rows));
-  const textX = frame.left + SENDER_WIDTH + COLUMN_GAP;
-  const timeLeft = frame.right - TIME_WIDTH;
-  for (let row = 0; row < rows; row++) {
-    const index = Math.max(0, first) + row;
-    const notification = notifications[index];
-    if (!notification) break;
-    const y = listTop + row * step;
-    const selected = index === selectedIndex;
-    const read = opened.has(notification.key);
-    const value = selected ? HUD_L3 : read ? HUD_L1 : HUD_L2;
-    let x = frame.left;
-    x += drawHudSymbol(image, selected ? "focus" : "item", x, symbolY(y), HUD_SYMBOL_SIZE, value);
-    x += drawHudSymbol(image, read ? "ring" : "dot", x, symbolY(y), HUD_SYMBOL_SIZE, value);
-    image.drawText(font, x, y, truncateText(font, sender(notification), frame.left + SENDER_WIDTH - x), value);
-    image.drawText(font, textX, y, truncateText(font, summary(notification), timeLeft - COLUMN_GAP - textX), value);
-    drawHudRight(image, font, frame.right, y, notificationTime(notification.postTime, state.now), selected ? HUD_L2 : HUD_L1, TIME_WIDTH);
-  }
+  const first = Math.max(0, Math.min(selectedIndex - MAX_ROWS + 1, notifications.length - MAX_ROWS));
+  notifications.slice(first, first + MAX_ROWS).forEach((notification, row) => {
+    const baseline = FIRST_ROW_BASELINE + row * ROW_PITCH;
+    const selected = first + row === selectedIndex;
+    const value = selected ? HUD_HI : opened.has(notification.key) ? HUD_LO : HUD_MID;
+    if (selected) drawHudSelectionBar(image, baseline - BAR_RISE, baseline + BAR_DROP);
+    drawHudIcon(image, notificationIcon(notification), ICON_X, baseline - ICON_RISE, ICON_SIZE, value);
+    const timeWidth = hudTextRight(image, right, baseline, notificationTime(notification.postTime, state.now), HUD_SIZE_CHROME,
+      selected ? HUD_HI : HUD_LO);
+    hudText(image, SENDER_X, baseline, hudFit(sender(notification), HUD_SIZE_BODY, SUMMARY_X - COLUMN_GAP - SENDER_X, selected),
+      HUD_SIZE_BODY, value, selected);
+    hudText(image, SUMMARY_X, baseline, hudFit(summary(notification), HUD_SIZE_BODY, right - timeWidth - TIME_GAP - SUMMARY_X),
+      HUD_SIZE_BODY, value);
+  });
 }
 
-/** The list's paint in the compact HUD, now, with the battery and clock status. */
+/** The list's paint in the compact HUD, now. */
 export function paintNotificationsScreen(
-  image: GrayImage, font: UiFont, notifications: readonly AndroidNotification[], selectedIndex: number, emptyMessage: string,
+  image: GrayImage, notifications: readonly AndroidNotification[], selectedIndex: number, emptyMessage: string,
 ): void {
-  paintNotificationsHud(image, font, { notifications, selectedIndex, now: Date.now(), status: hudStatusLine(), emptyMessage });
+  paintNotificationsHud(image, { notifications, selectedIndex, now: Date.now(), status: hudStatus(), emptyMessage });
 }
 
 export { forkHudEnabled };

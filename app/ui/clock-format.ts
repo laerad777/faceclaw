@@ -5,6 +5,10 @@
  */
 import { MONTH_ABBREVIATIONS, WEEKDAY_ABBREVIATIONS } from "../util/date-util";
 import { timeFormatSetting } from "./dashboard-settings";
+import { uiLanguage } from "../i18n/ko";
+
+/** Korean weekday names, Sunday first (as Date.getDay counts). */
+export const KOREAN_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
 
 /** Format a clock time, honoring the 12/24-hour setting ("14:05" / "2:05 PM"). */
 export function formatClockTime(now: Date): string {
@@ -17,7 +21,8 @@ export function formatClockTime(now: Date): string {
   return `${hour24}:${minutes}`;
 }
 
-/** Short date as the top bar shows it: "Thu 11 Sep". */
+/** Short date as the top bar shows it: "Thu 11 Sep", "9월 11일 (목)" in Korean. */
 export function formatClockDate(now: Date): string {
+  if (uiLanguage() === "ko") return `${now.getMonth() + 1}월 ${now.getDate()}일 (${KOREAN_WEEKDAYS[now.getDay()]})`;
   return `${WEEKDAY_ABBREVIATIONS[now.getDay()]} ${now.getDate()} ${MONTH_ABBREVIATIONS[now.getMonth()]}`;
 }

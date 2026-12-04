@@ -1,154 +1,232 @@
 /**
  * This fork's compact Korean HUD frame, shared by the launcher, AI Chat,
- * Notifications, Glanceboard, Navigate and the R1 quick menu: a 24px title
- * bar and a 22px hint bar, each set off by a 2px rule, three brightness
- * levels with a shape beside every state that brightness alone would carry,
- * and nothing else lit. A screen lights at most a quarter of its pixels
+ * Notifications, Glanceboard, Navigate and the ring menu (the final HUD
+ * design): a top bar (the screen's title left; glasses and R1 battery and the
+ * clock right) over a 1px rule, the screen's ring gestures along the bottom
+ * as drawn marks with a word each, and three brightness levels. Nothing glows
+ * and no shape stands in for state: the focused thing is the brightest (and
+ * bold), a selected row also gets a 2px bar on the left axis.
+ *
+ * Every screen lays out on the same axes: content starts at HUD_X0 and
+ * right-aligned figures end HUD_MARGIN in from the right edge. Text is placed
+ * by baseline. A screen lights at most a quarter of its pixels
  * (tests/fork-tuning.test.cjs renders each and checks).
  *
- * The shapes are drawn here, not taken from a font: the UI faces and the
- * bundled Source Han Sans LVGL font do not all have them, and a missing glyph
- * would show as nothing. Copy is English source passed through tr()
- * (app/i18n/ko.ts), so English mode shows the original.
- *
- * Settings > Input & language > Compact HUD (FORK_HUD_KEY) turns these
- * layouts off, back to the upstream screens.
+ * Copy is English source passed through tr() (app/i18n/ko.ts), so English
+ * mode shows the original. Whether it is on: hud-mode.ts.
  */
-import type { GrayImage, UiFont } from "../../graphics/image";
+import { GrayImage } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
-import { getBooleanSetting } from "../../native/settings-store";
 import { tr, uiLanguage } from "../../i18n/ko";
+import { timeFormatSetting } from "../dashboard-settings";
+import { HUD_SIZE_CHROME, HUD_SIZE_HINT, hudFont } from "./hud-fonts";
+import { drawHudIcon } from "./hud-icons";
 
-/** The one focused thing on a screen (with ▶ ● ▲ ▣). */
-export const HUD_L3 = 255;
-/** Body text and active, unfocused items (with ▷). */
-export const HUD_L2 = 200;
-/** Rules, times, secondary metadata and read items (with ○). */
-export const HUD_L1 = 110;
+/** The focused thing: the selected item, the answer, the clock, the distance. (4-bit level 15.) */
+export const HUD_HI = 255;
+/** Body text, unselected items, the title and clock in the top bar, gesture words. (Level 9.) */
+export const HUD_MID = 144;
+/** Rules, battery figures, gesture marks, read items. (Level 5.) */
+export const HUD_LO = 80;
 
-/** Inset of the HUD's content from the window's sides, and from its top and bottom. */
-export const HUD_PAD_X = 14;
-export const HUD_PAD_Y = 8;
-/** The title bar (above its rule) and the hint bar (below its rule), rule included. */
-const TOP_BAR_HEIGHT = 24;
-const BOTTOM_BAR_HEIGHT = 22;
-/** Rule thickness, and the gap between a rule and the hint text under it. */
-export const HUD_RULE = 2;
-const HINT_GAP = 4;
-/** Shape size beside text, and the gap after it. */
-export const HUD_SYMBOL_SIZE = 10;
-const SYMBOL_GAP = 4;
-/** Separator between parts of a status or hint line (ASCII: no middle dot in the LVGL font). */
-export const HUD_SEPARATOR = " | ";
+/** The left axis, and the margin from the right edge to the right axis. */
+export const HUD_X0 = 16;
+export const HUD_MARGIN = 16;
+/** The top bar's text baseline, and its rule's row. */
+export const HUD_CHROME_BASELINE = 20;
+export const HUD_CHROME_RULE_Y = 30;
+/** Rules are one pixel; a selection bar or underline is two. */
+export const HUD_RULE = 1;
+export const HUD_BAR = 2;
+/** The gesture hints' baseline, up from the bottom edge (277 on the 288px window). */
+const HINT_BASELINE_FROM_BOTTOM = 11;
 
-export const FORK_HUD_KEY = "hud.compactKorean";
+/** Top bar status: the glasses' icon 20x14 at top 5, the ring's 18x18 at top 6 (centred on the figures). */
+const GLASSES_ICON_SIZE = 20;
+const GLASSES_ICON_TOP = 5;
+const RING_ICON_SIZE = 18;
+const RING_ICON_TOP = 6;
+/** Gaps: clock to the ring's figure, a figure to its icon, the ring's icon to the glasses' figure. */
+const STATUS_CLOCK_GAP = 14;
+const STATUS_ICON_GAP = 4;
+const STATUS_PAIR_GAP = 12;
 
-/** Whether the compact HUD layouts replace the upstream screens (on unless turned off). */
-export function forkHudEnabled(): boolean {
-  return getBooleanSetting(FORK_HUD_KEY, true);
+/** The window's right axis. */
+export function hudRight(image: GrayImage): number {
+  return image.width - HUD_MARGIN;
 }
 
-/** ▶ focus, ▷ unfocused item, ● unread/active, ○ read/idle, ▣ badge, ▲ ahead (navigation). */
-export type HudSymbol = "focus" | "item" | "dot" | "ring" | "badge" | "ahead";
-
-/** Draw a shape in a `size` box with its top-left at (x, y); returns the pen advance past it. */
-export function drawHudSymbol(image: GrayImage, symbol: HudSymbol, x: number, y: number, size: number, value: number): number {
-  const half = size / 2;
-  for (let row = 0; row < size; row++) {
-    for (let col = 0; col < size; col++) {
-      const px = col + 0.5;
-      const py = row + 0.5;
-      let on = false;
-      switch (symbol) {
-        case "focus":
-        case "item": {
-          // Right-pointing triangle; ▷ keeps a 2px outline.
-          const inside = px >= 0 && Math.abs(py - half) <= half * (1 - px / size);
-          const inner = px >= 2 && Math.abs(py - half) <= half * (1 - px / size) - 2;
-          on = inside && (symbol === "focus" || !inner);
-          break;
-        }
-        case "ahead": {
-          on = Math.abs(px - half) <= half * (py / size);
-          break;
-        }
-        case "dot":
-        case "ring": {
-          const distance = Math.hypot(px - half, py - half);
-          on = distance <= half && (symbol === "dot" || distance >= half - 2);
-          break;
-        }
-        case "badge": {
-          const edge = Math.min(px, py, size - px, size - py);
-          on = edge <= 2 || (edge >= 3.5 && edge <= size);
-          break;
-        }
-      }
-      if (on) image.setPixel(x + col, y + row, value);
-    }
-  }
-  return size + SYMBOL_GAP;
+/** The clock as the HUD shows it: "09:41", or "오전 9:41" ("9:41 AM" in English) with the 12-hour setting. */
+export function hudClock(now: Date): string {
+  const minutes = String(now.getMinutes()).padStart(2, "0");
+  const hours = now.getHours();
+  if (timeFormatSetting.get() !== "12h") return `${String(hours).padStart(2, "0")}:${minutes}`;
+  const time = `${((hours + 11) % 12) + 1}:${minutes}`;
+  if (uiLanguage() === "ko") return `${hours < 12 ? "오전" : "오후"} ${time}`;
+  return `${time} ${hours < 12 ? "AM" : "PM"}`;
 }
 
-/** Text after an optional shape, vertically centered on the line; returns the x after it. */
-export function drawHudLine(
-  image: GrayImage, font: UiFont, x: number, y: number, text: string, value: number,
-  symbol?: HudSymbol, symbolValue = value,
-): number {
-  let pen = x;
-  if (symbol) pen += drawHudSymbol(image, symbol, pen, y + Math.round((font.lineHeight - HUD_SYMBOL_SIZE) / 2), HUD_SYMBOL_SIZE, symbolValue);
-  image.drawText(font, pen, y, text, value);
-  return pen + Math.ceil(font.measureText(text));
+/** Text with its baseline at `baseline`; returns its width. */
+export function hudText(image: GrayImage, x: number, baseline: number, text: string, size: number, value: number, bold = false): number {
+  const font = hudFont(size, bold);
+  image.drawText(font, Math.round(x), baseline - font.ascent, text, value);
+  return font.measureText(text);
 }
 
-/** Text ending at `right`, cut with "..." to `maxWidth`; returns its left edge. */
-export function drawHudRight(image: GrayImage, font: UiFont, right: number, y: number, text: string, value: number, maxWidth = right): number {
-  const shown = truncateText(font, text, maxWidth);
-  const left = right - Math.ceil(font.measureText(shown));
-  image.drawText(font, left, y, shown, value);
-  return left;
+/** Text ending at `right`; returns its width. */
+export function hudTextRight(image: GrayImage, right: number, baseline: number, text: string, size: number, value: number, bold = false): number {
+  const width = hudFont(size, bold).measureText(text);
+  hudText(image, right - Math.ceil(width), baseline, text, size, value, bold);
+  return width;
 }
 
-/** A labelled count: "새 알림 3건" in Korean, "New notifications 3" in English. */
-export function hudCount(label: string, count: number): string {
-  return uiLanguage() === "ko" ? `${tr(label)} ${count}건` : `${label} ${count}`;
+/** Text centred on `center`; returns its width. */
+export function hudTextCenter(image: GrayImage, center: number, baseline: number, text: string, size: number, value: number, bold = false): number {
+  const width = hudFont(size, bold).measureText(text);
+  hudText(image, Math.round(center - width / 2), baseline, text, size, value, bold);
+  return width;
 }
 
-/** The translated parts of a hint or status line, joined with HUD_SEPARATOR. */
-export function hudJoin(parts: readonly string[]): string {
-  return parts.filter((part) => part.length > 0).map(tr).join(HUD_SEPARATOR);
+/** `text` cut with "..." to `maxWidth` in that face. */
+export function hudFit(text: string, size: number, maxWidth: number, bold = false): string {
+  return truncateText(hudFont(size, bold), text, Math.max(0, maxWidth));
 }
 
-export type HudFrame = {
-  /** The content box between the bars, inside the side insets. */
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-};
+/** The side bearing of the large Roboto Bold digits: they are drawn this far left of an axis so their ink meets it. */
+export const HUD_BOLD_DIGIT_BEARING = 4;
+
+/** Ring gestures (app/ui/gestures.ts R1 input), each drawn as capsules of a length and count. */
+export type HudGesture = "tap" | "double" | "hold" | "scroll-h" | "scroll-v";
+/** A gesture and what it does here (English source). */
+export type HudHint = readonly [HudGesture, string];
 
 /**
- * Draw the title bar (title left, status right) and the hint bar (the screen's
- * R1 hints left, "double-tap back" right), and return the box between them.
- * Title and hints are English source; status is shown as given.
+ * The marks, on a 1px grid in a box CELL wide and MARK_HEIGHT tall (centre
+ * line y = 8): a press is a capsule PRESS_THICKNESS thick, TAP_LENGTH long for
+ * a tap, two of them GAP apart for a double tap, three taps long for a hold; a
+ * scroll is a tap with 2px tails ending in chevrons, across for a row of
+ * items (the launcher) and up/down for a list. Each is a list of capsules
+ * (segments with round ends) of the given radius. Keep in sync with the
+ * iPhone settings legend if it ever draws them.
  */
-export function drawHudChrome(image: GrayImage, font: UiFont, chrome: { title: string; status?: string; hints: readonly string[] }): HudFrame {
-  const left = HUD_PAD_X;
-  const right = image.width - HUD_PAD_X;
-  const width = right - left;
-  const topRule = HUD_PAD_Y + TOP_BAR_HEIGHT - HUD_RULE;
-  const bottomRule = image.height - HUD_PAD_Y - BOTTOM_BAR_HEIGHT;
-  const titleY = HUD_PAD_Y + Math.max(0, Math.floor((topRule - HUD_PAD_Y - font.lineHeight) / 2));
-  const title = tr(chrome.title);
-  image.drawText(font, left, titleY, title, HUD_L2);
-  if (chrome.status) {
-    drawHudRight(image, font, right, titleY, chrome.status, HUD_L1, width - Math.ceil(font.measureText(title)) - HUD_PAD_X);
+type Capsule = readonly [x0: number, y0: number, x1: number, y1: number, radius: number];
+const PRESS = 2.5;
+const LINE = 1;
+const GESTURE_MARKS: Readonly<Record<HudGesture, { width: number; capsules: readonly Capsule[] }>> = {
+  tap: { width: 8, capsules: [[2.5, 8, 5.5, 8, PRESS]] },
+  double: { width: 19, capsules: [[2.5, 8, 5.5, 8, PRESS], [13.5, 8, 16.5, 8, PRESS]] },
+  hold: { width: 24, capsules: [[2.5, 8, 21.5, 8, PRESS]] },
+  "scroll-h": {
+    width: 28,
+    capsules: [
+      [4, 4.5, 1, 8, LINE], [1, 8, 4, 11.5, LINE], [1.5, 8, 8.5, 8, LINE],
+      [12.5, 8, 15.5, 8, PRESS],
+      [19.5, 8, 26.5, 8, LINE], [24, 4.5, 27, 8, LINE], [27, 8, 24, 11.5, LINE],
+    ],
+  },
+  "scroll-v": {
+    width: 11,
+    capsules: [
+      [2, 3.5, 5.5, 0.8, LINE], [5.5, 0.8, 9, 3.5, LINE],
+      [5.5, 8, 5.5, 8, PRESS],
+      [2, 12.5, 5.5, 15.2, LINE], [5.5, 15.2, 9, 12.5, LINE],
+    ],
+  },
+};
+const MARK_HEIGHT = 16;
+/** Marks right-align in a column this wide; the word starts WORD_GAP after it, the next column NEXT_GAP after the word. */
+const MARK_CELL = 30;
+const WORD_GAP = 8;
+const NEXT_GAP = 28;
+/** The mark's box top, up from the hint baseline. */
+const MARK_RISE = 14;
+/** Antialiasing: samples per pixel side. */
+const MARK_SUPERSAMPLE = 4;
+
+function segmentDistance(px: number, py: number, [x0, y0, x1, y1]: Capsule): number {
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const length2 = dx * dx + dy * dy;
+  const t = length2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - x0) * dx + (py - y0) * dy) / length2));
+  return Math.hypot(px - (x0 + t * dx), py - (y0 + t * dy));
+}
+
+const markImages = new Map<string, GrayImage>();
+
+/** A gesture's mark in brightness `value`, antialiased, rendered once. */
+export function gestureMark(gesture: HudGesture, value: number): GrayImage {
+  const key = `${gesture}:${value}`;
+  let image = markImages.get(key);
+  if (image) return image;
+  const { width, capsules } = GESTURE_MARKS[gesture];
+  image = new GrayImage(width, MARK_HEIGHT, 0);
+  const samples = MARK_SUPERSAMPLE * MARK_SUPERSAMPLE;
+  for (let y = 0; y < MARK_HEIGHT; y++) {
+    for (let x = 0; x < width; x++) {
+      let inside = 0;
+      for (let sy = 0; sy < MARK_SUPERSAMPLE; sy++) {
+        for (let sx = 0; sx < MARK_SUPERSAMPLE; sx++) {
+          const px = x + (sx + 0.5) / MARK_SUPERSAMPLE;
+          const py = y + (sy + 0.5) / MARK_SUPERSAMPLE;
+          if (capsules.some((capsule) => segmentDistance(px, py, capsule) <= capsule[4])) inside++;
+        }
+      }
+      if (inside) image.pixels[y * width + x] = Math.round((value * inside) / samples);
+    }
   }
-  image.fillRect(left, topRule, width, HUD_RULE, HUD_L1);
-  image.fillRect(left, bottomRule, width, HUD_RULE, HUD_L1);
-  const hintY = bottomRule + HUD_RULE + HINT_GAP;
-  const back = tr("double-tap back");
-  const backLeft = drawHudRight(image, font, right, hintY, back, HUD_L2);
-  image.drawText(font, left, hintY, truncateText(font, hudJoin(chrome.hints), backLeft - left - HUD_PAD_X), HUD_L1);
-  return { left, right, top: topRule + HUD_RULE, bottom: bottomRule };
+  markImages.set(key, image);
+  return image;
+}
+
+/** The top of the gesture hints' marks in a window `height` tall: content above it keeps clear. */
+export function hudHintsTop(height: number): number {
+  return height - HINT_BASELINE_FROM_BOTTOM - MARK_RISE;
+}
+
+/** The gesture hints along the bottom, from the left axis. */
+export function drawHudHints(image: GrayImage, hints: readonly HudHint[]): void {
+  const baseline = image.height - HINT_BASELINE_FROM_BOTTOM;
+  let x = HUD_X0;
+  for (const [gesture, word] of hints) {
+    const mark = gestureMark(gesture, HUD_LO);
+    image.drawImage(mark, x + MARK_CELL - mark.width, baseline - MARK_RISE);
+    const wordX = x + MARK_CELL + WORD_GAP;
+    x = wordX + Math.round(hudText(image, wordX, baseline, tr(word), HUD_SIZE_HINT, HUD_MID)) + NEXT_GAP;
+  }
+}
+
+/** The top bar's right side: glasses and R1 battery (each left out while unknown) and the clock. */
+export type HudStatus = { glasses: number | null; ring: number | null; clock: string };
+
+function drawHudStatus(image: GrayImage, status: HudStatus): void {
+  let x = hudRight(image);
+  x -= Math.round(hudTextRight(image, x, HUD_CHROME_BASELINE, status.clock, HUD_SIZE_CHROME, HUD_MID)) + STATUS_CLOCK_GAP;
+  const pairs = [
+    { level: status.ring, icon: "ring", size: RING_ICON_SIZE, top: RING_ICON_TOP },
+    { level: status.glasses, icon: "glasses", size: GLASSES_ICON_SIZE, top: GLASSES_ICON_TOP },
+  ] as const;
+  for (const pair of pairs) {
+    if (pair.level === null) continue;
+    x -= Math.round(hudTextRight(image, x, HUD_CHROME_BASELINE, String(pair.level), HUD_SIZE_CHROME, HUD_LO)) + STATUS_ICON_GAP;
+    drawHudIcon(image, pair.icon, x - pair.size, pair.top, pair.size, HUD_LO);
+    x -= pair.size + STATUS_PAIR_GAP;
+  }
+}
+
+/** The top bar: the title (English source), the status, and the rule under them. */
+export function drawHudTopBar(image: GrayImage, title: string, status: HudStatus): void {
+  hudText(image, HUD_X0, HUD_CHROME_BASELINE, tr(title), HUD_SIZE_CHROME, HUD_MID);
+  drawHudStatus(image, status);
+  image.fillRect(HUD_X0, HUD_CHROME_RULE_Y, hudRight(image) - HUD_X0, HUD_RULE, HUD_LO);
+}
+
+/** The top bar and the gesture hints; titles and hint words are English source. */
+export function drawHudChrome(image: GrayImage, chrome: { title: string; status: HudStatus; hints: readonly HudHint[] }): void {
+  drawHudTopBar(image, chrome.title, chrome.status);
+  drawHudHints(image, chrome.hints);
+}
+
+/** The selected row's bar on the left axis, from `top` to `bottom` (exclusive). */
+export function drawHudSelectionBar(image: GrayImage, top: number, bottom: number): void {
+  image.fillRect(HUD_X0, top, HUD_BAR, bottom - top, HUD_HI);
 }

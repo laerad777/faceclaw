@@ -44,7 +44,6 @@ const launcherApp: AppDefinition = {
           requestRender: () => shell.foregroundWindow()?.requestRender(),
         },
         apps: () => launcherEntries(ctx.apps),
-        builtInApps: ctx.apps,
         launchApp: (appId) => ctx.launchApp(appId),
         uninstallApp: (appId) => ctx.uninstallApp(appId),
         submitFrame: (planes, paintMs, frameId) => ctx.submitWindowFrame(LAUNCHER_SURFACE_ID, planes, paintMs, frameId),

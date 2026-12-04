@@ -49,7 +49,7 @@ class AiChatLayer implements Layer {
     const image = new GrayImage(size.width, size.height);
     if (forkHudEnabled()) {
       const record = this.conversations.current();
-      paintAiChatScreen(image, getDefaultSmallFont(), record.session?.transcript ?? record.history?.transcript ?? [],
+      paintAiChatScreen(image, record.session?.transcript ?? record.history?.transcript ?? [],
         this.answerOffset, this.draft.active, this.draft.text);
       return image;
     }

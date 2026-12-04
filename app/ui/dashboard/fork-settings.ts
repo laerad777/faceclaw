@@ -8,7 +8,7 @@
  * module reads directly. Kept out of analytics' fixed-choice report.
  */
 import { ConfigSettingBoolean, ConfigSettingEnum } from "../dashboard-settings";
-import { FORK_HUD_KEY } from "../fork-hud/hud";
+import { FORK_HUD_KEY } from "../fork-hud/hud-mode";
 import { KOREAN_TTF_DEFAULT, KOREAN_TTF_KEY } from "../../graphics/hangul-ttf";
 import { formatListenSensitivity, LISTEN_SENSITIVITY_KEY } from "../listen-sensitivity";
 import { DEFAULT_UI_LANGUAGE, UI_LANGUAGE_KEY, UI_LANGUAGE_NAMES, type UiLanguage } from "../../i18n/ko";
@@ -60,7 +60,7 @@ export const compactHudSetting = new ConfigSettingBoolean({
   label: "Compact HUD",
   storageKey: FORK_HUD_KEY,
   defaultValue: true,
-  description: "One-glance layouts for the launcher, AI Chat, Notifications, Glanceboard and Navigate, with an R1 quick menu on a double-tap in the launcher. Off restores the original screens.",
+  description: "One-glance layouts for the launcher, AI Chat, Notifications, Glanceboard, Navigate and the ring menu (hold the ring). Off restores the original screens.",
   reportInAnalytics: false,
 });
 
