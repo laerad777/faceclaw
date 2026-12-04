@@ -3,8 +3,9 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { i18n } = require('./helpers/i18n.cjs');
 
-function fixture() {
+function fixture(language = 'en') {
   let ready, changed, tokens = [{}], polls = 0, active = 0, maxActive = 0;
   const queue = [], replies = [], timers = new Map(), handled = [];
   const native = {
@@ -14,6 +15,7 @@ function fixture() {
   };
   let handle = async body => ({ ok: true, body });
   const modules = {
+    '../i18n/ko': i18n(language),
     '../native/settings-store': { getStringSetting: (_k, d) => d, setStringSetting() {},
       onSettingsStoreChanged: cb => { changed = cb; return () => { changed = null; }; } },
     '../native/remote-input': { remoteNative: cb => { ready = cb; return native; }, remoteInterfaces: () => [],
@@ -65,7 +67,26 @@ test('expired requests and failed handlers do not prevent queued requests from d
   const f = fixture(); f.setHandle(body => { if (body === 'bad') throw Error('test'); return { ok: true }; });
   f.enqueue('expired', 0); f.enqueue('bad'); f.enqueue('good'); f.notify(); await settle();
   assert.deepEqual(f.handled, ['bad', 'good']);
-  assert.equal(f.replies[0].error, 'failed'); assert.equal(f.replies[1].ok, true);
+  assert.deepEqual(f.replies, [
+    { id: 'bad', ok: false, error: 'failed', message: 'Request failed.' },
+    { id: 'good', ok: true },
+  ]);
+  f.stop();
+});
+
+test('the Korean listener localizes request errors without changing their error codes', async () => {
+  const f = fixture('ko');
+  f.setHandle(body => {
+    if (body === 'bad') throw Error('test');
+    if (body === 'locked') return { ok: false, error: 'locked', message: 'The glasses are locked.' };
+    return { ok: false, error: 'forbidden', message: 'Token lacks input permission.' };
+  });
+  f.enqueue('bad'); f.enqueue('locked'); f.enqueue('forbidden'); f.notify(); await settle();
+  assert.deepEqual(f.replies, [
+    { id: 'bad', ok: false, error: 'failed', message: '요청에 실패했습니다.' },
+    { id: 'locked', ok: false, error: 'locked', message: '안경이 잠겨 있습니다.' },
+    { id: 'forbidden', ok: false, error: 'forbidden', message: '토큰에 입력 권한이 없습니다.' },
+  ]);
   f.stop();
 });
 

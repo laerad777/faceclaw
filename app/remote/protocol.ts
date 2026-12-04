@@ -17,6 +17,11 @@ export type RemoteHost = {
 };
 export type Reply = { ok: true } | { ok: false; error: string; message: string };
 const error = (code: string, message: string): Reply => ({ ok: false, error: code, message });
+const missingPermission: Record<Permission, string> = {
+  input: 'Token lacks input permission.',
+  text: 'Token lacks text permission.',
+  assistant: 'Token lacks assistant permission.',
+};
 
 export class TokenStore {
   constructor(private readonly read: () => string, private readonly write: (json: string) => void,
@@ -69,11 +74,13 @@ export async function handleRequest(body: string, tokens: TokenStore, host: Remo
   if (request.version !== 1 || (request.action !== 'ping' && !PERMISSIONS.includes(request.action))) return error('bad_request', 'Expected version 1 and action ping, input, text or assistant.');
   if (request.action === 'ping') {
     if (request.permission !== undefined && !PERMISSIONS.includes(request.permission)) return error('bad_request', 'Invalid permission.');
-    if (request.permission && !token.permissions.includes(request.permission)) return error('forbidden', `Token lacks ${request.permission} permission.`);
+    const permission: Permission | undefined = request.permission;
+    if (permission && !token.permissions.includes(permission)) return error('forbidden', missingPermission[permission]);
     return { ok: true };
   }
   if (request.action === 'text' && request.submit !== undefined && typeof request.submit !== 'boolean') return error('bad_request', 'submit must be a boolean.');
-  if (!token.permissions.includes(request.action)) return error('forbidden', `Token lacks ${request.action} permission.`);
+  const permission: Permission = request.action;
+  if (!token.permissions.includes(permission)) return error('forbidden', missingPermission[permission]);
   if (request.action === 'input') {
     if (!GESTURES.includes(request.gesture) || !['watch', 'ring'].includes(request.source ?? 'watch') ||
       (request.source === 'ring' && request.gesture.startsWith('swipe-'))) {

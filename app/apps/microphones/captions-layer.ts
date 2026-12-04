@@ -1,7 +1,9 @@
 import { GrayImage, type UiFont } from "../../graphics/image";
+import { wrapText } from "../../graphics/textwrap";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 import { lineStep } from "../../ui/metrics";
-import { GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, type InputEvent } from "../../ui/gestures";
+import { GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, gestureHints, type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { micSession, type CaptionLine, type MicSessionState } from "./mic-session";
 
@@ -46,17 +48,26 @@ export class CaptionsLayer implements Layer {
     const state = this.state;
     const left = padding.left;
     const rowX = left + ROW_INDENT;
-    const bodyTop = padding.top + BODY_TOP_OFFSET;
+    let bodyTop = padding.top + BODY_TOP_OFFSET;
 
-    image.drawText(font, left, padding.top, "Captions", 220);
-    if (!state.captionsActive) {
-      image.drawText(font, left, bodyTop + 2, state.captionsNote, 130);
+    image.drawText(font, left, padding.top, tr("Captions"), 220);
+    const step = lineStep(font) + 1;
+    const footerY = height - padding.bottom - font.lineHeight;
+    const korean = uiLanguage() === "ko";
+    if (!state.captionsActive && state.captionsNote) {
+      if (!korean) {
+        image.drawText(font, left, bodyTop + 2, state.captionsNote, 130);
+      } else {
+        for (const line of wrapText(font, state.captionsNote, width - padding.right - left)) {
+          if (bodyTop + step > footerY) break;
+          image.drawText(font, left, bodyTop + 2, line, 130);
+          bodyTop += step;
+        }
+      }
     }
 
     const rows = this.buildRows(font, Math.max(0, width - padding.right - rowX), state.captionLines);
-    const step = lineStep(font) + 1;
-    const footerY = height - padding.bottom - font.lineHeight;
-    const visibleRows = Math.max(1, Math.floor((footerY - bodyTop) / step));
+    const visibleRows = Math.max(korean ? 0 : 1, Math.floor((footerY - bodyTop) / step));
     const maxScrollback = Math.max(0, rows.length - visibleRows);
     this.scrollback = Math.min(this.scrollback, maxScrollback);
     const firstRow = Math.max(0, rows.length - visibleRows - this.scrollback);
@@ -75,8 +86,8 @@ export class CaptionsLayer implements Layer {
       font,
       left,
       footerY,
-      `${GESTURE_SCROLL} history   ${GESTURE_DOUBLE_CLICK} back` +
-        (this.scrollback > 0 ? `   (${this.scrollback} back)` : ""),
+      trHints(gestureHints([[GESTURE_SCROLL, "history"], [GESTURE_DOUBLE_CLICK, "back"]])) +
+        (this.scrollback > 0 ? trFormat("   ({0} back)", this.scrollback) : ""),
       110,
     );
     return image;
@@ -89,7 +100,8 @@ export class CaptionsLayer implements Layer {
   ): Array<{ prefix?: string; prefixValue: number; text: string; value: number; indent: number }> {
     const rows: Array<{ prefix?: string; prefixValue: number; text: string; value: number; indent: number }> = [];
     for (const line of lines) {
-      const prefix = `${line.speakerName}: `;
+      const speakerName = line.speakerId === null ? tr("Speaker") : line.isWearer && line.speakerName === "Me" ? tr("Me") : line.speakerName;
+      const prefix = `${speakerName}: `;
       const prefixWidth = font.measureText(prefix);
       const wrapped = wrapWords(font, line.text, maxWidth - prefixWidth);
       wrapped.forEach((text, index) => {
@@ -102,7 +114,7 @@ export class CaptionsLayer implements Layer {
         });
       });
       if (line.translation) {
-        for (const text of wrapWords(font, `→ ${line.translation}`, maxWidth - prefixWidth)) {
+        for (const text of wrapWords(font, trFormat("→ {0}", line.translation), maxWidth - prefixWidth)) {
           rows.push({ prefixValue: 0, text, value: 140, indent: prefixWidth });
         }
       }

@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 
 const { TranslationModel } = loader()('app/apps/translate/translation-model.ts');
 const { buildTranslateUserMessage } = loader()('app/prompts.ts');
@@ -10,16 +11,17 @@ const measure = text => text.length;
 // Values built inside the loader's sandbox have its prototypes; compare as plain data.
 const plain = value => JSON.parse(JSON.stringify(value));
 
-function settingsHarness({ main = 'onboard', setUp = [] } = {}) {
+function settingsHarness({ main = 'onboard', setUp = [], language = 'en' } = {}) {
   class Setting {
     constructor(options) { Object.assign(this, options); this.value = options.defaultValue; }
     get() { return this.value; }
     set(value) { this.value = value; return value; }
     displayValue(value = this.get()) { return this.formatValue ? this.formatValue(value) : String(value); }
   }
-  const labels = { elevenlabs: 'ElevenLabs', whisper: 'OpenAI (Whisper)', soniox: 'Soniox', 'whisper-server': 'Whisper server' };
+  const labels = { elevenlabs: 'ElevenLabs', whisper: 'OpenAI (Whisper)', soniox: 'Soniox', 'whisper-server': 'Whisper server (self-hosted)' };
   const available = new Set(setUp);
   return loader({}, {
+    '../../i18n/ko': i18n(language),
     '../../ui/dashboard-settings': {
       ConfigSettingEnum: Setting,
       ConfigSettingBoolean: Setting,
@@ -193,15 +195,21 @@ test('display lines: settled bright, provisional dimmer, originals dim until tra
 });
 
 test('saved text pairs each final original with its translation', () => {
+  const ko = loader({}, { '../../i18n/ko': i18n('ko') })('app/apps/translate/translation-model.ts');
   const model = new TranslationModel();
+  const koreanModel = new ko.TranslationModel();
   for (const [source, translation] of [['Ciao', 'Hello'], ['Okay.', 'Okay.'], ['boh', null]]) {
-    model.accept({ text: source, isFinal: true });
-    const job = model.nextJob();
-    if (translation === null) model.fail(job);
-    else model.complete(job, translation);
+    for (const transcript of [model, koreanModel]) {
+      transcript.accept({ text: source, isFinal: true });
+      const job = transcript.nextJob();
+      if (translation === null) transcript.fail(job);
+      else transcript.complete(job, translation);
+    }
   }
   model.accept({ text: 'ancora', isFinal: false }); // still live: not saved
+  koreanModel.accept({ text: 'ancora', isFinal: false });
   assert.equal(model.savedText(), 'Ciao\n→ Hello\n\nOkay.\n\nboh\n→ (not translated)');
+  assert.equal(koreanModel.savedText(), 'Ciao\n> Hello\n\nOkay.\n\nboh\n> (통역되지 않음)');
 });
 
 test('the user message carries earlier turns as context, then the speech', () => {
@@ -228,6 +236,15 @@ test('Auto picks the main provider when it is multilingual, else the first one s
   settings = settingsHarness({ main: 'onboard', setUp: [] });
   assert.equal(settings.resolveTranslateProvider(), null);
   assert.equal(settings.translateProviderSetting.displayValue('auto'), 'Auto (none set up)');
+});
+
+test('Korean Auto names the fallback and missing providers; the prompt still gets an English language name', () => {
+  const unset = settingsHarness({ language: 'ko' });
+  assert.equal(unset.translateProviderSetting.displayValue('auto'), '자동(설정 안 됨)');
+  const configured = settingsHarness({ language: 'ko', setUp: ['whisper-server'] });
+  assert.equal(configured.translateProviderSetting.displayValue('auto'), '자동(Whisper 서버(직접 운영))');
+  assert.equal(configured.spokenLanguageName('ja'), 'Japanese');
+  assert.equal(configured.translateLanguageSetting.displayValue('ja'), '일본어');
 });
 
 test('an explicit provider is used only while it is set up, and on-device ones are never offered', () => {

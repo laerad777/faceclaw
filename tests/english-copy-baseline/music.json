@@ -18,7 +18,6 @@
   ["app/apps/music/music-app.ts","Next track"],
   ["app/apps/music/music-app.ts","No active media session."],
   ["app/apps/music/music-app.ts","Nothing is playing."],
-  ["app/apps/music/music-app.ts","Pause"],
   ["app/apps/music/music-app.ts","Play"],
   ["app/apps/music/music-app.ts","Playlist"],
   ["app/apps/music/music-app.ts","Playlist unavailable"],

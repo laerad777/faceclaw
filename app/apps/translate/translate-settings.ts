@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../../i18n/ko";
 import { ConfigSettingBoolean, ConfigSettingEnum, isVoiceProviderSetUp, voiceProviderSetting, type VoiceProvider } from "../../ui/dashboard-settings";
 
 /**
@@ -33,9 +34,9 @@ export const translateProviderSetting = new ConfigSettingEnum<TranslateProvider>
   defaultValue: "auto",
   values: ["auto", ...MULTILINGUAL_PROVIDERS],
   formatValue: (value) => {
-    if (value !== "auto") return voiceProviderSetting.displayValue(value);
+    if (value !== "auto") return tr(voiceProviderSetting.displayValue(value));
     const resolved = resolveTranslateProvider("auto");
-    return `Auto (${resolved ? voiceProviderSetting.displayValue(resolved) : "none set up"})`;
+    return trFormat("Auto ({0})", resolved ? tr(voiceProviderSetting.displayValue(resolved)) : tr("none set up"));
   },
   isDisabled: (value) => value !== "auto" && !isVoiceProviderSetUp(value),
   description:
@@ -78,7 +79,7 @@ export const translateLanguageSetting = new ConfigSettingEnum<"auto" | SpokenLan
   storageKey: "translate.language",
   defaultValue: "auto",
   values: ["auto", ...(Object.keys(SPOKEN_LANGUAGES) as SpokenLanguage[])],
-  formatValue: (value) => (value === "auto" ? "Auto-detect" : SPOKEN_LANGUAGES[value]),
+  formatValue: (value) => tr(value === "auto" ? "Auto-detect" : SPOKEN_LANGUAGES[value]),
   description:
     "The language being spoken. Auto-detect can mistake it, especially in short or noisy speech, and then transcribes nonsense in the wrong language; naming it makes transcription much more reliable. ElevenLabs then transcribes only that language.",
 });

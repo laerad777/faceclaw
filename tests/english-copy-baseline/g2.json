@@ -75,7 +75,6 @@
   ["app/g2/keyboard/bindings.ts","Numpad {0}"],
   ["app/g2/keyboard/bindings.ts","Page Down"],
   ["app/g2/keyboard/bindings.ts","Page Up"],
-  ["app/g2/keyboard/bindings.ts","Pause"],
   ["app/g2/keyboard/bindings.ts","Play"],
   ["app/g2/keyboard/bindings.ts","Play/Pause"],
   ["app/g2/keyboard/bindings.ts","Previous Track"],

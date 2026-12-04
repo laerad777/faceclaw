@@ -1,5 +1,6 @@
 import { imageFromAsciiArt } from "../../graphics/image";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat } from "../../i18n/ko";
 import {
   MenuLayer,
   TextPageLayer,
@@ -74,7 +75,7 @@ function micChannelToggleItem(
   disabled: () => boolean,
 ): MenuItem {
   return configToggleItem(
-    `${micChannelLabel(key)} mic`,
+    trFormat("{0} mic", tr(micChannelLabel(key))),
     () => loadMicConfig().hostMics[key],
     () => micSession.setMicChannelEnabled(key, !loadMicConfig().hostMics[key]),
     disabled,
@@ -116,7 +117,7 @@ function configPickerItem<T extends string | number>(
     onSelect: (ctx) => {
       const items = values.map(
         (value): MenuItem => ({
-          label: format(value) + (current() === value ? " *" : ""),
+          label: tr(format(value)) + (current() === value ? " *" : ""),
           onSelect: (innerCtx) => {
             apply(value);
             innerCtx.stack.pop();
@@ -145,12 +146,17 @@ function micSetupMenu(): MenuLayer {
           const { left, right } = micArrayController.getStatuses();
           const describe = (side: string, status: typeof left) =>
             status
-              ? `${side}: ${status.active ? "active" : "idle"}, mics ${status.channelMask & 1 ? "front" : ""}${
-                  status.channelMask & 2 ? "+rear" : ""
-                }, ${status.effectiveRateHz / 1000} kHz, ${status.hardwareArmed ? "armed" : "not armed"}, ${
-                  status.framesEmitted
-                } frames`
-              : `${side}: no status yet`;
+              ? trFormat(
+                  "{0}: {1}, mics {2}{3}, {4} kHz, {5}, {6} frames",
+                  tr(side),
+                  status.active ? tr("active") : tr("Idle").toLowerCase(),
+                  status.channelMask & 1 ? tr("front") : "",
+                  status.channelMask & 2 ? tr("+rear") : "",
+                  status.effectiveRateHz / 1000,
+                  tr(status.hardwareArmed ? "armed" : "not armed"),
+                  status.framesEmitted,
+                )
+              : trFormat("{0}: no status yet", tr(side));
           const consistency = micArrayController.arrayConsistent()
             ? "Array consistent (L/R matched)."
             : "Array not yet consistent.";
@@ -158,7 +164,7 @@ function micSetupMenu(): MenuLayer {
             new TextPageLayer(
               "Array status",
               micControlSupported()
-                ? `${describe("Left", left)}\n${describe("Right", right)}\n${consistency}`
+                ? `${describe("Left", left)}\n${describe("Right", right)}\n${tr(consistency)}`
                 : "Mic-control is disabled. Turn on Settings > Developer > Use microphone control to control the four mics individually; while it is off the glasses stream one mixed channel with a firmware-computed direction of arrival.",
             ),
           );
@@ -338,21 +344,21 @@ function voiceSpeakersMenu(): MenuLayer {
 /** The full contact card behind a People row (and behind the encounter popup). */
 function speakerDetailBody(profile: SpeakerProfile): string {
   const parts: string[] = [
-    `Last heard ${profile.lastHeardAt ? `${formatRelativeTime(profile.lastHeardAt)} ago` : "never"}.`,
+    trFormat("Last heard {0}.", profile.lastHeardAt ? trFormat("{0} ago", tr(formatRelativeTime(profile.lastHeardAt))) : tr("never")),
   ];
-  if (profile.tag) parts.push(`Note: ${profile.tag}`);
-  if (profile.lastRecap) parts.push(`Last conversation: ${profile.lastRecap}`);
+  if (profile.tag) parts.push(trFormat("Note: {0}", profile.tag));
+  if (profile.lastRecap) parts.push(trFormat("Last conversation: {0}", profile.lastRecap));
   if (profile.actionItems.length) {
-    parts.push(`To do:\n${profile.actionItems.map((item) => `- ${item}`).join("\n")}`);
+    parts.push(trFormat("To do:\n{0}", profile.actionItems.map((item) => `- ${item}`).join("\n")));
   }
   if (profile.facts.length) {
-    parts.push(`Facts:\n${profile.facts.map((fact) => `- ${fact}`).join("\n")}`);
+    parts.push(trFormat("Facts:\n{0}", profile.facts.map((fact) => `- ${fact}`).join("\n")));
   }
   if (parts.length === 1) {
     parts.push(
-      "No conversation insights yet. A recap, action items, and remembered facts are " +
+      tr("No conversation insights yet. A recap, action items, and remembered facts are " +
         "generated when a captioned conversation with this person ends (requires the " +
-        "on-phone assistant model).",
+        "on-phone assistant model)."),
     );
   }
   return parts.join("\n\n");
@@ -380,7 +386,7 @@ function peopleMenu(): MenuLayer {
             y,
             width,
             profile.name,
-            profile.lastHeardAt ? `${formatRelativeTime(profile.lastHeardAt)} ago` : "",
+            profile.lastHeardAt ? trFormat("{0} ago", tr(formatRelativeTime(profile.lastHeardAt))) : "",
           );
         },
       }))
