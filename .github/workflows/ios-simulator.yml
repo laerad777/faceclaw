@@ -65,11 +65,13 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: native/ssh/go.sum
 
+      # Only CocoaPods' download cache: restoring platforms/ios/Pods would leave a
+      # platforms/ios without its Xcode project, which `ns build` then takes for
+      # an added platform and fails on the missing project.pbxproj.
       - name: Cache CocoaPods
         uses: actions/cache@v4
         with:
           path: |
-            platforms/ios/Pods
             ~/Library/Caches/CocoaPods
           key: ${{ runner.os }}-pods-${{ hashFiles('App_Resources/iOS/Podfile', 'package-lock.json') }}
           restore-keys: |
@@ -219,12 +221,12 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: native/ssh/go.sum
 
+      # CocoaPods' download cache only, as in the simulator job.
       - name: Cache CocoaPods
         if: steps.signing.outputs.ready == 'true'
         uses: actions/cache@v4
         with:
           path: |
-            platforms/ios/Pods
             ~/Library/Caches/CocoaPods
           key: ${{ runner.os }}-pods-device-${{ hashFiles('App_Resources/iOS/Podfile', 'package-lock.json') }}
           restore-keys: |
