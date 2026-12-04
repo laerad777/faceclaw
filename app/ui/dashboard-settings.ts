@@ -431,7 +431,8 @@ export const appSwitcherPositionSetting = new ConfigSettingEnum<AppSwitcherPosit
   id: "app-switcher-position",
   label: "App switcher position",
   storageKey: "display.appSwitcherPosition",
-  defaultValue: "bottom",
+  // This fork: no standing switcher strip or row; the open apps show only while switching.
+  defaultValue: "popup",
   values: ["left", "right", "bottom", "popup"],
   // The RayNeo iO's 220 rows can't spare a bottom row: a side strip by default there.
   dynamicDefault: () => (glassesTypeSetting.get() === "rayneo-io" ? "left" : undefined),

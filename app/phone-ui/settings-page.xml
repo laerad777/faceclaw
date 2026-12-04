@@ -22,6 +22,21 @@
                 <Button col="2" text="English" textWrap="false" tap="{{ onEnglishTap }}" class="{{ englishLanguageClass }}" />
             </GridLayout>
 
+            <!-- The fork's seven core apps (app/apps/launcher/app-visibility.ts):
+                 on shows the app in the glasses launcher, off hides it and skips its
+                 background work. Other apps are in the glasses' Settings > Apps. -->
+            <StackLayout class="settings-form-row">
+                <Label text="Apps on the glasses" class="settings-form-label" />
+                <Repeater items="{{ appToggles }}">
+                    <Repeater.itemTemplate>
+                        <GridLayout rows="auto" columns="*,auto">
+                            <Label col="0" text="{{ label }}" class="settings-form-value" verticalAlignment="center" />
+                            <Switch col="1" checked="{{ checked }}" checkedChange="{{ onCheckedChange }}" verticalAlignment="center" class="settings-form-switch" />
+                        </GridLayout>
+                    </Repeater.itemTemplate>
+                </Repeater>
+            </StackLayout>
+
             <GridLayout rows="auto" columns="*,auto" class="settings-form-row">
                 <Label col="0" text="Display mode" class="settings-form-label" verticalAlignment="center" />
                 <Button col="1" text="{{ displayModeLabel }}" textWrap="false" tap="{{ onDisplayModeTap }}" class="settings-picker-button" />

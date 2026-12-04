@@ -267,3 +267,16 @@ test('the system menu offers Settings and its footer reads in Korean', () => {
   env.store.set('ui.language', 'en');
   assert.equal(trHints(gestureHints([[GESTURE_DOUBLE_CLICK, 'back']])), `${GESTURE_DOUBLE_CLICK} back`, 'English shows the glyphs');
 });
+
+test('the Korean HUD screens light at most a quarter of the window', () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const screens = {
+    launcher: preview.renderLauncher(env).image,
+    settings: preview.renderSettings(env, { section: 'Input & language', openRight: true }).image,
+    'system menu': preview.renderSystemMenu(env).image,
+  };
+  for (const [name, image] of Object.entries(screens)) {
+    const share = litPixels(image) / (image.width * image.height);
+    assert.ok(share <= 0.25, `${name} lights ${(share * 100).toFixed(1)}% of its pixels`);
+  }
+});

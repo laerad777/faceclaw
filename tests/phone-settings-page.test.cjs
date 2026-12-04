@@ -33,6 +33,12 @@ function fixture(language = 'en') {
       onStateChanged: subscribe(watchListeners), openSource: async () => { watch.opened++; return true; } } },
     '../native/settings-store': { getStringSetting: (key, fallback) => store.get(key) ?? fallback,
       setStringSetting: (key, value) => store.set(key, value) },
+    // app-visibility.ts loads for real over the same store.
+    '../../native/settings-store': { getStringSetting: (key, fallback) => store.get(key) ?? fallback,
+      setStringSetting: (key, value) => store.set(key, value), onSettingsStoreChanged() {} },
+    '../apps/all-apps': { ALL_APPS: [['ai-chat', 'AI Chat'], ['notifications', 'Notifications'], ['glanceboard', 'Glanceboard'],
+      ['navigate', 'Navigate'], ['music', 'Music'], ['terminal', 'Terminal'], ['evenhub', 'EvenHub'], ['timer', 'Timers']]
+      .map(([appId, title]) => ({ appId, title })) },
   });
   const { SettingsViewModel } = load('app/phone-ui/settings-view-model.ts');
   const presence = load('app/g2/glasses-presence.ts');
@@ -235,4 +241,20 @@ test('the phone opens in Korean, and the Language buttons switch the page betwee
   }
   // The footer tells how to reach the glasses Settings app and the hidden apps.
   assert.match(xml, /hold the ring to open the system menu, then pick Settings/);
+});
+
+test('the phone Settings page switches the seven core apps on the glasses, in Korean', () => {
+  const h = fixture(null);
+  const toggles = h.model.appToggles;
+  assert.deepEqual([...toggles.map((toggle) => toggle.label)], ['AI 채팅', '알림', '글랜스', '길안내', '음악', '터미널', 'EvenHub']);
+  assert.ok(toggles.every((toggle) => toggle.checked), 'all seven start on');
+  toggles[4].onCheckedChange({ value: true });
+  assert.equal(h.store.get('launcher.visibleApps'), undefined, 'the binding echoing the current state writes nothing');
+  toggles[4].onCheckedChange({ value: false });
+  assert.equal(JSON.parse(h.store.get('launcher.visibleApps')).includes('music'), false);
+  assert.equal(h.model.appToggles[4].checked, false);
+  h.model.appToggles[4].onCheckedChange({ object: { checked: true } });
+  assert.equal(h.model.appToggles[4].checked, true);
+  const xml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../app/phone-ui/settings-page.xml'), 'utf8');
+  for (const binding of ['appToggles', 'label', 'checked', 'onCheckedChange']) assert.ok(xml.includes(`{{ ${binding} }}`), `binds ${binding}`);
 });

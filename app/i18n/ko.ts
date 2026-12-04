@@ -295,6 +295,7 @@ const TABLE: Record<string, string> = {
   "Battery": "배터리",
   "Apple Watch app": "애플 워치 앱",
   "Language": "언어",
+  "Apps on the glasses": "안경에 보일 앱",
   "Optional": "선택",
   "Glasses": "안경",
   "Ring (optional)": "링 (선택)",

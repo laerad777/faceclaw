@@ -14,6 +14,16 @@ import { shell } from '../ui/shell/shell';
 import { watchAppInstall } from '../native/watch-app-install';
 import { openWatchAppInstall, watchAppPrompt, type WatchAppPrompt } from './watch-app-prompt';
 import { setUiLanguage, tr, uiLanguage, type UiLanguage } from '../i18n/ko';
+import { ALL_APPS } from '../apps/all-apps';
+import { CORE_APP_IDS, setAppShown, shownAppIds } from '../apps/launcher/app-visibility';
+
+/** One row of the "Apps on the glasses" list: a core app and its launcher switch. */
+export type AppToggle = {
+  appId: string;
+  label: string;
+  checked: boolean;
+  onCheckedChange: (args: { value?: boolean; object?: { checked?: boolean } }) => void;
+};
 
 /** What each input style's touchpad does, under the Phone input style row. */
 const INPUT_STYLE_HINTS: Record<PhoneInputStyle, string> = {
@@ -75,6 +85,23 @@ export class SettingsViewModel extends Observable {
     this.notifyPropertyChange("englishLanguageClass", this.englishLanguageClass);
     // settings-page.ts re-translates the page's fixed copy on this one.
     this.notifyPropertyChange("uiLanguage", uiLanguage());
+    this.notifyPropertyChange("appToggles", this.appToggles);
+  }
+
+  // ---- the core apps' launcher switches (app/apps/launcher/app-visibility.ts) ----
+
+  get appToggles(): AppToggle[] {
+    const shown = shownAppIds();
+    return CORE_APP_IDS.map((appId) => ({
+      appId,
+      label: tr(ALL_APPS.find((app) => app.appId === appId)?.title ?? appId),
+      checked: shown.has(appId),
+      onCheckedChange: (args) => {
+        const on = typeof args.value === "boolean" ? args.value : Boolean(args.object?.checked);
+        // The binding setting the switch fires this too; only a real flip writes.
+        if (on !== shownAppIds().has(appId)) setAppShown(appId, on);
+      },
+    }));
   }
 
   // ---- display language (app/i18n/ko.ts) ----
