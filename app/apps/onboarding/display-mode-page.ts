@@ -7,6 +7,7 @@ import { LIST_ROW_TEXT_INSET, listRowHeight } from "../../ui/metrics";
 import type { Edges } from "../../ui/viewport";
 import { onboardingFont } from "./onboarding-fonts";
 import { drawPageHeading, PAGE_TEXT_INSET, type OnboardingNav, type OnboardingPage } from "./onboarding-page";
+import { tr } from "../../i18n/ko";
 
 const CONTENT_GAP = 10;
 const COLUMN_GAP = 16;
@@ -52,13 +53,13 @@ export class DisplayModePage implements OnboardingPage {
     const top = drawPageHeading(
       image,
       padding,
-      "Display mode",
-      "Swipe to choose how much of the display windows use; it changes as you go. Tap to continue.",
+      tr("Display mode"),
+      tr("Swipe to choose how much of the display windows use; it changes as you go. Tap to continue."),
     ) + CONTENT_GAP;
     const body = onboardingFont("body");
     // TTF widths are fractional; the menu's row images need whole pixels.
     const columnWidth = Math.ceil(2 * PAGE_TEXT_INSET +
-      Math.max(...this.menu.items.map((value) => body.measureText(displayLayoutSetting.displayValue(value)))));
+      Math.max(...this.menu.items.map((value) => body.measureText(tr(displayLayoutSetting.displayValue(value))))));
     // The list scrolls, so it runs to the window's bottom edge, with that
     // edge's padding after its last row.
     const menuBox = { x: padding.left, y: top, width: columnWidth, height: Math.max(0, image.height - top), padBottom: padding.bottom };
@@ -69,7 +70,7 @@ export class DisplayModePage implements OnboardingPage {
     const detail = onboardingFont("detail");
     const left = menuBox.x + columnWidth + COLUMN_GAP;
     let y = top + LIST_ROW_TEXT_INSET;
-    for (const line of wrapText(detail, description(layout), image.width - padding.right - PAGE_TEXT_INSET - left)) {
+    for (const line of wrapText(detail, tr(description(layout)), image.width - padding.right - PAGE_TEXT_INSET - left)) {
       if (y + detail.lineHeight > image.height - padding.bottom) break;
       image.drawText(detail, left, y, line, 170);
       y += detail.lineHeight;
@@ -98,7 +99,7 @@ export class DisplayModePage implements OnboardingPage {
   }
 
   private drawRow({ image, item: layout, x, y, selected }: MenuDrawArgs<DisplayLayout>): void {
-    image.drawText(onboardingFont("body"), x + PAGE_TEXT_INSET, y + LIST_ROW_TEXT_INSET, displayLayoutSetting.displayValue(layout), selected ? 255 : 190);
+    image.drawText(onboardingFont("body"), x + PAGE_TEXT_INSET, y + LIST_ROW_TEXT_INSET, tr(displayLayoutSetting.displayValue(layout)), selected ? 255 : 190);
   }
 }
 

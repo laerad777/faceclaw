@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -23,7 +24,7 @@ const font = BdfFont.parse(fs.readFileSync(path.join(__dirname, '../app/fonts/te
 const textwrap = load('app/graphics/textwrap.ts', {});
 const fonts = { getDefaultSmallFont: () => font };
 const menu = load('app/ui/menu.ts', {
-  '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
+  '../i18n/ko': englishCopy,
   './menu-animation-pref': require('../.test-build/app/ui/menu-animation-pref.js'), './animation-speed': require('../.test-build/app/ui/animation-speed.js'), '../native/settings-store': { getStringSetting: (_key, fallback) => fallback }, '../graphics/screen-size': { screenWidth: () => 640, screenHeight: () => 480 },
   '../graphics/image': graphics, '../graphics/textwrap': textwrap, '../graphics/ui-fonts': fonts,
   '../util/numeric-util': { clamp: (n, lo, hi) => Math.max(lo, Math.min(hi, n)) }, './gestures': {},
@@ -50,6 +51,7 @@ function fixture({ connected = true, stored = [], room = true } = {}) {
   };
   class TextViewerLayer { constructor(text, title) { this.text = text; this.title = title; } handleInput(event, ctx) { if (event.type === 'double-click') ctx.stack.pop(); } }
   const { keybindingsMenuItem } = load('app/ui/keybinding-settings.ts', {
+    '../i18n/ko': englishCopy,
     '../graphics/ui-fonts': fonts, '../g2/keyboard/bindings': bindings, '../g2/keyboard/service': { keyboardService: service },
     '../apps/files/text-viewer': { TextViewerLayer }, './menu': menu,
   });

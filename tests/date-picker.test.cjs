@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -27,6 +28,7 @@ const layers = load('app/ui/layers.ts', {
   '../native/frame-timings': { spanCurrent: (_name, paint) => paint() },
 });
 const picker = load('app/ui/date-picker.ts', {
+  '../i18n/ko': englishCopy,
   '../graphics/textwrap': textwrap, '../graphics/ui-fonts': fonts, './gestures': gestures,
   './menu': { CONTEXT_MENU_DIM: 0.25 }, './metrics': load('app/ui/metrics.ts'),
 });

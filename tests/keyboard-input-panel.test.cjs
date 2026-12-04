@@ -1,12 +1,13 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { englishCopy } = require('./helpers/i18n.cjs');
 function fixture({ choose } = {}) {
   class Observable { get(key) { return this[key]; } notifyPropertyChange() {} }
   const dialogs = [];
   const Dialogs = { action: async options => { dialogs.push(options); return choose ? choose(options.actions) : options.cancelButtonText; } };
   const { KeyboardInputViewModel } = loader({ setTimeout: callback => callback() },
-    { '@nativescript/core': { Observable, Dialogs } })('app/phone-ui/keyboard-input-view-model.ts');
+    { '@nativescript/core': { Observable, Dialogs }, '../i18n/ko': englishCopy })('app/phone-ui/keyboard-input-view-model.ts');
   const model = new KeyboardInputViewModel(), sent = [], text = [], visibilities = [];
   const session = { targets: [{ id: 'assistant', label: 'Send to Assistant' }, { id: 'app', label: 'Type Into App' }],
     setText: value => text.push(value), sendTo: id => sent.push(id), discard: () => model.setSession(null),

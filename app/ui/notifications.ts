@@ -26,6 +26,7 @@ import { type Layer, type LayerContext, type PaintBelow } from "./layers";
 import { Menu, type MenuBox } from "./menu-core";
 import type { Viewport } from "./viewport";
 import { forkHudEnabled, markNotificationRead, paintNotificationsScreen } from "./fork-hud/notifications-hud";
+import { tr, trFormat } from "../i18n/ko";
 
 // The list's title, as in the other list apps (terminal, calendar): this far
 // in from the cards' left edge (in line with their icons) and below the
@@ -163,8 +164,8 @@ export class NotificationsListLayer implements Layer {
     );
 
     if (!notifications.length) {
-      image.drawText(font, titleX, titleY, "Notifications", 220);
-      const message = notificationEmptyMessage();
+      image.drawText(font, titleX, titleY, tr("Notifications"), 220);
+      const message = tr(notificationEmptyMessage());
       const messageX = titleX + EMPTY_MESSAGE_INDENT;
       const messageLines = wrapText(font, message, width - padding.right - messageX);
       for (let index = 0; index < messageLines.length; index++) {
@@ -184,7 +185,7 @@ export class NotificationsListLayer implements Layer {
     // fills), so a fixed title would show through cards scrolled over it;
     // moving it with the content keeps it above the first card instead.
     if (titleY - scrollY + font.lineHeight > 0) {
-      image.drawText(font, titleX, titleY - scrollY, "Notifications", 220);
+      image.drawText(font, titleX, titleY - scrollY, tr("Notifications"), 220);
     }
     let cursorY = listTop - scrollY;
     for (let index = 0; index < layouts.length; index++) {
@@ -340,7 +341,7 @@ export class SingleNotificationLayer implements Layer {
           rowGap: 1,
           getHeight: () => listRowHeight(getDefaultSmallFont()),
           draw: ({ image, item: option, x, y, selected }) => {
-            image.drawText(getDefaultSmallFont(), x + CONFIRM_TEXT_X, y + LIST_ROW_TEXT_INSET, option.label, selected ? 255 : 200);
+            image.drawText(getDefaultSmallFont(), x + CONFIRM_TEXT_X, y + LIST_ROW_TEXT_INSET, tr(option.label), selected ? 255 : 200);
           },
         }),
       };
@@ -363,7 +364,7 @@ export class SingleNotificationLayer implements Layer {
     };
     menu.paint(image, menuBox, ctx.stack.isFocused());
     const top = menuBox.y + menuBox.height + CONFIRM_PROMPT_GAP;
-    const prompt = `Turn off notification popups from ${source.appName || source.packageName}? You can turn them back on in the Notifications app's Notification filter.`;
+    const prompt = trFormat("Turn off notification popups from {0}? You can turn them back on in the Notifications app's Notification filter.", source.appName || source.packageName);
     // In line with the actions' labels.
     const promptX = menuBox.x + CONFIRM_TEXT_X;
     const promptWidth = contentWidth - 2 * CONFIRM_TEXT_X;
@@ -428,7 +429,7 @@ function buildNotificationCardLayout(
     lines.push(truncateText(font, wrapText(font, body, cardTextWidth)[0]!, cardTextWidth));
   }
   if (notification.actions.length) {
-    lines.push(`${notification.actions.length} quick action${notification.actions.length === 1 ? "" : "s"}`);
+    lines.push(trFormat(notification.actions.length === 1 ? "{0} quick action" : "{0} quick actions", notification.actions.length));
   }
   return {
     notification,
@@ -625,7 +626,7 @@ export function notificationDetailLayout(viewport: Viewport): NotificationDetail
 export function drawNotificationHeader(image: GrayImage, font: UiFont, icon: GrayImage | null, sourceLabel: string,
     layout: NotificationDetailLayout): number {
   const { contentX, top } = layout;
-  image.drawText(font, contentX, top, "Notification", 220);
+  image.drawText(font, contentX, top, tr("Notification"), 220);
   // The header row (icon + app name) and the body stack below the title's
   // line box, so a large UI font pushes them down instead of overlapping.
   const headerTop = top + font.lineHeight + DETAIL_HEADER_GAP;
@@ -647,7 +648,8 @@ export function drawNotificationHeader(image: GrayImage, font: UiFont, icon: Gra
 export function createNotificationActionMenu<T extends { label: string }>(wraps: (item: T) => boolean = () => false): Menu<T> {
   const rowLines = (font: UiFont, item: T, rowWidth: number): string[] => {
     const textWidth = rowWidth - 2 * DETAIL_MENU_TEXT_X;
-    return wraps(item) ? wrapText(font, item.label, textWidth) : [truncateText(font, item.label, textWidth)];
+    const label = tr(item.label);
+    return wraps(item) ? wrapText(font, label, textWidth) : [truncateText(font, label, textWidth)];
   };
   return new Menu<T>({
     wrap: false,
@@ -672,7 +674,7 @@ function buildDetailMenu(notification: AndroidNotification, origin: SingleNotifi
     { kind: "back", label: "Back" },
     ...notification.actions.map((action): DetailMenuItem => ({
       kind: "action",
-      label: action.enabled ? action.title : `${action.title} (unavailable)`,
+      label: action.enabled ? action.title : trFormat("{0} (unavailable)", action.title),
       action,
     })),
     { kind: "dismiss", label: notification.dismissLabel || "Dismiss" },

@@ -283,21 +283,21 @@ static BOOL FCIsInterruption(NSError *error) {
 }
 - (void)webView:(WKWebView *)webView runJavaScriptAlertPanelWithMessage:(NSString *)message initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(void))completionHandler {
     UIAlertController *alert = [self dialog:message];
-    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { completionHandler(); }]];
+    [alert addAction:[UIAlertAction actionWithTitle:FaceclawLocalized(@"OK") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { completionHandler(); }]];
     if (![self presentDialog:alert]) completionHandler();
 }
 - (void)webView:(WKWebView *)webView runJavaScriptConfirmPanelWithMessage:(NSString *)message initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(BOOL))completionHandler {
     UIAlertController *alert = [self dialog:message];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) { completionHandler(NO); }]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { completionHandler(YES); }]];
+    [alert addAction:[UIAlertAction actionWithTitle:FaceclawLocalized(@"Cancel") style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) { completionHandler(NO); }]];
+    [alert addAction:[UIAlertAction actionWithTitle:FaceclawLocalized(@"OK") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) { completionHandler(YES); }]];
     if (![self presentDialog:alert]) completionHandler(NO);
 }
 - (void)webView:(WKWebView *)webView runJavaScriptTextInputPanelWithPrompt:(NSString *)prompt defaultText:(NSString *)defaultText initiatedByFrame:(WKFrameInfo *)frame completionHandler:(void (^)(NSString *))completionHandler {
     UIAlertController *alert = [self dialog:prompt];
     [alert addTextFieldWithConfigurationHandler:^(UITextField *field) { field.text = defaultText; }];
     __weak UIAlertController *weakAlert = alert;
-    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) { completionHandler(nil); }]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+    [alert addAction:[UIAlertAction actionWithTitle:FaceclawLocalized(@"Cancel") style:UIAlertActionStyleCancel handler:^(UIAlertAction *action) { completionHandler(nil); }]];
+    [alert addAction:[UIAlertAction actionWithTitle:FaceclawLocalized(@"OK") style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
         completionHandler(weakAlert.textFields.firstObject.text ?: @"");
     }]];
     if (![self presentDialog:alert]) completionHandler(nil);

@@ -5,6 +5,7 @@ import { addImuListener, imuPitchDegrees, imuSourceLabel, setImuReportEnabled, t
 import { type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { shell } from "../../ui/shell/shell";
+import { tr, trFormat } from "../../i18n/ko";
 
 // IMU report pace. This is NOT a literal Hz — the firmware only accepts the
 // ImuReportPace codes 100..1000 (step 100); the real delivery rate is
@@ -92,9 +93,9 @@ export class AccelerometerDemoLayer implements Layer {
     const right = width - padding.right;
     const bodyX = padding.left + BODY_INDENT;
 
-    image.drawText(small, padding.left, top, "Accelerometer", 220);
-    const pitch = this.reading ? `pitch ${Math.round(imuPitchDegrees(this.reading))}°    ` : "";
-    const status = pitch + (this.enabled ? "IMU on" : "IMU off");
+    image.drawText(small, padding.left, top, tr("Accelerometer"), 220);
+    const pitch = this.reading ? trFormat("pitch {0}°    ", Math.round(imuPitchDegrees(this.reading))) : "";
+    const status = pitch + tr(this.enabled ? "IMU on" : "IMU off");
     image.drawText(small, right - small.measureText(status), top, status, 150);
 
     if (this.reading) {
@@ -117,16 +118,16 @@ export class AccelerometerDemoLayer implements Layer {
         small,
         bodyX,
         y + 6,
-        `source: ${imuSourceLabel(this.reading.source)}    samples: ${this.sampleCount}`,
+        trFormat("source: {0}    samples: {1}", tr(imuSourceLabel(this.reading.source)), this.sampleCount),
         130,
       );
     } else {
       const message = this.enabled
         ? "Waiting for IMU data…"
         : "Paused (page not visible).";
-      image.drawText(small, bodyX, top + 36, message, 190);
-      image.drawText(small, bodyX, top + 58, "The firmware may not report the", 120);
-      image.drawText(small, bodyX, top + 74, "accelerometer at all — experimental.", 120);
+      image.drawText(small, bodyX, top + 36, tr(message), 190);
+      image.drawText(small, bodyX, top + 58, tr("The firmware may not report the"), 120);
+      image.drawText(small, bodyX, top + 74, tr("accelerometer at all — experimental."), 120);
     }
 
     return image;

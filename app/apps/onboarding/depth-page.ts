@@ -7,6 +7,7 @@ import type { Edges } from "../../ui/viewport";
 import { layoutHasDepth } from "./layout-page";
 import { onboardingFont } from "./onboarding-fonts";
 import { drawPageHeading, PAGE_TEXT_INSET, type OnboardingNav, type OnboardingPage } from "./onboarding-page";
+import { tr } from "../../i18n/ko";
 
 const CONTENT_GAP = 10;
 const COLUMN_WIDTH = 220;
@@ -42,8 +43,8 @@ export class DepthPage implements OnboardingPage {
     const top = drawPageHeading(
       image,
       padding,
-      "Depth",
-      "Swipe to move the display nearer or farther away, then tap to continue. Change later in Settings > Customization.",
+      tr("Depth"),
+      tr("Swipe to move the display nearer or farther away, then tap to continue. Change later in Settings > Customization."),
     ) + CONTENT_GAP;
     // The list scrolls, so it runs to the window's bottom edge, with that
     // edge's padding after its last row.
@@ -75,6 +76,6 @@ export class DepthPage implements OnboardingPage {
   }
 
   private drawRow({ image, item: depth, x, y, selected }: MenuDrawArgs<UiDepth>): void {
-    image.drawText(onboardingFont("body"), x + PAGE_TEXT_INSET, y + LIST_ROW_TEXT_INSET, uiDepthSetting.displayValue(depth), selected ? 255 : 190);
+    image.drawText(onboardingFont("body"), x + PAGE_TEXT_INSET, y + LIST_ROW_TEXT_INSET, tr(uiDepthSetting.displayValue(depth)), selected ? 255 : 190);
   }
 }

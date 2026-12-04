@@ -2,7 +2,7 @@ import { Frame, Observable, type ImageSource } from '@nativescript/core';
 import { phoneInputStyleSetting, type PhoneInputStyle } from '../ui/dashboard-settings';
 import type { PhoneUiButton } from '../apps/evenhub/manager';
 import type { GlassesPadStatus } from '../g2/glasses-display-state';
-import { tr } from '../i18n/ko';
+import { tr, trFormat } from '../i18n/ko';
 
 /** Shared state and actions for remote-controls.xml; transport stays in the host. */
 export class RemoteControlsViewModel extends Observable {
@@ -116,7 +116,7 @@ export class RemoteControlsViewModel extends Observable {
 
   /** The button's accessibility label. */
   get evenHubPhoneUiLabel(): string {
-    return this._evenHubPhoneUi ? `Open ${this._evenHubPhoneUi.title} on phone` : "";
+    return this._evenHubPhoneUi ? trFormat("Open {0} on phone", this._evenHubPhoneUi.title) : "";
   }
 
   onEvenHubPhoneUiTap(): void {

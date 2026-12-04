@@ -1,5 +1,6 @@
 import { isLocalModelReady, isLocalModelSupported, LOCAL_MODEL } from "../native/local-llm";
 import { isVeniceApiBaseUrl } from "../native/openai-chat";
+import { tr, trFormat } from "../i18n/ko";
 
 export const ASSISTANT_MODEL_VALUES = [
   "auto",
@@ -83,14 +84,17 @@ const MODEL_DEFINITIONS: Record<Exclude<AssistantModel, "auto">, ModelDefinition
   // Runs on the phone itself (Android: llama.cpp with the downloaded model
   // file; iOS: Apple Intelligence), not an API key. The default for users who
   // haven't set any key.
-  qwen: { label: `${LOCAL_MODEL.label} (on-phone)`, provider: "local", model: LOCAL_MODEL.id },
+  qwen: { label: LOCAL_MODEL.label, provider: "local", model: LOCAL_MODEL.id },
   // Your own Hermes Agent (its API server), with its own tools and memory.
   hermes: { label: "Hermes agent", provider: "hermes", model: "hermes-agent" },
   "openai-compatible": { label: "OpenAI-compatible", provider: "openai-compatible", model: "custom" },
 };
 
+/** The model's name in the picker and the AI Chat menu, in the UI language. */
 export function assistantModelLabel(value: AssistantModel): string {
-  return value === "auto" ? "Auto" : MODEL_DEFINITIONS[value].label;
+  if (value === "auto") return tr("Auto");
+  if (value === "qwen") return trFormat("{0} (on-phone)", MODEL_DEFINITIONS.qwen.label);
+  return tr(MODEL_DEFINITIONS[value].label);
 }
 
 export function assistantModelProvider(value: AssistantModel): AssistantProvider | null {

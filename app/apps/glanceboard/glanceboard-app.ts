@@ -389,11 +389,11 @@ function widgetSettingsMenuItems(): MenuItem[] {
   return Array.from(widgets, (widget): MenuItem => {
     const settingsMenuItems = widget.settingsMenuItems;
     if (!settingsMenuItems) {
-      return { label: widget.label, description: `${widget.label} has no settings.`, disabled: true, onSelect: () => {} };
+      return { label: widget.label, description: trFormat("{0} has no settings.", tr(widget.label)), disabled: true, onSelect: () => {} };
     }
     return submenuItem(widget.label, (ctx) => {
       ctx.stack.push(new MenuLayer(trFormat("{0} settings", tr(widget.label)), settingsMenuItems(), PAGE_MENU_LAYOUT));
-    }, { description: `Settings for the ${widget.label} widget.` });
+    }, { description: trFormat("Settings for the {0} widget.", tr(widget.label)) });
   });
 }
 

@@ -1,5 +1,6 @@
 import { Dialogs, Observable, type EventData, type TextView, type View } from '@nativescript/core'
 import type { KeyboardInputSession, KeyboardInputVisibility } from '../ui/shell/keyboard-input'
+import { tr } from '../i18n/ko'
 
 /** The visibility button's cycle: both → phone only → glasses only → both. */
 const NEXT_VISIBILITY: Record<KeyboardInputVisibility, KeyboardInputVisibility> = { both: 'phone', phone: 'glasses', glasses: 'both' }
@@ -52,7 +53,7 @@ export class KeyboardInputViewModel extends Observable {
   set keyboardInputText(text: string) { this.text = text; this.session?.setText(text) }
   private targetLabel(index: number): string {
     const label = this.session?.targets[index]?.label ?? ''
-    return SHORT_TARGET_LABELS[label] ?? label
+    return tr(SHORT_TARGET_LABELS[label] ?? label)
   }
   get keyboardInputPrimaryTargetLabel(): string { return this.targetLabel(0) }
   get keyboardInputSecondaryTargetLabel(): string { return this.targetLabel(1) }
@@ -80,7 +81,7 @@ export class KeyboardInputViewModel extends Observable {
   private get visibilityMode(): KeyboardInputVisibility { return this.session?.visibility ?? 'both' }
   get keyboardInputPhoneIconOpacity(): number { return this.visibilityMode === 'glasses' ? DIMMED_ICON_OPACITY : 1 }
   get keyboardInputGlassesIconOpacity(): number { return this.visibilityMode === 'phone' ? DIMMED_ICON_OPACITY : 1 }
-  get keyboardInputVisibilityDescription(): string { return VISIBILITY_DESCRIPTIONS[this.visibilityMode] }
+  get keyboardInputVisibilityDescription(): string { return tr(VISIBILITY_DESCRIPTIONS[this.visibilityMode]) }
   get keyboardInputFieldClass(): string { return this.visibilityMode === 'glasses' ? 'keyboard-input-field-hidden' : '' }
   get keyboardInputGlassesOnlyVisibility(): 'visible' | 'collapse' { return this.visibilityMode === 'glasses' ? 'visible' : 'collapse' }
   onKeyboardInputVisibilityTap(): void {
@@ -103,7 +104,7 @@ export class KeyboardInputViewModel extends Observable {
       const label = historyLabel(entry)
       if (!entries.has(label)) entries.set(label, entry)
     }
-    const choice = await Dialogs.action({ title: 'Recent inputs', cancelButtonText: 'Cancel', actions: [...entries.keys()] })
+    const choice = await Dialogs.action({ title: tr('Recent inputs'), cancelButtonText: tr('Cancel'), actions: [...entries.keys()] })
     const text = entries.get(choice)
     if (text === undefined || session !== this.session) return
     const field = fieldNear(args.object as View)

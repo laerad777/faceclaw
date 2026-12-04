@@ -21,6 +21,7 @@ import { GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
 import { type MenuItem } from "../../ui/menu";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { shell } from "../../ui/shell/shell";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 
 // Packet rate / byte rate / largest gap are measured over this trailing window.
 const RATE_WINDOW_MS = 2_000;
@@ -241,13 +242,13 @@ export class MicrophonesMonitorLayer implements Layer {
     const right = width - padding.right;
     const footerY = height - padding.bottom - line;
 
-    image.drawText(font, left, titleY, "Microphones (passive)", 230);
-    const capture = isFaceclawAudioCaptureActive() ? "Faceclaw capture: on" : "Faceclaw capture: off";
+    image.drawText(font, left, titleY, tr("Microphones (passive)"), 230);
+    const capture = tr(isFaceclawAudioCaptureActive() ? "Faceclaw capture: on" : "Faceclaw capture: off");
     image.drawText(font, right - font.measureText(capture), titleY, capture, 170);
 
     if (!this.communicator) {
-      image.drawText(font, left, titleY + line * 2, "Glasses not connected.", 190);
-      image.drawText(font, left, footerY, `${GESTURE_DOUBLE_CLICK} back`, 110);
+      image.drawText(font, left, titleY + line * 2, tr("Glasses not connected."), 190);
+      image.drawText(font, left, footerY, trHints(`${GESTURE_DOUBLE_CLICK} back`), 110);
       return image;
     }
 
@@ -256,8 +257,8 @@ export class MicrophonesMonitorLayer implements Layer {
     const stripHeight = 22;
     const top = titleY + line + 6;
     const bottom = footerY - stripHeight - 8;
-    this.paintArm(image, "L", "Left", left, top, columnWidth, bottom, nowMs);
-    this.paintArm(image, "R", "Right", rightColumnX, top, columnWidth, bottom, nowMs);
+    this.paintArm(image, "L", tr("Left"), left, top, columnWidth, bottom, nowMs);
+    this.paintArm(image, "R", tr("Right"), rightColumnX, top, columnWidth, bottom, nowMs);
 
     const stripY = footerY - stripHeight - 4;
     const stripMax = Math.max(1, ...this.stats.L.buckets, ...this.stats.R.buckets);
@@ -265,10 +266,10 @@ export class MicrophonesMonitorLayer implements Layer {
     drawStrip(image, this.stats.R.buckets, rightColumnX, stripY, columnWidth, stripHeight, stripMax);
 
     const footer = this.unknownArmPackets > 0
-      ? `last ${HISTORY_MS / 1000} s   unattributed packets ${this.unknownArmPackets}`
-      : `packets per ${BUCKET_MS} ms, last ${HISTORY_MS / 1000} s`;
+      ? trFormat("last {0} s   unattributed packets {1}", HISTORY_MS / 1000, this.unknownArmPackets)
+      : trFormat("packets per {0} ms, last {1} s", BUCKET_MS, HISTORY_MS / 1000);
     image.drawText(font, left, footerY, footer, 110);
-    const back = `${GESTURE_DOUBLE_CLICK} back   tap reset`;
+    const back = `${trHints(`${GESTURE_DOUBLE_CLICK} back`)}   ${tr("tap reset")}`;
     image.drawText(font, right - font.measureText(back), footerY, back, 110);
     return image;
   }
@@ -296,38 +297,39 @@ export class MicrophonesMonitorLayer implements Layer {
 
     const rows: Array<[string, number]> = [];
     const streaming = stats.recent.length > 0;
-    rows.push([`${label}: ${streaming ? `${rate.toFixed(1)} pkt/s  ${byteRate.toFixed(1)} kB/s` : "silent"}`, streaming ? 235 : 150]);
-    const age = stats.lastArrivalWallMs === null ? "never" : `${formatAge(nowMs - stats.lastArrivalWallMs)} ago`;
-    rows.push([`last ${age}${streaming && stats.recent.length > 1 ? `  max gap ${maxGap} ms` : ""}`, 170]);
-    rows.push([`total ${stats.packets}: stock ${stats.stockPackets}  SM ${stats.smPackets}  other ${stats.otherPackets}${stats.otherPackets ? ` (${stats.lastOtherBytes} B)` : ""}`, 170]);
+    rows.push([`${label}: ${streaming ? trFormat("{0} pkt/s  {1} kB/s", rate.toFixed(1), byteRate.toFixed(1)) : tr("silent")}`, streaming ? 235 : 150]);
+    const age = stats.lastArrivalWallMs === null ? tr("never") : trFormat("{0} ago", formatAge(nowMs - stats.lastArrivalWallMs));
+    rows.push([trFormat("last {0}", age) + (streaming && stats.recent.length > 1 ? trFormat("  max gap {0} ms", maxGap) : ""), 170]);
+    rows.push([trFormat("total {0}: stock {1}  SM {2}  other {3}", stats.packets, stats.stockPackets, stats.smPackets, stats.otherPackets)
+      + (stats.otherPackets ? ` (${stats.lastOtherBytes} B)` : ""), 170]);
     if (stats.stockPackets > 0) {
-      rows.push([`stock LC3: lost ${stats.stockLost}  dup ${stats.stockDuplicate}`, 190]);
-      rows.push([`  angle ${stats.stockAngle}°  ssr ${stats.stockSsr}`, 170]);
+      rows.push([trFormat("stock LC3: lost {0}  dup {1}", stats.stockLost, stats.stockDuplicate), 190]);
+      rows.push([trFormat("  angle {0}°  ssr {1}", stats.stockAngle, stats.stockSsr), 170]);
     }
     const frame = stats.frame;
     if (frame) {
-      const flags = [frame.truncated ? "trunc" : "", stats.smSeqGaps ? `seq gaps ${stats.smSeqGaps}` : ""].filter(Boolean).join("  ");
+      const flags = [frame.truncated ? tr("trunc") : "", stats.smSeqGaps ? trFormat("seq gaps {0}", stats.smSeqGaps) : ""].filter(Boolean).join("  ");
       rows.push([`SM: ${frame.channelCount}ch ${frame.sampleRateHz / 1000} kHz ${frame.codec} ${frame.payload.length} B ${flags}`, 190]);
-      rows.push([`  angle ${frame.angleDegrees}°  ssr ${frame.ssr}`, 170]);
+      rows.push([trFormat("  angle {0}°  ssr {1}", frame.angleDegrees, frame.ssr), 170]);
     }
     const status = stats.status;
     if (status) {
-      const armed = status.hardwareArmed ? "armed" : status.active ? "configured" : "inactive";
-      rows.push([`CFW ${armed}: ${status.source} mask ${status.channelMask} frames ${status.framesEmitted}`, 190]);
-      rows.push([`  ${status.codec} ${status.effectiveRateHz / 1000} kHz  ${formatAge(nowMs - (stats.statusAtMs ?? nowMs))} ago`, 150]);
+      const armed = tr(status.hardwareArmed ? "armed" : status.active ? "configured" : "inactive");
+      rows.push([trFormat("CFW {0}: {1} mask {2} frames {3}", armed, status.source, status.channelMask, status.framesEmitted), 190]);
+      rows.push([trFormat("  {0} {1} kHz  {2} ago", status.codec, status.effectiveRateHz / 1000, formatAge(nowMs - (stats.statusAtMs ?? nowMs))), 150]);
       const diag = status.diagnostics;
       if (diag) {
-        rows.push([`  tap ${diag.tapCalls} calls  last ${diag.tapLastBytes} B @slot ${diag.tapLastSlot}`, 190]);
-        rows.push([`  skip idle ${diag.skipIdle} lease ${diag.skipLease} alloc ${diag.skipAlloc}`, 170]);
+        rows.push([trFormat("  tap {0} calls  last {1} B @slot {2}", diag.tapCalls, diag.tapLastBytes, diag.tapLastSlot), 190]);
+        rows.push([trFormat("  skip idle {0} lease {1} alloc {2}", diag.skipIdle, diag.skipLease, diag.skipAlloc), 170]);
         rows.push([
-          `  reg ${formatRet(diag.registerResult)} unreg ${formatRet(diag.unregisterResult)} ntf ${formatRet(diag.notifyResult)}  slots ${diag.slots.map(formatSlot).join("")}  lease ${diag.leaseRemainingS} s`,
+          trFormat("  reg {0} unreg {1} ntf {2}  slots {3}  lease {4} s", formatRet(diag.registerResult), formatRet(diag.unregisterResult), formatRet(diag.notifyResult), diag.slots.map(formatSlot).join(""), diag.leaseRemainingS),
           170,
         ]);
       } else {
-        rows.push(["  (no tap diagnostics: older firmware)", 120]);
+        rows.push([tr("  (no tap diagnostics: older firmware)"), 120]);
       }
     } else {
-      rows.push(["CFW status: none seen", 120]);
+      rows.push([tr("CFW status: none seen"), 120]);
     }
 
     let y = top;
@@ -411,7 +413,7 @@ function rmsDb(samples: Float32Array): number {
 function formatAge(ms: number): string {
   if (ms < 1_000) return `${Math.max(0, Math.round(ms))} ms`;
   if (ms < 60_000) return `${(ms / 1000).toFixed(1)} s`;
-  return `${Math.round(ms / 60_000)} min`;
+  return trFormat("{0} min", Math.round(ms / 60_000));
 }
 
 function fitText(font: ReturnType<typeof getDefaultSmallFont>, text: string, width: number): string {

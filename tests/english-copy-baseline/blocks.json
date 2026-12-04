@@ -1,0 +1,17 @@
+[
+  ["app/apps/blocks/blocks-app.worker.ts","GAME"],
+  ["app/apps/blocks/blocks-app.worker.ts","Next"],
+  ["app/apps/blocks/blocks-app.worker.ts","OVER"],
+  ["app/apps/blocks/blocks-app.worker.ts","PAUSED"],
+  ["app/apps/blocks/blocks-app.worker.ts","Sound: off"],
+  ["app/apps/blocks/blocks-app.worker.ts","Sound: on"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} drop"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} drop   {1} pause"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} leave"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} move"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} move   {1} rotate"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} new game"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} pause"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} resume"],
+  ["app/apps/blocks/blocks-app.worker.ts","{0} rotate"]
+]

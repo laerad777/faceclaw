@@ -5,6 +5,7 @@ import { brightnessSetting, brightnessSettingToLevel, type BrightnessSetting } f
 import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, gestureHints, type InputEvent } from "../gestures";
 import type { Layer, LayerContext, PaintBelow } from "../layers";
 import { appViewportRect, SHELL_OPAQUE_BLACK } from "./geometry";
+import { tr, trHints } from "../../i18n/ko";
 
 const DIALOG_WIDTH = 272;
 const BAR_WIDTH = 12;
@@ -37,7 +38,7 @@ export class BrightnessPickerLayer implements Layer {
     const centeredText = (text: string, y: number, value: number) => {
       image.drawText(font, left + Math.round((DIALOG_WIDTH - font.measureText(text)) / 2), y, text, value);
     };
-    centeredText("Brightness", top + 12, 235);
+    centeredText(tr("Brightness"), top + 12, 235);
     const barX = left + Math.round((DIALOG_WIDTH - BAR_WIDTH) / 2);
     const barY = top + font.lineHeight + 24;
     const level = brightnessSettingToLevel(brightnessSetting.get());
@@ -45,9 +46,10 @@ export class BrightnessPickerLayer implements Layer {
     const filledHeight = Math.round(barHeight * (level ?? 0) / 100);
     image.fillRect(barX, barY + barHeight - filledHeight, BAR_WIDTH, filledHeight, 255);
     image.drawText(font, barX + BAR_WIDTH + 12, barY + Math.round((barHeight - font.lineHeight) / 2),
-      level === null ? "Auto" : `${level}%`, 235);
-    centeredText(gestureHints([[GESTURE_SCROLL, "adjust"]]), barY + barHeight + 12, 150);
-    centeredText(gestureHints([[`${GESTURE_CLICK} / ${GESTURE_DOUBLE_CLICK}`, "confirm"]]),
+      level === null ? tr("Auto") : `${level}%`, 235);
+    centeredText(trHints(gestureHints([[GESTURE_SCROLL, "adjust"]])), barY + barHeight + 12, 150);
+    // The two-glyph gesture has no word of its own: the glyphs stay, the action is translated.
+    centeredText(gestureHints([[`${GESTURE_CLICK} / ${GESTURE_DOUBLE_CLICK}`, tr("confirm")]]),
       barY + barHeight + font.lineHeight + 16, 150);
     return image;
   }

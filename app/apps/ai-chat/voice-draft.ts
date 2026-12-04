@@ -1,6 +1,7 @@
 import { voiceControlBridge } from "../../native/voice-control";
 import { voiceActivity } from "../../ui/shell/voice-activity";
 import type { LayerActions } from "../../ui/layers";
+import { trFormat } from "../../i18n/ko";
 
 /** One hold/release cycle. Async startup and trailing cloud finals belong to this cycle only. */
 export class VoiceDraft {
@@ -73,7 +74,7 @@ export class VoiceDraft {
       if (this.isFinishing()) this.stopAndFinalize();
     } catch (error) {
       this.starting = false;
-      if (generation === this.generation) this.cancel(`Microphone: ${String(error)}`);
+      if (generation === this.generation) this.cancel(trFormat("Microphone: {0}", String(error)));
     }
   }
 

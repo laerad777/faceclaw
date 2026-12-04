@@ -1,0 +1,17 @@
+[
+  ["app/apps/transcribe/time-picker.ts","jump"],
+  ["app/apps/transcribe/transcribe-app.ts","Jump to time"],
+  ["app/apps/transcribe/transcribe-app.ts","Pause"],
+  ["app/apps/transcribe/transcribe-app.ts","Restart from 0:00"],
+  ["app/apps/transcribe/transcribe-app.ts","Resume"],
+  ["app/apps/transcribe/transcribe-settings.ts","1 (mixed)"],
+  ["app/apps/transcribe/transcribe-settings.ts","2 (one per temple)"],
+  ["app/apps/transcribe/transcribe-settings.ts","4 (two per temple)"],
+  ["app/apps/transcribe/transcribe-settings.ts","Which of the glasses' microphones to capture. 1 is the glasses' own mixed stream. 2 and 4 stream each temple's microphones separately (custom firmware), so a saved recording has every microphone on its own channel; the transcript then comes from a mix made on the phone."],
+  ["app/apps/transcribe/transcribe.ts","Nothing to save yet."],
+  ["app/apps/transcribe/transcribe.ts","Replaying {0}"],
+  ["app/apps/transcribe/transcribe.ts","Save failed (check file access)."],
+  ["app/apps/transcribe/transcribe.ts","Saved {0}"],
+  ["app/apps/transcribe/transcribe.ts","{0} · Finished"],
+  ["app/apps/transcribe/transcribe.ts","{0} · Paused"]
+]
