@@ -1,5 +1,13 @@
+import { isRayNeoIoConfigured } from "../../graphics/screen-size";
 import { ConfigSettingBoolean, ConfigSettingEnum, glassesHaveCompass } from "../../ui/dashboard-settings";
-import { QUADRANT_LAYOUT, SIX_SLOT_LAYOUT, slotsVerticallyAdjacent, type GlanceLayout } from "./layout";
+import {
+  glanceLayoutFor,
+  GRID_LAYOUTS,
+  QUADRANT_LAYOUT,
+  slotsVerticallyAdjacent,
+  type GlanceLayout,
+  type GlanceLayoutChoice,
+} from "./layout";
 import { type GlanceWidgetId } from "./widget";
 import { glanceWidgetSpans } from "./widgets";
 
@@ -34,7 +42,7 @@ function slotChoiceAvailable(choice: GlanceSlotChoice): boolean {
  */
 const DEFAULT_QUADRANT_CHOICES: readonly GlanceSlotChoice[] = ["system-card", "calendar", "music", "calendar"];
 
-export const glanceLayoutSetting = new ConfigSettingEnum<"2x2" | "2x3">({
+export const glanceLayoutSetting = new ConfigSettingEnum<GlanceLayoutChoice>({
   id: "glanceboard-layout",
   label: "Layout",
   storageKey: "glanceboard.layout",
@@ -43,8 +51,14 @@ export const glanceLayoutSetting = new ConfigSettingEnum<"2x2" | "2x3">({
   description: "Choose two columns with two or three rows of widgets.",
 });
 
+/** The board's layout on the paired glasses (configuration.ts answers the same for workers). */
 export function glanceLayout(): GlanceLayout {
-  return glanceLayoutSetting.get() === "2x3" ? SIX_SLOT_LAYOUT : QUADRANT_LAYOUT;
+  return glanceLayoutFor(glanceLayoutSetting.get(), isRayNeoIoConfigured());
+}
+
+/** Whether the Layout setting has a say: not on a RayNeo iO, whose screen fits one layout. */
+export function glanceLayoutSelectable(): boolean {
+  return !isRayNeoIoConfigured();
 }
 
 /**
@@ -191,7 +205,8 @@ export type GlanceDepth = (typeof DEPTH_VALUES)[number];
 
 /**
  * Stereo depth of the board, in the firmware's depth units: the lenses shift
- * it by half this many pixels each, in opposite directions.
+ * it by half this many pixels each, in opposite directions. Read it through
+ * glanceDepth, which leaves it out on glasses with no room for the shift.
  */
 export const glanceDepthSetting = new ConfigSettingEnum<GlanceDepth>({
   id: "glanceboard-depth",
@@ -207,8 +222,20 @@ export const glanceDepthSetting = new ConfigSettingEnum<GlanceDepth>({
     "Moves the Glanceboard nearer (positive) or farther away (negative) by shifting it in opposite directions on the two lenses.",
 });
 
+/**
+ * Whether the Depth setting has a say: not on a RayNeo iO, whose screen the
+ * board fills from side to side, leaving no margin to shift it into.
+ */
+export function glanceDepthAdjustable(): boolean {
+  return !isRayNeoIoConfigured();
+}
+
+/**
+ * The board's depth on the paired glasses. The stored setting is kept where
+ * it does not apply, for a return to glasses where it does.
+ */
 export function glanceDepth(): number {
-  return Number(glanceDepthSetting.get());
+  return glanceDepthAdjustable() ? Number(glanceDepthSetting.get()) : 0;
 }
 
 /** Hairlines between the board's slots. */
@@ -221,11 +248,12 @@ export const glanceShowLinesSetting = new ConfigSettingBoolean({
 });
 
 /**
- * Both grid sizes share the original storage keys so changing row count
- * preserves the first four choices and remembers the hidden bottom row.
+ * The grid layouts share the original storage keys, so changing row count
+ * (or glasses) preserves the first four choices and remembers the hidden
+ * bottom row.
  */
 export function glanceSlotSettings(layout: GlanceLayout = glanceLayout()): ConfigSettingEnum<GlanceSlotChoice>[] {
-  const grid = layout === QUADRANT_LAYOUT || layout === SIX_SLOT_LAYOUT;
+  const grid = GRID_LAYOUTS.includes(layout);
   const storageId = grid ? QUADRANT_LAYOUT.id : layout.id;
   return layout.slots.map((slot, index) => {
     const defaultValue: GlanceSlotChoice = (grid ? DEFAULT_QUADRANT_CHOICES[index] : undefined) ?? "none";

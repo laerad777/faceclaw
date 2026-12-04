@@ -10,12 +10,14 @@ import kotlin.test.assertTrue
 class VoiceCaptureSessionTest {
     /** Real clock plus an offset the test can advance to force decode cadences. */
     private class ShiftedPlatform(private val base: ProtocolPlatform) : ProtocolPlatform by base {
-        var offsetMs = 0L
+        @Volatile var offsetMs = 0L
         override fun elapsedRealtimeMs(): Long = base.elapsedRealtimeMs() + offsetMs
     }
 
     private class Events : FaceclawVoiceControllerListener {
         val statuses = mutableListOf<String?>()
+        @Volatile var lastStatus: String? = null
+            private set
         val transcripts = mutableListOf<Pair<String?, Boolean>>()
         val pcmChunks = mutableListOf<ByteArray>()
         val frameMeta = mutableListOf<Pair<Int, Int>>()
@@ -23,7 +25,10 @@ class VoiceCaptureSessionTest {
         var verified: Pair<Boolean, Float>? = null
         val stopped = mutableListOf<Int>()
         val stoppedLatch = Latch(1, testPlatform())
-        override fun onStatus(status: String?) { statuses.add(status) }
+        override fun onStatus(status: String?) {
+            statuses.add(status)
+            lastStatus = status
+        }
         override fun onTranscript(text: String?, isFinal: Boolean) { transcripts.add(text to isFinal) }
         override fun onStopped(captureId: Int) { stopped.add(captureId); stoppedLatch.countDown() }
         override fun onPcm(pcm16le: ByteArray?) { pcmChunks.add(pcm16le!!) }
@@ -300,9 +305,14 @@ class VoiceCaptureSessionTest {
         session.start("cloud", 8)
         assertTrue(waitFor(3000) { link.sent().isNotEmpty() })
         assertEquals("configure", link.sent().first())
+        // Configure is sent before the array loop records its start time. Wait for the
+        // loop to observe silence before advancing the clock past its fallback deadline.
+        assertTrue(waitFor(VoiceCaptureSession.ARRAY_WAITING_MS + 3000) {
+            events.lastStatus == VoiceCaptureSession.ARRAY_WAITING_STATUS
+        }, "the array never reported silence")
         assertEquals(0, host.g2Starts)
         platform.offsetMs += VoiceCaptureSession.ARRAY_FALLBACK_MS
-        assertTrue(waitFor(3000) { host.g2Starts == 1 }, logs.toString())
+        assertTrue(waitFor(3000) { host.g2Starts == 1 }, "capture did not switch to the mixed stream")
         // The temples were stopped before the mixed stream was asked for.
         assertEquals("stop", link.sent().last())
         assertFalse(link.isForwarding())
