@@ -1,7 +1,8 @@
 import { getDefaultLargeFont, getDefaultMediumFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { wrapText, truncateText } from "../../graphics/textwrap";
-import { WEATHER_SOURCE_NAMES, type ForecastPeriod, type WeatherState } from "../../native/weather";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
+import { WEATHER_SOURCE_NAMES, type ForecastPeriod, type WeatherCondition, type WeatherState } from "../../native/weather";
 import { GESTURE_CLICK, type InputEvent } from "../../ui/gestures";
 import { type Layer, type LayerContext } from "../../ui/layers";
 import { Menu, type MenuDrawArgs } from "../../ui/menu-core";
@@ -132,7 +133,7 @@ export class WeatherLayer implements Layer {
     const page = pageLayout(ctx.stack.getBaseSize());
     const image = new GrayImage(page.width, page.height, 0);
     const weather = this.state();
-    image.drawText(font, page.textX, page.top, "Weather", 225);
+    image.drawText(font, page.textX, page.top, tr("Weather"), 225);
     if (weather.locationName) {
       const locationName = truncateText(font, weather.locationName, 220);
       image.drawText(font, page.textRight - font.measureText(locationName), page.top, locationName, 150);
@@ -143,18 +144,18 @@ export class WeatherLayer implements Layer {
         image,
         font,
         page,
-        "Allow approximate location on your phone to get local weather.",
-        `${GESTURE_CLICK} request`,
+        tr("Allow approximate location on your phone to get local weather."),
+        trHints(`${GESTURE_CLICK} ${tr("request")}`),
       );
       return image;
     }
     // A refresh with earlier data in hand keeps showing that data.
     if ((weather.phase === "locating" || weather.phase === "loading") && !weather.current) {
-      this.drawMessage(image, font, page, weather.status);
+      this.drawMessage(image, font, page, tr(weather.status));
       return image;
     }
     if (weather.phase === "error") {
-      this.drawMessage(image, font, page, weather.status, `${GESTURE_CLICK} retry`);
+      this.drawMessage(image, font, page, weatherErrorText(weather.status), trHints(`${GESTURE_CLICK} ${tr("retry")}`));
       return image;
     }
 
@@ -207,24 +208,26 @@ export class WeatherLayer implements Layer {
       medium,
       textX,
       cy,
-      truncateText(medium, current.description || "Current conditions", page.textRight - textX),
+      truncateText(medium, weatherDescription(current.description || "Current conditions", current.condition), page.textRight - textX),
       220,
     );
     cy += medium.lineHeight + CURRENT_LINE_GAP;
 
     const details: string[] = [];
-    if (current.humidityPercent !== null) details.push(`Humidity ${Math.round(current.humidityPercent)}%`);
+    if (current.humidityPercent !== null) details.push(trFormat("Humidity {0}%", Math.round(current.humidityPercent)));
     if (current.windSpeedMph !== null) {
-      details.push(`Wind ${current.windDirection ? `${current.windDirection} ` : ""}${formatWindSpeed(current.windSpeedMph)}`);
+      const direction = current.windDirection ? `${windDirectionName(current.windDirection)} ` : "";
+      details.push(trFormat("Wind {0}{1}", direction, formatWindSpeed(current.windSpeedMph)));
     }
-    image.drawText(small, textX, cy, details.join("   ") || "Current forecast", 170);
+    image.drawText(small, textX, cy, details.join("   ") || tr("Current forecast"), 170);
     cy += lineStep(small);
     // Naming the source also credits Open-Meteo, as its CC BY licence asks.
     const sourceName = weather.source ? `${WEATHER_SOURCE_NAMES[weather.source]} ` : "";
-    const source = `${sourceName}${current.observed ? "observed" : "forecast"}`;
+    const source = `${sourceName}${tr(current.observed ? "observed" : "forecast")}`;
     const age = current.timestampMs ? formatAge(Date.now() - current.timestampMs) : "";
-    const updating = weather.phase === "locating" || weather.phase === "loading" ? " · updating" : "";
-    image.drawText(small, textX, cy, `${source}${age ? ` ${age}` : ""}${updating}`, 105);
+    const reading = age ? `${source} ${age}` : source;
+    const updating = weather.phase === "locating" || weather.phase === "loading";
+    image.drawText(small, textX, cy, updating ? trFormat("{0} · updating", reading) : reading, 105);
     const ruleY = page.top + page.rows.rule;
     image.drawLine(page.textX, ruleY, page.textRight - 1, ruleY, 40);
   }
@@ -238,24 +241,27 @@ export class WeatherLayer implements Layer {
     const font = getDefaultSmallFont();
     const forecastTop = page.top + page.rows.forecast;
     if (!forecast.length) {
-      image.drawText(font, page.textX, forecastTop, "No upcoming forecast periods.", 160);
+      image.drawText(font, page.textX, forecastTop, tr("No upcoming forecast periods."), 160);
       return;
     }
 
+    const upcoming = tr("Upcoming");
+    const temp = tr("Temp");
+    const rain = tr("Rain");
     // Columns are sized to the widest period name so names ("Wednesday
     // Night") never truncate; the summary column absorbs what's left.
     const nameWidth = Math.max(
-      font.measureText("Upcoming"),
-      ...forecast.map((period) => font.measureText(period.name)),
+      font.measureText(upcoming),
+      ...forecast.map((period) => font.measureText(forecastPeriodName(period.name))),
     );
     const tempX = page.textX + nameWidth + FORECAST_COL_GAP;
-    const precipX = tempX + Math.max(font.measureText("Temp"), font.measureText(widestTemperatureSample())) + FORECAST_COL_GAP;
-    const summaryX = precipX + Math.max(font.measureText("Rain"), font.measureText("100%")) + FORECAST_COL_GAP;
+    const precipX = tempX + Math.max(font.measureText(temp), font.measureText(widestTemperatureSample())) + FORECAST_COL_GAP;
+    const summaryX = precipX + Math.max(font.measureText(rain), font.measureText("100%")) + FORECAST_COL_GAP;
 
     const headerY = page.top + page.rows.forecastHeader;
-    image.drawText(font, page.textX, headerY, "Upcoming", 150);
-    image.drawText(font, tempX, headerY, "Temp", 105);
-    image.drawText(font, precipX, headerY, "Rain", 105);
+    image.drawText(font, page.textX, headerY, upcoming, 150);
+    image.drawText(font, tempX, headerY, temp, 105);
+    image.drawText(font, precipX, headerY, rain, 105);
 
     this.columns = {
       name: page.textX - page.boxX,
@@ -281,12 +287,13 @@ export class WeatherLayer implements Layer {
     const columns = this.columns;
     const shade = selected ? 245 : 190;
     const textY = centeredTextY(font, y, height);
-    image.drawText(font, x + columns.name, textY, period.name, shade);
+    image.drawText(font, x + columns.name, textY, forecastPeriodName(period.name), shade);
     image.drawText(font, x + columns.temp, textY, period.temperatureF === null ? "--" : formatTemperature(period.temperatureF), shade);
     image.drawText(font, x + columns.precip, textY, period.precipitationPercent === null ? "--" : `${Math.round(period.precipitationPercent)}%`, selected ? 220 : 155);
     // The summary stops as far short of the selection box's right edge as the name starts in from its left.
     const summaryWidth = width - columns.summary - columns.name;
-    image.drawText(font, x + columns.summary, textY, truncateText(font, period.shortForecast, summaryWidth), selected ? 220 : 165);
+    const summary = weatherDescription(period.shortForecast, period.condition);
+    image.drawText(font, x + columns.summary, textY, truncateText(font, summary, summaryWidth), selected ? 220 : 165);
   }
 
   private drawMessage(
@@ -321,13 +328,55 @@ function forecastRowHeight(font: UiFont): number {
 
 /** A wind speed (weather data is kept in mph) in the Distance unit setting's speed unit: "12 mph" / "19 km/h". */
 function formatWindSpeed(mph: number): string {
-  return distanceUnitSetting.get() === "kilometers" ? `${Math.round(mph * 1.609344)} km/h` : `${Math.round(mph)} mph`;
+  return distanceUnitSetting.get() === "kilometers"
+    ? `${Math.round(mph * 1.609344)} km/h`
+    : `${Math.round(mph)} mph`;
 }
 
 function formatAge(ageMs: number): string {
   const minutes = Math.max(0, Math.round(ageMs / 60_000));
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  return `${Math.round(minutes / 60)}h ago`;
+  if (minutes < 1) return tr("just now");
+  if (minutes < 60) return trFormat("{0}m ago", minutes);
+  return trFormat("{0}h ago", Math.round(minutes / 60));
+}
+
+const CONDITION_LABELS: Record<WeatherCondition, string> = {
+  clear: "Clear skies",
+  "partly-cloudy": "Partly cloudy",
+  cloudy: "Cloudy",
+  fog: "Fog",
+  wind: "Windy",
+  drizzle: "Drizzle",
+  showers: "Showers",
+  rain: "Rain",
+  thunderstorm: "Thunderstorms",
+  snow: "Snow",
+  sleet: "Sleet",
+};
+
+/** Keep provider copy and cached data intact; summarize unknown descriptions by their structured condition. */
+function weatherDescription(description: string, condition: WeatherCondition | null): string {
+  if (uiLanguage() === "en") return description;
+  const localized = tr(description);
+  if (localized !== description || !condition) return localized;
+  const label = tr(CONDITION_LABELS[condition]);
+  return /\bchance\b/i.test(description) ? trFormat("Chance of {0}", label) : label;
+}
+
+function forecastPeriodName(name: string): string {
+  if (uiLanguage() === "en") return name;
+  const night = /^(\S+) Night$/.exec(name);
+  return night ? trFormat("{0} Night", tr(night[1]!)) : tr(name);
+}
+
+/** NWS also reports half-winds (NNE, WSW); the first letter names the nearer cardinal. */
+function windDirectionName(direction: string): string {
+  if (uiLanguage() === "en" || !/^[NSEW]{3}$/.test(direction)) return tr(direction);
+  return `${tr(direction.slice(0, 1))}${tr(direction.slice(1))}`;
+}
+
+function weatherErrorText(status: string): string {
+  const http = /^(National Weather Service|Open-Meteo) request failed \(HTTP (\d+)\)\.$/.exec(status);
+  return http ? trFormat("{0} request failed (HTTP {1}).", http[1]!, http[2]!) : tr(status);
 }
 

@@ -9,6 +9,7 @@
  */
 import { GrayImage } from "../../graphics/image";
 import { getDefaultMediumFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat } from "../../i18n/ko";
 import { wrapText } from "../../graphics/textwrap";
 import { type InputEvent } from "../../ui/gestures";
 import { type Layer, type LayerContext } from "../../ui/layers";
@@ -19,10 +20,10 @@ import { formatOffset, getCompassOffset, markCompassCalibrated, setCompassOffset
 import { resolveHeading, type NorthReference } from "./heading";
 
 /** Where the magnetometer is: a G2's is in its right arm; a RayNeo iO's place in the frame isn't known. */
-function instructionsPreamble(): string {
-  const place = isRayNeoIoConfigured() ? "the glasses" : "the right arm of the glasses";
-  return `This compass uses the magnetometer in ${place}; depending how it rests on your head, `
-    + "it may be slightly off. To calibrate, look at a distant object or down a street where you know the ";
+function calibrationInstructions(frame: NorthReference): string {
+  const place = tr(isRayNeoIoConfigured() ? "the glasses" : "the right arm of the glasses");
+  return trFormat("This compass uses the magnetometer in {0}; depending how it rests on your head, it may be slightly off. To calibrate, look at a distant object or down a street where you know the {1}",
+    place, tr(INSTRUCTIONS_BY_FRAME[frame]));
 }
 const INSTRUCTIONS_BY_FRAME: Record<NorthReference, string> = {
   true: "true compass heading (as shown on a map), then adjust the calibration offset below",
@@ -49,7 +50,7 @@ export class CompassCalibrationLayer implements Layer {
     const frame = resolved?.frame ?? "true";
     // The instructions fill the width inside the padding suggested for the
     // window's edges, from the top's down.
-    const lines = wrapText(small, instructionsPreamble() + INSTRUCTIONS_BY_FRAME[frame], Math.max(0, width - padding.left - padding.right));
+    const lines = wrapText(small, calibrationInstructions(frame), Math.max(0, width - padding.left - padding.right));
     for (let i = 0; i < lines.length; i++) {
       image.drawText(small, padding.left, padding.top + i * smallStep, lines[i]!, 190);
     }
@@ -75,7 +76,8 @@ export class CompassCalibrationLayer implements Layer {
     ]);
     const columnWidth = width / columns.length;
     for (let i = 0; i < columns.length; i++) {
-      const [label, value] = columns[i]!;
+      const [name, value] = columns[i]!;
+      const label = tr(name);
       const center = columnWidth * (i + 0.5);
       image.drawText(small, Math.round(center - small.measureText(label) / 2), labelTop, label, 130);
       image.drawText(medium, Math.round(center - medium.measureText(value) / 2), valueTop, value, 255);

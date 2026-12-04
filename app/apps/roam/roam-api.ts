@@ -5,6 +5,7 @@
  * Roam graph/token settings; all calls are plain JSON POSTs from the app
  * worker via fetch.
  */
+import { tr, trFormat } from "../../i18n/ko";
 import { roamApiTokenSetting, roamGraphNameSetting } from "../../ui/dashboard-settings";
 import { fetchWithUserAgent } from "../../util/http";
 
@@ -113,7 +114,7 @@ async function roamPost(endpoint: "q" | "pull" | "write", body: object): Promise
   const graph = roamGraphNameSetting.get();
   const token = roamApiTokenSetting.get();
   if (!graph || !token) {
-    throw new Error("Set the Roam graph name and API token from the Roam app's context menu (tap, then hold).");
+    throw new Error(tr("Set the Roam graph name and API token from the Roam app's context menu (tap, then hold)."));
   }
   const path = `/api/graph/${encodeURIComponent(graph)}/${endpoint}`;
   const payload = JSON.stringify(body);
@@ -130,13 +131,13 @@ async function roamPost(endpoint: "q" | "pull" | "write", body: object): Promise
         base = API_BASE;
         continue;
       }
-      throw new Error(`Roam API request failed: ${(error as Error)?.message ?? error}`, { cause: error });
+      throw new Error(trFormat("Roam API request failed: {0}", String((error as Error)?.message ?? error)), { cause: error });
     }
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers?.get?.("Location") ?? response.headers?.get?.("location");
-      if (!location) throw new Error(`Roam API redirected without a Location header (HTTP ${response.status}).`);
+      if (!location) throw new Error(trFormat("Roam API redirected without a Location header (HTTP {0}).", response.status));
       const match = /^(https:\/\/[^/]+)/.exec(location);
-      if (!match) throw new Error(`Roam API redirect target not understood: ${location}`);
+      if (!match) throw new Error(trFormat("Roam API redirect target not understood: {0}", location));
       cachedPeerBase = match[1]!;
       base = cachedPeerBase;
       continue;
@@ -150,7 +151,7 @@ async function roamPost(endpoint: "q" | "pull" | "write", body: object): Promise
       return null; // Writes may return an empty body.
     }
   }
-  throw new Error("Roam API request failed: too many redirects.");
+  throw new Error(tr("Roam API request failed: too many redirects."));
 }
 
 async function fetchWithTimeout(url: string, payload: string, token: string): Promise<Response> {
@@ -165,7 +166,7 @@ async function fetchWithTimeout(url: string, payload: string, token: string): Pr
     body: payload,
   });
   const timeout = new Promise<never>((_resolve, reject) => {
-    timeoutHandle = setTimeout(() => reject(new Error("timed out")), FETCH_TIMEOUT_MS);
+    timeoutHandle = setTimeout(() => reject(new Error(tr("timed out"))), FETCH_TIMEOUT_MS);
   });
   try {
     return await Promise.race([request, timeout]);
@@ -175,10 +176,10 @@ async function fetchWithTimeout(url: string, payload: string, token: string): Pr
 }
 
 async function describeHttpError(response: Response): Promise<string> {
-  if (response.status === 401) return "Roam API rejected the token (check Set API token in the menu).";
-  if (response.status === 404) return "Roam graph not found (check Set graph name in the menu).";
-  if (response.status === 429) return "Roam API rate limit hit; try again shortly.";
-  if (response.status === 503) return "Roam graph is not ready yet; try again shortly.";
+  if (response.status === 401) return tr("Roam API rejected the token (check Set API token in the menu).");
+  if (response.status === 404) return tr("Roam graph not found (check Set graph name in the menu).");
+  if (response.status === 429) return tr("Roam API rate limit hit; try again shortly.");
+  if (response.status === 503) return tr("Roam graph is not ready yet; try again shortly.");
   let detail = "";
   try {
     const body = await response.json();
@@ -186,7 +187,7 @@ async function describeHttpError(response: Response): Promise<string> {
   } catch {
     // Body wasn't JSON; the status alone will do.
   }
-  return `Roam API error (HTTP ${response.status})${detail}`;
+  return trFormat("Roam API error (HTTP {0}){1}", response.status, detail);
 }
 
 function pulledChildren(pulled: any): RoamBlock[] {

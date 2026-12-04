@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { bordered, unbordered } = require('./helpers/viewport.cjs');
+const { englishCopy } = require('./helpers/i18n.cjs');
 
 function load(file, modules = {}, extra = '', globals = {}) {
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8') + extra;
@@ -30,6 +31,7 @@ let viewportWidth = 576;
 const calibration = { isCompassCalibrated: () => true, needsCalibrationTurn: () => false, sensorCalibratesByTurning: () => false, normalizeHeading: (n) => ((n % 360) + 360) % 360 };
 // The rose renderer's private helpers are re-exported for referenceFrame.
 const rose = load('app/apps/compass/compass-rose.ts', {
+  '../../i18n/ko': englishCopy,
   '../../graphics/image': graphics,
   '../../native/compass-types': load('app/native/compass-types.ts'),
   './calibration': calibration,
@@ -37,6 +39,7 @@ const rose = load('app/apps/compass/compass-rose.ts', {
 export { rotatingRoseBounds, drawPlaneGrid, drawDiscWall, drawTiltedRing, drawHeadingTick };
 `);
 const compass = load('app/apps/compass/compass-app.ts', {
+  '../../i18n/ko': englishCopy,
   '../../graphics/ui-fonts': { getDefaultSmallFont: () => small, getDefaultLargeFont: () => large },
   '../../graphics/image': graphics,
   '../../graphics/textwrap': textwrap,

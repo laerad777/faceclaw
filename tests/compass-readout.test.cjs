@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const { bordered, unbordered, edged } = require('./helpers/viewport.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 
 function load(file, modules = {}, globals = {}) {
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
@@ -41,7 +42,8 @@ function wearerCalibration(glasses, store = new Map()) {
   });
 }
 
-function compass(width = 576, height = 260, glasses = 'g2', viewport = bordered(width, height)) {
+function compass(width = 576, height = 260, glasses = 'g2', viewport = bordered(width, height), language = 'en') {
+  const copy = i18n(language);
   let listener, window, resets = 0;
   class RecordingImage extends graphics.GrayImage {
     texts = [];
@@ -57,9 +59,11 @@ function compass(width = 576, height = 260, glasses = 'g2', viewport = bordered(
   };
   const calibration = { ...wearerCalibration(() => glasses), isCompassCalibrated: () => true, normalizeHeading: (v) => v };
   const rose = load('app/apps/compass/compass-rose.ts', {
+    '../../i18n/ko': copy,
     '../../graphics/image': { GrayImage: RecordingImage }, '../../native/compass-types': compassTypes, './calibration': calibration,
   });
   const app = load('app/apps/compass/compass-app.ts', {
+    '../../i18n/ko': copy,
     '../../graphics/ui-fonts': { getDefaultSmallFont: () => small, getDefaultLargeFont: () => large },
     '../../graphics/image': { GrayImage: RecordingImage }, '../../graphics/textwrap': textwrap,
     './compass-rose': rose,
@@ -85,11 +89,22 @@ function compass(width = 576, height = 260, glasses = 'g2', viewport = bordered(
     paint: () => window.baseLayer.paint(ctx),
     tap: () => window.baseLayer.handleInput({ type: 'click' }, ctx),
     status: () => window.baseLayer.paint(ctx).texts.map((t) => t.text),
-    heading: (info) => listener({ command: 15, headingDegrees: 359, diagnostics: info }) };
+    heading: (info, headingDegrees = 359) => listener({ command: 15, headingDegrees, diagnostics: info }) };
 }
 
 const calibrationText = (image) => image.texts.find((t) => t.text.startsWith('Calibration:'));
 const overlaps = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test('the compass draws Korean directions and keeps English abbreviations in English', () => {
+  const ko = compass(576, 260, 'g2', bordered(576, 260), 'ko');
+  const en = compass();
+  for (const [heading, abbr, label] of [[0, 'N', '북'], [45, 'NE', '북동'], [315, 'NW', '북서'], [359, 'N', '북']]) {
+    ko.heading(diagnostics, heading);
+    en.heading(diagnostics, heading);
+    assert.ok(ko.status().includes(`${heading}도 ${label}`));
+    assert.ok(en.status().includes(`${heading}° ${abbr}`));
+  }
+});
 
 test('calibration readiness is always shown and the debug toggle is gone', () => {
   const app = compass();
