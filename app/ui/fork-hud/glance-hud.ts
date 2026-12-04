@@ -1,104 +1,133 @@
 /**
  * The Glanceboard in the compact Korean HUD (ui/fork-hud/hud.ts): two
- * columns split by a 2px rule. Left: the date, the time in the large face,
- * and the temperature. Right: the next calendar event, and under a rule three
- * figures, each with its label under it (new notifications, glasses battery,
- * R1 battery). A figure nobody has reported shows "--".
+ * columns split by a rule. Left: the date, the clock in large bold digits,
+ * and the weather. Right: how soon the next calendar event starts, its time
+ * and title, its place, and under a rule how many notifications are new.
+ * Batteries are in the top bar.
  */
-import type { GrayImage, UiFont } from "../../graphics/image";
-import { truncateText } from "../../graphics/textwrap";
-import { koreanDate, tr, uiLanguage } from "../../i18n/ko";
-import { drawHudChrome, drawHudLine, drawHudSymbol, HUD_L1, HUD_L2, HUD_L3, HUD_RULE, HUD_SYMBOL_SIZE } from "./hud";
+import type { GrayImage } from "../../graphics/image";
+import type { WeatherCondition } from "../../native/weather";
+import { tr, uiLanguage } from "../../i18n/ko";
+import { KOREAN_WEEKDAYS } from "../clock-format";
+import { HUD_SIZE_BODY, HUD_SIZE_CLOCK, HUD_SIZE_LEAD } from "./hud-fonts";
+import { drawHudIcon } from "./hud-icons";
+import { drawHudChrome, HUD_HI, HUD_LO, HUD_MID, HUD_RULE, HUD_X0, hudFit, HUD_BOLD_DIGIT_BEARING, hudRight, hudText, type HudStatus } from "./hud";
 
-/** Left column width, and the gaps either side of the column rule. */
-const LEFT_WIDTH = 220;
-const COLUMN_GAP = 24;
-/** Vertical gap between the left column's lines, and between a figure and its label. */
-const LINE_GAP = 6;
-/** Space above the figures' rule's text, and between the figures. */
-const FIGURES_PADDING = 10;
-const FIGURE_GAP = 22;
-const UNKNOWN = "--";
+/** Left column: the date's and the clock's baselines; the weather icon (size, top) and its text (x, baseline). */
+const DATE_BASELINE = 98;
+const CLOCK_BASELINE = 170;
+const WEATHER_ICON_SIZE = 20;
+const WEATHER_ICON_TOP = 184;
+const WEATHER_X = 44;
+const WEATHER_BASELINE = 200;
+/** The column rule (x, rows), and the right column's x. */
+const COLUMN_RULE_X = 276;
+const COLUMN_RULE_TOP = 80;
+const COLUMN_RULE_BOTTOM = 208;
+const RIGHT_X = 300;
+/** Right column: the countdown, event and place baselines; the place's icon (size, top) and text x. */
+const COUNTDOWN_BASELINE = 98;
+const EVENT_BASELINE = 128;
+const EVENT_TITLE_GAP = 8;
+const PLACE_ICON_SIZE = 18;
+const PLACE_ICON_TOP = 142;
+const PLACE_X = 326;
+const PLACE_BASELINE = 157;
+/** The rule over the notifications figure, its bell (size, top), the figure's x and baseline, and the gap before its label. */
+const FIGURE_RULE_Y = 174;
+const BELL_SIZE = 20;
+const BELL_TOP = 184;
+const FIGURE_X = 328;
+const FIGURE_BASELINE = 200;
+const FIGURE_LABEL_GAP = 5;
+/** Gap kept before the column rule. */
+const COLUMN_GAP = 12;
+/** Two spaces between the temperature and the sky, as the design writes it. */
+const WEATHER_SEPARATOR = "  ";
+const MINUTE_MS = 60_000;
+const MINUTES_PER_HOUR = 60;
+
+/** English source for each sky (app/i18n/ko.ts has the Korean). */
+const CONDITION_TEXT: Readonly<Record<WeatherCondition, string>> = {
+  clear: "Clear skies",
+  "partly-cloudy": "Partly cloudy",
+  cloudy: "Cloudy",
+  fog: "Fog",
+  wind: "Windy",
+  drizzle: "Drizzle",
+  showers: "Showers",
+  rain: "Rain",
+  thunderstorm: "Thunderstorms",
+  snow: "Snow",
+  sleet: "Sleet",
+};
 
 export type GlanceHudState = {
   now: Date;
-  /** The clock as the Time format setting writes it. */
+  /** The clock as the HUD writes it ("09:41"). */
   time: string;
-  /** The date in the English UI ("Thu Dec 4"); Korean builds its own. */
+  /** The date in the English UI ("Thu 4 Dec"); Korean builds its own. */
   englishDate: string;
-  /** "18°", or null with no recent reading. */
-  temperature: string | null;
-  nextEvent: { time: string; title: string; place: string } | null;
+  /** Null with no recent reading. */
+  weather: { place: string; temperature: string; condition: WeatherCondition | null } | null;
+  nextEvent: { startMs: number; time: string; title: string; place: string } | null;
   newNotifications: number;
-  glassesBattery: number | null;
-  ringBattery: number | null;
-  status: string;
+  status: HudStatus;
 };
 
 /** "12월 4일 목요일" in Korean. */
 export function glanceDate(state: Pick<GlanceHudState, "now" | "englishDate">): string {
-  return uiLanguage() === "ko" ? koreanDate(state.now, "long") : state.englishDate;
+  if (uiLanguage() !== "ko") return state.englishDate;
+  const { now } = state;
+  return `${now.getMonth() + 1}월 ${now.getDate()}일 ${KOREAN_WEEKDAYS[now.getDay()]}요일`;
 }
 
-export function paintGlanceHud(image: GrayImage, fonts: { small: UiFont; large: UiFont }, state: GlanceHudState): void {
-  const { small, large } = fonts;
-  const frame = drawHudChrome(image, small, {
-    title: "Glanceboard",
-    status: state.status,
-    hints: ["swipe to switch widgets", "tap to open", "hold to talk"],
-  });
-  const step = small.lineHeight + LINE_GAP;
+/** How soon an event starts: "49분 후", "1시간 5분 후", "진행 중" (English: "in 49 min", "in 1 h 5 min", "now"). */
+export function eventCountdown(startMs: number, nowMs: number): string {
+  const minutes = Math.ceil((startMs - nowMs) / MINUTE_MS);
+  const korean = uiLanguage() === "ko";
+  if (minutes <= 0) return korean ? "진행 중" : "now";
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  const rest = minutes % MINUTES_PER_HOUR;
+  if (korean) return `${hours ? `${hours}시간 ` : ""}${rest || !hours ? `${rest}분 ` : ""}후`;
+  return `in ${hours ? `${hours} h ` : ""}${rest || !hours ? `${rest} min` : ""}`.trim();
+}
 
-  // Left: date, time, temperature, centred vertically.
-  const leftLines = state.temperature ? 3 : 2;
-  const leftHeight = small.lineHeight * (leftLines - 1) + large.lineHeight + LINE_GAP * (leftLines - 1);
-  let y = frame.top + Math.max(0, Math.floor((frame.bottom - frame.top - leftHeight) / 2));
-  const leftWidth = LEFT_WIDTH - COLUMN_GAP / 2;
-  image.drawText(small, frame.left, y, truncateText(small, glanceDate(state), leftWidth), HUD_L2);
-  y += small.lineHeight + LINE_GAP;
-  image.drawText(large, frame.left, y, state.time, HUD_L3);
-  y += large.lineHeight + LINE_GAP;
-  if (state.temperature) image.drawText(small, frame.left, y, `${tr("Temperature")} ${state.temperature}`, HUD_L1);
+export function paintGlanceHud(image: GrayImage, state: GlanceHudState): void {
+  drawHudChrome(image, { title: "Glanceboard", status: state.status, hints: [["tap", "Change"], ["double", "Back"]] });
 
-  const ruleX = frame.left + LEFT_WIDTH;
-  image.fillRect(ruleX, frame.top + LINE_GAP, HUD_RULE, frame.bottom - frame.top - 2 * LINE_GAP, HUD_L1);
-
-  // Right top: the next event.
-  const x = ruleX + HUD_RULE + COLUMN_GAP;
-  const width = frame.right - x;
-  let top = frame.top + FIGURES_PADDING;
-  drawHudLine(image, small, x, top, tr("Next event"), HUD_L1, "focus");
-  top += step;
-  if (state.nextEvent) {
-    image.drawText(small, x, top, truncateText(small, `${state.nextEvent.time} ${state.nextEvent.title}`, width), HUD_L3);
-    top += step;
-    if (state.nextEvent.place) image.drawText(small, x, top, truncateText(small, state.nextEvent.place, width), HUD_L2);
-  } else {
-    image.drawText(small, x, top, tr("No upcoming events"), HUD_L2);
+  // Left: date, clock (its ink on the axis), weather.
+  const leftWidth = COLUMN_RULE_X - COLUMN_GAP - HUD_X0;
+  hudText(image, HUD_X0, DATE_BASELINE, hudFit(glanceDate(state), HUD_SIZE_BODY, leftWidth), HUD_SIZE_BODY, HUD_MID);
+  const clockX = HUD_X0 - HUD_BOLD_DIGIT_BEARING;
+  hudText(image, clockX, CLOCK_BASELINE, state.time, HUD_SIZE_CLOCK, HUD_HI, true);
+  if (state.weather) {
+    const { place, temperature, condition } = state.weather;
+    const text = [[place, temperature].filter(Boolean).join(" "), condition ? tr(CONDITION_TEXT[condition]) : ""]
+      .filter(Boolean).join(WEATHER_SEPARATOR);
+    drawHudIcon(image, "cloud-sun", HUD_X0, WEATHER_ICON_TOP, WEATHER_ICON_SIZE, HUD_MID);
+    hudText(image, WEATHER_X, WEATHER_BASELINE, hudFit(text, HUD_SIZE_BODY, COLUMN_RULE_X - COLUMN_GAP - WEATHER_X), HUD_SIZE_BODY, HUD_MID);
   }
 
-  // Right bottom: three labelled figures under a rule.
-  const labelY = frame.bottom - LINE_GAP - small.lineHeight;
-  const valueY = labelY - LINE_GAP - small.lineHeight;
-  const figuresRule = valueY - FIGURES_PADDING - HUD_RULE;
-  image.fillRect(x, figuresRule, width, HUD_RULE, HUD_L1);
-  const percent = (value: number | null) => (value === null ? UNKNOWN : `${value}%`);
-  const count = uiLanguage() === "ko" ? `${state.newNotifications}건` : String(state.newNotifications);
-  const figures: { value: string; label: string; tone: number; badge?: boolean }[] = [
-    { value: count, label: "New notifications", tone: state.newNotifications > 0 ? HUD_L3 : HUD_L2, badge: true },
-    { value: percent(state.glassesBattery), label: "Glasses battery", tone: HUD_L2 },
-    { value: percent(state.ringBattery), label: "Ring battery", tone: HUD_L2 },
-  ];
-  let figureX = x;
-  for (const figure of figures) {
-    const label = tr(figure.label);
-    let pen = figureX;
-    if (figure.badge) {
-      pen += drawHudSymbol(image, "badge", pen, valueY + Math.round((small.lineHeight - HUD_SYMBOL_SIZE) / 2), HUD_SYMBOL_SIZE, figure.tone);
+  image.fillRect(COLUMN_RULE_X, COLUMN_RULE_TOP, HUD_RULE, COLUMN_RULE_BOTTOM - COLUMN_RULE_TOP, HUD_LO);
+
+  // Right: the next event, then new notifications under a rule.
+  const right = hudRight(image);
+  const event = state.nextEvent;
+  if (event) {
+    hudText(image, RIGHT_X, COUNTDOWN_BASELINE, eventCountdown(event.startMs, state.now.getTime()), HUD_SIZE_BODY, HUD_MID);
+    const titleX = Math.floor(RIGHT_X + hudText(image, RIGHT_X, EVENT_BASELINE, event.time, HUD_SIZE_LEAD, HUD_HI, true)) + EVENT_TITLE_GAP;
+    hudText(image, titleX, EVENT_BASELINE, hudFit(event.title, HUD_SIZE_LEAD, right - titleX, true), HUD_SIZE_LEAD, HUD_HI, true);
+    if (event.place) {
+      drawHudIcon(image, "map-pin", RIGHT_X, PLACE_ICON_TOP, PLACE_ICON_SIZE, HUD_MID);
+      hudText(image, PLACE_X, PLACE_BASELINE, hudFit(event.place, HUD_SIZE_BODY, right - PLACE_X), HUD_SIZE_BODY, HUD_MID);
     }
-    image.drawText(small, pen, valueY, figure.value, figure.tone);
-    image.drawText(small, figureX, labelY, label, HUD_L1);
-    const used = Math.max(pen - figureX + small.measureText(figure.value), small.measureText(label));
-    figureX += Math.ceil(used) + FIGURE_GAP;
+  } else {
+    hudText(image, RIGHT_X, COUNTDOWN_BASELINE, tr("No upcoming events"), HUD_SIZE_BODY, HUD_MID);
   }
+  image.fillRect(RIGHT_X, FIGURE_RULE_Y, right - RIGHT_X, HUD_RULE, HUD_LO);
+  const lit = state.newNotifications > 0 ? HUD_HI : HUD_MID;
+  drawHudIcon(image, "bell", RIGHT_X, BELL_TOP, BELL_SIZE, lit);
+  const figureWidth = hudText(image, FIGURE_X, FIGURE_BASELINE, String(state.newNotifications), HUD_SIZE_LEAD, lit, true);
+  hudText(image, Math.round(FIGURE_X + figureWidth) + FIGURE_LABEL_GAP, FIGURE_BASELINE, tr("New notifications"), HUD_SIZE_BODY, HUD_MID);
 }

@@ -506,7 +506,7 @@ type StatusBarPlacement = { left: number; right: number; top: number; contentTop
 function statusBarPlacement(state: ShellChromeState): StatusBarPlacement | null {
   const appId = state.foregroundAppId;
   if (isImmersive(appId) || statusInSwitcherRow(appId)) return null;
-  const overlays = statusBarOverlays();
+  const overlays = statusBarOverlays(appId);
   if (overlays && !sidebarStripVisible(state.focus, appId)) return null;
   const { left, right } = topBarSpan(state);
   const top = statusBarTop(state.foregroundHeightMode, appId);

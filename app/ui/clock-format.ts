@@ -8,6 +8,9 @@ import { koreanDate, trFormat, uiLanguage } from "../i18n/ko";
 import { MONTH_ABBREVIATIONS, WEEKDAY_ABBREVIATIONS } from "../util/date-util";
 import { timeFormatSetting } from "./dashboard-settings";
 
+/** Korean weekday names, Sunday first (as Date.getDay counts). */
+export const KOREAN_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"] as const;
+
 /** Format a clock time, honoring the 12/24-hour setting ("14:05" / "2:05 PM", "오후 2:05" in Korean). */
 export function formatClockTime(now: Date): string {
   const minutes = String(now.getMinutes()).padStart(2, "0");

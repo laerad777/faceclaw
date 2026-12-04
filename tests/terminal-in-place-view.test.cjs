@@ -474,7 +474,7 @@ test('the shell host resizes the surface before answering with the new viewport'
     '../../assistant/tool-registry': { toolRegistry: { removeAppTools() {} } },
     './geometry': { appViewport: (mode) => (mode === 'max' ? MAX : MIN) },
     '../../native/frame-timings': {},
-    './worker-state': {},
+    './worker-state': {}, '../fork-hud/hud-mode': { setHudScreenShowing: () => false },
     './shell': { shell: {
       registerWindow: (window) => windows.push(window),
       getWindows: () => windows,

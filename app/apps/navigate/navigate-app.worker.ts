@@ -92,7 +92,8 @@ import {
 import { calibrateHeading, normalizeHeading } from "../compass/calibration";
 import { bearingDegrees, haversineMeters, RouteFollower, type RouteProgress } from "./route-follower";
 import { drawManeuverGlyph } from "./maneuver-icons";
-import { forkHudEnabled } from "../../ui/fork-hud/hud";
+import { hudClock } from "../../ui/fork-hud/hud";
+import { forkHudEnabled } from "../../ui/fork-hud/hud-mode";
 import { paintNavigateHud, type NavigateHudState } from "../../ui/fork-hud/navigate-hud";
 
 declare const global: any;
@@ -274,6 +275,9 @@ let editing: DestinationEdit | null = null;
 let mapMode: MapMode = "follow";
 /** Compact HUD: guidance shows the map and panel instead of the one-glance layout (a tap flips it). */
 let hudMapView = false;
+
+/** The shell's battery levels as the host last sent them, for the compact HUD's top bar. */
+let hudBatteries: { glasses: number | null; ring: number | null } = { glasses: null, ring: null };
 let zoomOffset = 0;
 let mapImage: GrayImage | null = null;
 let mapFetchedKey = "";
@@ -331,6 +335,8 @@ onSettingsStoreChanged((key) => {
 // evaluation is synchronous, so the handler below is installed before any
 // queued message can be delivered.
 post({ type: "worker-ready" });
+// Fork: the compact HUD's top bar shows the glasses' and ring's batteries.
+post({ type: "want-battery-levels" });
 
 global.onmessage = (event: { data: WorkerAppMessage }) => {
   const message = event.data;
@@ -345,6 +351,8 @@ global.onmessage = (event: { data: WorkerAppMessage }) => {
       handleNavigationSensorEvent(message.event);
       break;
     case "open-window":
+      // The host forgets a closed window's HUD state.
+      hudScreenPosted = false;
       window = {
         windowId: message.windowId,
         surfaceId: message.surfaceId,
@@ -415,6 +423,7 @@ global.onmessage = (event: { data: WorkerAppMessage }) => {
       }
       break;
     case "render":
+      if (message.battery) hudBatteries = { glasses: message.battery.headset, ring: message.battery.ring };
       if (!window) break;
       window.focused = message.focused;
       render();
@@ -1616,7 +1625,7 @@ const PANEL_ETA_GAP = 6;
 
 /** What the compact HUD's guidance screen shows now (ui/fork-hud/navigate-hud.ts). */
 function navigateHudState(): NavigateHudState {
-  const status = formatClock(Date.now());
+  const status = { ...hudBatteries, clock: hudClock(new Date()) };
   if (phase === "arrived") return { kind: "arrived", destination: destinationName, status };
   const step = follower && progress ? follower.route.steps[progress.nextStepIndex] : null;
   if (!follower || !progress || !step) return { kind: "waiting", status };
@@ -1628,16 +1637,15 @@ function navigateHudState(): NavigateHudState {
     distance: formatDistanceShort(progress.metersToNextManeuver),
     road: step.name || step.instruction,
     next: after ? { maneuverType: after.maneuverType, modifier: after.maneuverModifier, distance: formatDistanceShort(step.distanceMeters) } : null,
-    remaining: formatDistance(progress.remainingMeters),
     remainingSec: progress.remainingSec,
-    arrival: formatClock(Date.now() + progress.remainingSec * 1000),
+    arrival: hudClock(new Date(Date.now() + progress.remainingSec * 1000)),
     status,
   };
 }
 
 function paintNavigating(image: GrayImage, win: NavWindow): void {
   if (forkHudEnabled() && !hudMapView) {
-    paintNavigateHud(image, { small: smallFont, large: mediumFont }, navigateHudState());
+    paintNavigateHud(image, navigateHudState());
     return;
   }
   // Map pane (left).
@@ -1855,10 +1863,18 @@ function render(): void {
   if (window) renderAndSubmit(window, 0);
 }
 
+/** Fork: whether the host was last told this window shows the compact HUD's guidance (it then fills the band). */
+let hudScreenPosted = false;
+
 function renderAndSubmit(win: NavWindow, inputFrameId: number): void {
   // Every state change funnels through here, so it doubles as the point where
   // the compass claim tracks foreground/phase/mode.
   reconcileCompass();
+  const hudScreen = forkHudEnabled() && phase === "navigating" && !hudMapView;
+  if (hudScreen !== hudScreenPosted) {
+    hudScreenPosted = hudScreen;
+    post({ type: "hud-screen", windowId: win.windowId, showing: hudScreen });
+  }
   if (!win.foreground && inputFrameId === 0) return;
   const frameId = inputFrameId > 0 ? inputFrameId : frameTimings.startFrame(`render:${win.windowId}`);
   try {

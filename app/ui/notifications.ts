@@ -155,7 +155,7 @@ export class NotificationsListLayer implements Layer {
     const notifications = readActiveNotifications(MAX_NOTIFICATIONS);
     const selectedIndex = this.resolveSelectedIndex(notifications);
     if (forkHudEnabled()) {
-      paintNotificationsScreen(image, font, notifications, selectedIndex, notificationEmptyMessage());
+      paintNotificationsScreen(image, notifications, selectedIndex, notificationEmptyMessage());
       return image;
     }
     const layouts = notifications.map((notification, index) =>

@@ -11,7 +11,7 @@ const CURVE_STEPS = 16;
 
 function attributes(text) {
   const out = {};
-  for (const match of text.matchAll(/([a-zA-Z:-]+)="([^"]*)"/g)) out[match[1]] = match[2];
+  for (const match of text.matchAll(/([a-zA-Z][a-zA-Z0-9:-]*)="([^"]*)"/g)) out[match[1]] = match[2];
   return out;
 }
 

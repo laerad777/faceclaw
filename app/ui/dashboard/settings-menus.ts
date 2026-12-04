@@ -29,6 +29,7 @@ import { drawRightValueMenuItem, drawToggleMenuItem, openModalMenu, submenuItem,
 import { setAppShown, shownAppIds } from "../../apps/launcher/app-visibility";
 import type { AppDefinition } from "../../apps/app-definition";
 import { shell } from "../shell/shell";
+import { debugMenuItem } from "./fork-debug-menu";
 import { compactHudSetting, koreanFontSetting, listenSensitivitySetting, speechLanguageSetting, uiLanguageSetting } from "./fork-settings";
 import { arrangeSettingsSections } from "./settings-layout";
 import {
@@ -288,6 +289,8 @@ function settingsSections(): SettingsSection[] {
         toggleSettingMenuItem(suspendEvenHubWhenScreenOffSetting),
         toggleSettingMenuItem(useMicControlSetting),
         toggleSettingMenuItem(showBleBandwidthSetting),
+        // Fork: the system menu's Debug, which the compact HUD's ring menu leaves out.
+        debugMenuItem(),
       ],
     },
     {
@@ -328,7 +331,7 @@ function settingsSections(): SettingsSection[] {
   if (!global.isIOS) return arrangeSettingsSections(sections);
   return arrangeSettingsSections(sections.map(section => {
     if (section.label === "Developer") return { ...section, items: [enumSettingMenuItem(ringConnectionModeSetting),
-      toggleSettingMenuItem(showBleBandwidthSetting)] };
+      toggleSettingMenuItem(showBleBandwidthSetting), debugMenuItem()] };
     if (section.label === "Display") return { ...section, items: section.items.filter(item =>
       item.label !== screenTimeoutSetting.label) };
     return section;
