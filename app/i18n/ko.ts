@@ -36,6 +36,7 @@ import { ko as assistantKo } from "./ko-parts/assistant";
 import { ko as blocksKo } from "./ko-parts/blocks";
 import { ko as calculatorKo } from "./ko-parts/calculator";
 import { ko as calendarKo } from "./ko-parts/calendar";
+import { ko as commonKo } from "./ko-parts/common";
 import { ko as compassKo } from "./ko-parts/compass";
 import { ko as developerKo } from "./ko-parts/developer";
 import { ko as evenhubKo } from "./ko-parts/evenhub";
@@ -1504,6 +1505,7 @@ const TABLE: Record<string, string> = {
   "Listening on glasses\u2026 {0}s": "안경에서 듣는 중... {0}초",
 
   // ---- One part per area (ko-parts/) ----
+  ...commonKo,
   ...aiChatKo,
   ...assistantKo,
   ...blocksKo,

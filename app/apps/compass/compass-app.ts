@@ -1,5 +1,6 @@
 import { getDefaultLargeFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
+import { tr, trFormat } from "../../i18n/ko";
 import {
   COMPASS_CALIBRATION_COMPLETE,
   COMPASS_CALIBRATION_STARTED,
@@ -168,10 +169,10 @@ class CompassLayer implements Layer {
     const small = getDefaultSmallFont();
     const large = getDefaultLargeFont();
     const heading = this.rawHeading === null ? null : resolveHeading(this.rawHeading).displayDegrees;
-    const headingText = heading === null ? "--°" : `${Math.round(heading)}° ${cardinalDirection(heading)}`;
+    const headingText = heading === null ? "--°" : trFormat("{0}° {1}", Math.round(heading), cardinalDirection(heading));
     // Text and the rose keep inside the padding suggested for the window's edges.
     const textWidth = Math.max(0, width - padding.left - padding.right);
-    const statusLines = wrapText(small, this.statusText(), textWidth);
+    const statusLines = wrapText(small, tr(this.statusText()), textWidth);
     const smallStep = lineStep(small);
     const headingFont = large.measureText(headingText) <= textWidth ? large : small;
     const readoutWidth = headingFont.measureText(headingText);
@@ -253,7 +254,7 @@ export function createCompassAppWindow(options: InProcessAppOptions): InProcessW
         },
       },
       {
-        label: `North: ${northReferenceName(getNorthReference())}`,
+        label: trFormat("North: {0}", tr(northReferenceName(getNorthReference()))),
         description: "True north is what maps use. Magnetic north matches a handheld compass; it needs no location.",
         onSelect: (ctx) => {
           ctx.stack.pop();
@@ -307,5 +308,5 @@ function frameStatusText(): string {
 
 /** The firmware's magnetometer calibration readiness, e.g. "Calibration: ●●○" for 2/3. */
 function magneticAccuracyText(diagnostics: CompassDiagnostics | null): string {
-  return `Calibration: ${magneticAccuracyDots(diagnostics) ?? "--"}`;
+  return trFormat("Calibration: {0}", magneticAccuracyDots(diagnostics) ?? "--");
 }

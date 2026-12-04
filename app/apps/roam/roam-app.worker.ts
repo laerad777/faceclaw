@@ -15,6 +15,7 @@ import { flattenPlanesWithDraws, planesFingerprint, singlePlane, type Plane } fr
 import { prepareFrameDraws } from "../../graphics/glyph-wire";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { truncateText, wrapText } from "../../graphics/textwrap";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 import * as frameTimings from "../../native/frame-timings";
 import { getActiveDisplay } from "../../native/active-display";
 import { onSettingsStoreChanged } from "../../native/settings-store";
@@ -327,7 +328,7 @@ async function loadPage(ref: PageRef, options: { resetStack?: boolean; pushCurre
     if (!uid) {
       uid = await findPageUidByTitle(ref.title);
       if (serial !== loadSerial) return;
-      if (!uid) throw new Error(`No page named "${ref.title}" in the graph.`);
+      if (!uid) throw new Error(trFormat('No page named "{0}" in the graph.', ref.title));
       ref.uid = uid;
     }
     const page = await fetchPageByUid(uid);
@@ -340,7 +341,7 @@ async function loadPage(ref: PageRef, options: { resetStack?: boolean; pushCurre
       currentPage = { uid, title: ref.title, children: [] };
       pageMissing = true;
     } else {
-      throw new Error(`Page "${ref.title}" no longer exists.`);
+      throw new Error(trFormat('Page "{0}" no longer exists.', ref.title));
     }
     lastFetchMs = Date.now();
     window?.view.setDocument(pageToDocument(currentPage));
@@ -548,7 +549,7 @@ async function toggleTodo(node: DocNode): Promise<void> {
     await updateBlockString(block.uid, block.string);
   } catch (error) {
     block.string = previousText;
-    errorMessage = `Sync failed: ${(error as Error)?.message ?? error}`;
+    errorMessage = trFormat("Sync failed: {0}", String((error as Error)?.message ?? error));
     window?.view.setDocument(pageToDocument(currentPage));
     if (window) post({ type: "set-attention", windowId: window.windowId, attention: true });
     render();
@@ -568,12 +569,12 @@ async function addTodoToPage(page: RoamPage, text: string): Promise<void> {
 
 async function addTodoFromText(text: string): Promise<void> {
   try {
-    if (!currentPage) throw new Error("No page is loaded.");
+    if (!currentPage) throw new Error(tr("No page is loaded."));
     await ensureCurrentPageExists();
     await addTodoToPage(currentPage, text);
     await reloadCurrentPage();
   } catch (error) {
-    errorMessage = `Add failed: ${(error as Error)?.message ?? error}`;
+    errorMessage = trFormat("Add failed: {0}", String((error as Error)?.message ?? error));
     render();
   }
 }
@@ -694,19 +695,19 @@ function paintSettingEdit(win: RoamWindow, setting: ConfigSettingString): GrayIm
   const { height, padding } = win.viewport;
   const image = new GrayImage(win.viewportWidth, win.viewportHeight, 0);
   const step = smallFont.lineHeight + 2;
-  drawHeader(image, win.viewport, setting.glassesEditTitle);
+  drawHeader(image, win.viewport, tr(setting.glassesEditTitle));
   const text = messageText(win.viewport);
   const messageY = headerBottom(win.viewport) + MESSAGE_DROP;
-  const lines = wrapText(smallFont, "Type the value in the phone app, or use voice input.", text.width);
+  const lines = wrapText(smallFont, tr("Type the value in the phone app, or use voice input."), text.width);
   for (let index = 0; index < lines.length; index++) {
     image.drawText(smallFont, text.x, messageY + index * step, lines[index]!, 190);
   }
   // The live value, unmasked so the user can check what they typed.
   const value = setting.get();
   const valueY = messageY + (lines.length + 1) * step;
-  image.drawText(smallFont, text.x, valueY, truncateText(smallFont, value || "(empty)", text.width), value ? 225 : 130);
+  image.drawText(smallFont, text.x, valueY, truncateText(smallFont, value || tr("(empty)"), text.width), value ? 225 : 130);
   // The hint line rests on the padding suggested for the window's bottom edge.
-  image.drawText(smallFont, text.x, height - padding.bottom - smallFont.lineHeight, `${GESTURE_CLICK} done`, 110);
+  image.drawText(smallFont, text.x, height - padding.bottom - smallFont.lineHeight, trHints(`${GESTURE_CLICK} done`), 110);
   return image;
 }
 
@@ -714,7 +715,7 @@ function paintContent(win: RoamWindow): GrayImage {
   const { width, padding } = win.viewport;
   const image = new GrayImage(win.viewportWidth, win.viewportHeight, 0);
   const title = currentRef?.title ?? "Roam";
-  const status = loading ? "Loading..." : pageMissing ? "(new page)" : "";
+  const status = loading ? tr("Loading...") : pageMissing ? tr("(new page)") : "";
   const statusWidth = status ? smallFont.measureText(status) + 12 : 0;
   const titleWidth = width - padding.left - padding.right - statusWidth - 2 * TITLE_INSET;
   drawHeader(image, win.viewport, truncateText(smallFont, title, titleWidth));
@@ -723,11 +724,11 @@ function paintContent(win: RoamWindow): GrayImage {
   }
 
   if (!isRoamConfigured()) {
-    drawBodyMessage(image, win.viewport, "Set the Roam graph name and API token: tap, then hold, for the menu; pick Set graph name and Set API token.");
+    drawBodyMessage(image, win.viewport, tr("Set the Roam graph name and API token: tap, then hold, for the menu; pick Set graph name and Set API token."));
   } else if (errorMessage) {
-    drawBodyMessage(image, win.viewport, `${errorMessage}\n\n${GESTURE_CLICK} retry`);
+    drawBodyMessage(image, win.viewport, `${errorMessage}\n\n${trHints(`${GESTURE_CLICK} ${tr("retry")}`)}`);
   } else if (currentPage && currentPage.children.length === 0 && !loading) {
-    drawBodyMessage(image, win.viewport, "Nothing here yet. Use voice input to add a todo.");
+    drawBodyMessage(image, win.viewport, tr("Nothing here yet. Use voice input to add a todo."));
   } else {
     const box = documentBox(win.viewport);
     win.view.paint(image, box.x, box.y, win.focused);

@@ -13,10 +13,10 @@ import { flattenPlanesWithDraws, planesFingerprint, type Plane } from "../../gra
 import { prepareFrameDraws } from "../../graphics/glyph-wire";
 import { getFont } from "../../graphics/bdffont";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 import * as frameTimings from "../../native/frame-timings";
 import { getActiveDisplay } from "../../native/active-display";
 import {
-  drawRightValueMenuItem,
   drawSubmenuIndicator,
   drawToggleMenuItem,
   submenuItem,
@@ -94,7 +94,7 @@ import { bearingDegrees, haversineMeters, RouteFollower, type RouteProgress } fr
 import { drawManeuverGlyph } from "./maneuver-icons";
 import { hudClock } from "../../ui/fork-hud/hud";
 import { forkHudEnabled } from "../../ui/fork-hud/hud-mode";
-import { paintNavigateHud, type NavigateHudState } from "../../ui/fork-hud/navigate-hud";
+import { maneuverText, paintNavigateHud, type NavigateHudState } from "../../ui/fork-hud/navigate-hud";
 
 declare const global: any;
 
@@ -305,8 +305,8 @@ let firstFixWaiters: FixWaiter[] = [];
 const tracker = new LocationTracker({
   onLocation: (fix) => handleFix(fix),
   onError: (message) => {
-    statusMessage = message;
-    if (phase === "acquiring") stopNavigation(message);
+    statusMessage = locationErrorText(message);
+    if (phase === "acquiring") stopNavigation(statusMessage);
     render();
   },
 });
@@ -474,7 +474,7 @@ global.onmessage = (event: { data: WorkerAppMessage }) => {
 function startNavigation(query: string, requestedProfile: RouteProfile): Promise<string> {
   const saved = findSavedDestinationByName(query);
   return startNavigationTo(
-    saved ? { kind: "query", query: saved.address, label: saved.name } : { kind: "query", query },
+    saved ? { kind: "query", query: saved.address, label: saved.builtin ? tr(saved.name) : saved.name } : { kind: "query", query },
     requestedProfile,
   );
 }
@@ -525,7 +525,7 @@ async function startNavigationTo(target: NavTarget, requestedProfile: RouteProfi
   try {
     profile = requestedProfile;
     phase = "acquiring";
-    statusMessage = `Locating you for "${query}"...`;
+    statusMessage = trFormat('Locating you for "{0}"...', query);
     render();
     ensureTracking();
     const fix = await waitForFix();
@@ -543,12 +543,11 @@ async function startNavigationTo(target: NavTarget, requestedProfile: RouteProfi
         distanceMeters: null,
       };
     } else {
-      statusMessage = `Finding ${query}...`;
+      statusMessage = trFormat("Finding {0}...", query);
       render();
       candidates = await geocodeForward(query, fix, 5);
-      checkCurrent();
       if (!candidates.length) {
-        throw new Error(`No places found matching "${query}".`);
+        throw new Error(trFormat('No places found matching "{0}".', query));
       }
       picked = candidates[0]!;
     }
@@ -556,7 +555,7 @@ async function startNavigationTo(target: NavTarget, requestedProfile: RouteProfi
     destinationName = target.kind === "query" && target.label ? target.label : picked.name;
     destinationPlace = picked.placeFormatted;
 
-    statusMessage = `Routing to ${destinationName}...`;
+    statusMessage = trFormat("Routing to {0}...", destinationName);
     render();
     const route = await fetchRoute(fix, destination, profile);
     checkCurrent();
@@ -577,7 +576,7 @@ async function startNavigationTo(target: NavTarget, requestedProfile: RouteProfi
   } catch (error) {
     if (generation !== navigationGeneration) throw error;
     const message = String((error as Error)?.message ?? error);
-    statusMessage = message;
+    statusMessage = navigationErrorText(message);
     // A failed new destination shouldn't close the existing map or guidance.
     // Restore the destination too: geocoding may have overwritten it.
     if (hadActiveRoute || hadActiveMap) {
@@ -677,7 +676,7 @@ async function maybeReroute(fix: TrackedLocation): Promise<void> {
     if (generation === navigationGeneration && phase === "navigating") adoptRoute(route);
   } catch (error) {
     if (generation !== navigationGeneration) return;
-    statusMessage = `Reroute failed: ${String((error as Error)?.message ?? error)}`;
+    statusMessage = trFormat("Reroute failed: {0}", navigationErrorText(String((error as Error)?.message ?? error)));
     render();
   } finally {
     rerouteInFlight = false;
@@ -1101,7 +1100,7 @@ function windowMenuItems(): MenuItem[] {
   if (selectedEntry?.kind === "recent") {
     const recent = selectedEntry.destination;
     items.push({
-      label: `Forget ${truncateText(smallFont, recent.name, 160)}`,
+      label: trFormat("Forget {0}", truncateText(smallFont, recent.name, 160)),
       onSelect: (ctx) => {
         ctx.stack.pop();
         removeRecentDestination(recent);
@@ -1128,14 +1127,15 @@ function savedDestinationMenuItems(): MenuItem[] {
   const saved = loadSavedDestinations();
   const home = saved.find((d) => d.id === HOME_DESTINATION_ID);
   const work = saved.find((d) => d.id === WORK_DESTINATION_ID);
-  items.push(addressMenuItem("Home", HOME_DESTINATION_ID, home?.address ?? ""));
-  items.push(addressMenuItem("Work", WORK_DESTINATION_ID, work?.address ?? ""));
+  items.push(addressMenuItem(tr("Home"), HOME_DESTINATION_ID, home?.address ?? ""));
+  items.push(addressMenuItem(tr("Work"), WORK_DESTINATION_ID, work?.address ?? ""));
   for (const dest of saved) {
     if (dest.builtin) continue;
     items.push({
       label: dest.name,
       onSelect: (ctx) => {
-        ctx.stack.push(new WindowMenuLayer(dest.name, customDestinationMenuItems(dest)));
+        const title = uiLanguage() === "ko" ? trFormat("Destination: {0}", dest.name) : dest.name;
+        ctx.stack.push(new WindowMenuLayer(title, customDestinationMenuItems(dest)));
       },
       render: ({ image, x, y, width, height }) => {
         drawAddressRow(image, x, y, width, dest.name, dest.address, true);
@@ -1160,7 +1160,7 @@ function addressMenuItem(label: string, id: string, address: string): MenuItem {
       closeMenusAnd(ctx, () => beginAddressEdit(id, label, address));
     },
     render: ({ image, x, y, width }) => {
-      drawAddressRow(image, x, y, width, label, address, false);
+      drawAddressRow(image, x, y, width, tr(label), address, false);
     },
   };
 }
@@ -1189,7 +1189,7 @@ function customDestinationMenuItems(dest: SavedDestination): MenuItem[] {
       onSelect: (ctx) => {
         closeMenusAnd(ctx, () => {
           navigateDestinationNameDraftSetting.set(dest.name);
-          beginEdit(navigateDestinationNameDraftSetting, `Rename ${dest.name}`, (name) => {
+          beginEdit(navigateDestinationNameDraftSetting, trFormat("Rename {0}", dest.name), (name) => {
             if (name) updateCustomDestination(dest.id, { name });
           });
         });
@@ -1217,8 +1217,11 @@ function drawAddressRow(
   hasSubmenu: boolean,
 ): void {
   const valueWidth = Math.max(40, width - smallFont.measureText(label) - (hasSubmenu ? 28 : 12));
-  const value = truncateText(smallFont, address || "(not set)", valueWidth);
-  drawRightValueMenuItem(image, smallFont, x, y, width - (hasSubmenu ? 16 : 0), label, value);
+  const value = truncateText(smallFont, address || tr("(not set)"), valueWidth);
+  const textY = y + LIST_ROW_TEXT_INSET;
+  const valueRight = x + width - (hasSubmenu ? 16 : 0) - 2;
+  image.drawText(smallFont, x, textY, label, 200);
+  image.drawText(smallFont, valueRight - smallFont.measureText(value), textY, value, 220);
 }
 
 /** Close the whole menu stack, then run an action that takes over the window. */
@@ -1262,7 +1265,7 @@ function finishEdit(confirmed: boolean): void {
 
 function beginAddressEdit(id: string, name: string, current: string): void {
   navigateDestinationAddressDraftSetting.set(current);
-  beginEdit(navigateDestinationAddressDraftSetting, `${name} address`, (address) => {
+  beginEdit(navigateDestinationAddressDraftSetting, trFormat("{0} address", name), (address) => {
     if (address) setDestinationAddress(id, address);
   });
 }
@@ -1273,7 +1276,7 @@ function beginAddDestination(): void {
   beginEdit(navigateDestinationNameDraftSetting, "New destination name", (name) => {
     if (!name) return;
     navigateDestinationAddressDraftSetting.set("");
-    beginEdit(navigateDestinationAddressDraftSetting, `${name} address`, (address) => {
+    beginEdit(navigateDestinationAddressDraftSetting, trFormat("{0} address", name), (address) => {
       if (address) addCustomDestination(name, address);
     });
   });
@@ -1371,7 +1374,7 @@ function navigateToIdleEntry(entry: IdleEntry): void {
   }
   const target: NavTarget =
     entry.kind === "saved"
-      ? { kind: "query", query: entry.destination.address, label: entry.destination.name }
+      ? { kind: "query", query: entry.destination.address, label: entry.destination.builtin ? tr(entry.destination.name) : entry.destination.name }
       : {
           kind: "place",
           name: entry.destination.name,
@@ -1508,9 +1511,9 @@ function paintEdit(image: GrayImage, win: NavWindow, edit: DestinationEdit): voi
   const { padding } = win.viewport;
   const text = pageText(win.viewport);
   const step = smallFont.lineHeight + 2;
-  image.drawText(mediumFont, text.x, padding.top, edit.title, 245);
+  image.drawText(mediumFont, text.x, padding.top, tr(edit.title), 245);
   const messageY = padding.top + EDIT_MESSAGE_DROP;
-  const lines = wrapText(smallFont, "Type the value in the phone app, or use voice input.", text.width);
+  const lines = wrapText(smallFont, tr("Type the value in the phone app, or use voice input."), text.width);
   for (let index = 0; index < lines.length; index++) {
     image.drawText(smallFont, text.x, messageY + index * step, lines[index]!, 190);
   }
@@ -1519,16 +1522,16 @@ function paintEdit(image: GrayImage, win: NavWindow, edit: DestinationEdit): voi
     smallFont,
     text.x,
     messageY + (lines.length + 1) * step,
-    truncateText(smallFont, value || "(empty)", text.width),
+    truncateText(smallFont, value || tr("(empty)"), text.width),
     value ? 225 : 130,
   );
-  drawFooter(image, win.viewport, `${GESTURE_CLICK} done   ${GESTURE_DOUBLE_CLICK} cancel`);
+  drawFooter(image, win.viewport, trHints(`${GESTURE_CLICK} done   ${GESTURE_DOUBLE_CLICK} cancel`));
 }
 
 function paintIdle(image: GrayImage, win: NavWindow): void {
   const { padding } = win.viewport;
   const text = pageText(win.viewport);
-  image.drawText(mediumFont, text.x, padding.top, "Navigate", 245);
+  image.drawText(mediumFont, text.x, padding.top, tr("Navigate"), 245);
   const busy = phase !== "idle";
   const entries = busy ? [] : idleEntries();
   const configured = isMapboxConfigured();
@@ -1537,7 +1540,7 @@ function paintIdle(image: GrayImage, win: NavWindow): void {
     : entries.length
       ? "View the map or pick a destination below. Use Voice input (system menu, long-press) to say a destination."
       : "Ask the voice assistant to navigate somewhere, or pick Voice input from the system menu (long-press) to say a destination. Save Home, Work and other places from the app menu.";
-  const hintLines = wrapText(smallFont, hint, text.width);
+  const hintLines = wrapText(smallFont, tr(hint), text.width);
   const hintStep = smallFont.lineHeight + 2;
   const hintY = padding.top + IDLE_HINT_DROP;
   for (let index = 0; index < hintLines.length; index++) {
@@ -1545,7 +1548,7 @@ function paintIdle(image: GrayImage, win: NavWindow): void {
   }
   let y = hintY + hintLines.length * hintStep + 6;
   if (statusMessage) {
-    const statusLines = wrapText(smallFont, statusMessage, text.width);
+    const statusLines = wrapText(smallFont, tr(statusMessage), text.width);
     for (let index = 0; index < statusLines.length; index++) {
       image.drawText(smallFont, text.x, y + index * hintStep, statusLines[index]!, busy ? 220 : 190);
     }
@@ -1556,10 +1559,10 @@ function paintIdle(image: GrayImage, win: NavWindow): void {
     drawFooter(
       image,
       win.viewport,
-      `${GESTURE_SCROLL} select   ${GESTURE_CLICK} ${configured ? "go" : "choose"}   ${GESTURE_SHORT_THEN_LONG_PRESS} app menu   ${GESTURE_DOUBLE_CLICK} back`,
+      trHints(`${GESTURE_SCROLL} select   ${GESTURE_CLICK} ${tr(configured ? "go" : "choose")}   ${GESTURE_SHORT_THEN_LONG_PRESS} app menu   ${GESTURE_DOUBLE_CLICK} back`),
     );
   } else {
-    drawFooter(image, win.viewport, `${GESTURE_SHORT_THEN_LONG_PRESS} app menu   ${GESTURE_DOUBLE_CLICK} back`);
+    drawFooter(image, win.viewport, trHints(`${GESTURE_SHORT_THEN_LONG_PRESS} app menu   ${GESTURE_DOUBLE_CLICK} back`));
   }
 }
 
@@ -1593,14 +1596,14 @@ function drawIdleRow({ image, item: entry, x, y, width, selected }: MenuDrawArgs
   let label: string;
   let detail: string;
   if (entry.kind === "action") {
-    label = entry.label;
-    detail = entry.detail;
+    label = tr(entry.label);
+    detail = tr(entry.detail);
   } else if (entry.kind === "saved") {
-    label = entry.destination.name;
+    label = entry.destination.builtin ? tr(entry.destination.name) : entry.destination.name;
     detail = entry.destination.address;
   } else {
     label = entry.destination.name;
-    detail = entry.destination.place ? `${entry.destination.place}  (recent)` : "(recent)";
+    detail = entry.destination.place ? trFormat("{0}  (recent)", entry.destination.place) : tr("(recent)");
   }
   image.drawText(smallFont, textX, textY, truncateText(smallFont, label, labelWidth), selected ? 245 : 210);
   const detailX = textX + labelWidth + 8;
@@ -1635,7 +1638,7 @@ function navigateHudState(): NavigateHudState {
     maneuverType: step.maneuverType,
     modifier: step.maneuverModifier,
     distance: formatDistanceShort(progress.metersToNextManeuver),
-    road: step.name || step.instruction,
+    road: step.name || (uiLanguage() === "en" ? step.instruction : ""),
     next: after ? { maneuverType: after.maneuverType, modifier: after.maneuverModifier, distance: formatDistanceShort(step.distanceMeters) } : null,
     remainingSec: progress.remainingSec,
     arrival: hudClock(new Date(Date.now() + progress.remainingSec * 1000)),
@@ -1661,7 +1664,7 @@ function paintNavigating(image: GrayImage, win: NavWindow): void {
   } else {
     image.drawRect(0, 0, mapSize, mapSize, 60);
     const text = mapLastError ? "Map unavailable" : "Loading map...";
-    image.drawText(smallFont, 24, mapSize / 2 - 8, text, 120);
+    image.drawText(smallFont, 24, mapSize / 2 - 8, tr(text), 120);
   }
 
   // Guidance panel (right) — its own region so text deltas never overlap the
@@ -1673,7 +1676,7 @@ function paintNavigating(image: GrayImage, win: NavWindow): void {
   const textWidth = win.viewportWidth - padding.right - x;
   if (phase === "arrived") {
     drawManeuverGlyph(image, x, top, GLYPH_SIZE, "arrive", "", 245);
-    image.drawText(mediumFont, x + GLYPH_CAPTION_X, top + ARRIVED_Y, "Arrived", 245);
+    image.drawText(mediumFont, x + GLYPH_CAPTION_X, top + ARRIVED_Y, tr("Arrived"), 245);
     image.drawTextWrapped({
       font: smallFont,
       x,
@@ -1682,7 +1685,7 @@ function paintNavigating(image: GrayImage, win: NavWindow): void {
       text: destinationName,
       value: 200,
     });
-    drawFooter(image, win.viewport, `${GESTURE_CLICK} done   ${GESTURE_DOUBLE_CLICK} back`);
+    drawFooter(image, win.viewport, trHints(`${GESTURE_CLICK} done   ${GESTURE_DOUBLE_CLICK} back`));
     return;
   }
 
@@ -1699,12 +1702,14 @@ function paintNavigating(image: GrayImage, win: NavWindow): void {
     const etaY = statusY - smallFont.lineHeight - PANEL_ETA_GAP;
     const instructionY = top + INSTRUCTION_Y;
     const instructionLines = Math.max(1, Math.floor((etaY - instructionY) / mediumFont.lineHeight));
-    wrapText(mediumFont, step.instruction || step.name || step.maneuverType, textWidth).slice(0, instructionLines).forEach((line, index) => {
+    const instruction = uiLanguage() === "en"
+      ? step.instruction || step.name || step.maneuverType
+      : routeInstruction(step);
+    wrapText(mediumFont, instruction, textWidth).slice(0, instructionLines).forEach((line, index) => {
       image.drawText(mediumFont, x, instructionY + index * mediumFont.lineHeight, line, 220);
     });
-    const eta = `${formatDistance(progress.remainingMeters)} · ${formatDurationShort(progress.remainingSec)} · ${formatClock(
-      Date.now() + progress.remainingSec * 1000,
-    )}`;
+    const eta = trFormat("{0} · {1} · {2}", formatDistance(progress.remainingMeters),
+      formatDurationShort(progress.remainingSec), formatClock(Date.now() + progress.remainingSec * 1000));
     image.drawText(smallFont, x, etaY, eta, 170);
   } else {
     image.drawTextWrapped({
@@ -1712,15 +1717,15 @@ function paintNavigating(image: GrayImage, win: NavWindow): void {
       x,
       y: top,
       width: textWidth,
-      text: `Waiting for GPS...`,
+      text: tr("Waiting for GPS..."),
       value: 200,
     });
   }
   if (statusMessage) {
-    image.drawText(smallFont, x, statusY, truncateText(smallFont, statusMessage, textWidth), 200);
+    image.drawText(smallFont, x, statusY, truncateText(smallFont, tr(statusMessage), textWidth), 200);
   }
-  const modeHint = mapMode === "follow" ? "overview" : "follow";
-  drawFooter(image, win.viewport, `${GESTURE_SCROLL} zoom   ${GESTURE_CLICK} ${modeHint}   ${GESTURE_DOUBLE_CLICK} back`, x);
+  const modeHint = tr(mapMode === "follow" ? "overview" : "follow");
+  drawFooter(image, win.viewport, trHints(`${GESTURE_SCROLL} zoom   ${GESTURE_CLICK} ${modeHint}   ${GESTURE_DOUBLE_CLICK} back`), x);
 }
 
 /** Clear space under the text of the map-mode status banner. */
@@ -1734,16 +1739,16 @@ function paintMap(image: GrayImage, win: NavWindow): void {
     drawChevron(image, width / 2, height / 2, headHeadingDeg ?? 0);
   } else {
     const text = mapLastError ? "Map unavailable; retrying..." : "Loading map...";
-    image.drawText(smallFont, pageText(win.viewport).x, height / 2 - 8, text, 170);
+    image.drawText(smallFont, pageText(win.viewport).x, height / 2 - 8, tr(text), 170);
   }
   if (statusMessage) {
     // A banner across the map's top: the strip runs edge to edge, and its
     // text keeps the padding suggested for the edges it lies along.
     image.fillRect(0, 0, width, padding.top + smallFont.lineHeight + STATUS_BANNER_GAP, 0);
     image.drawText(smallFont, padding.left, padding.top,
-      truncateText(smallFont, statusMessage, width - padding.left - padding.right), 200);
+      truncateText(smallFont, tr(statusMessage), width - padding.left - padding.right), 200);
   }
-  drawFooter(image, win.viewport, `${GESTURE_SCROLL} zoom   ${GESTURE_CLICK} destinations   ${GESTURE_DOUBLE_CLICK} back`);
+  drawFooter(image, win.viewport, trHints(`${GESTURE_SCROLL} zoom   ${GESTURE_CLICK} ${tr("destinations")}   ${GESTURE_DOUBLE_CLICK} back`));
 }
 
 /**
@@ -1840,8 +1845,8 @@ function formatDistance(meters: number): string {
 
 function formatDurationShort(seconds: number): string {
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${Math.max(1, minutes)} min`;
-  return `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, "0")}`;
+  if (minutes < 60) return trFormat("{0} min", Math.max(1, minutes));
+  return trFormat("{0}h{1}", Math.floor(minutes / 60), String(minutes % 60).padStart(2, "0"));
 }
 
 function formatDurationLong(seconds: number): string {
@@ -1849,6 +1854,31 @@ function formatDurationLong(seconds: number): string {
   if (minutes < 60) return `${Math.max(1, minutes)} minutes`;
   const hours = Math.floor(minutes / 60);
   return `${hours}h ${minutes % 60}m`;
+}
+
+/** Use the same maneuver wording as the compact HUD without rewriting the road name. */
+function routeInstruction(step: Route["steps"][number]): string {
+  const turn = maneuverText(step.maneuverType, step.maneuverModifier);
+  return step.name ? `${turn}: ${step.name}` : turn;
+}
+
+function navigationErrorText(message: string): string {
+  const noRoute = /^No route found \(([^)]+)\)\.$/.exec(message);
+  return noRoute ? trFormat("No route found ({0}).", noRoute[1]!) : tr(message);
+}
+
+function locationErrorText(message: string): string {
+  // Android sends these source strings; iOS localizes its own errors.
+  switch (message) {
+    case "Precise location permission is required for navigation.":
+    case "Turn on Location on your phone, then retry.":
+    case "Location was turned off on the phone.":
+    case "Unable to start location updates.":
+    case "Android location service is unavailable.":
+      return tr(message);
+    default:
+      return message;
+  }
 }
 
 /** "14:05" / "2:05 PM", as the top-bar clock shows it. */
