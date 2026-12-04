@@ -17,7 +17,7 @@ import { ConfigSettingBoolean, ConfigSettingEnum } from "../../ui/dashboard-sett
 import { shell } from "../../ui/shell/shell";
 import { voiceControlBridge, type VoiceTranscriptEvent } from "../../native/voice-control";
 import { voiceActivity } from "../../ui/shell/voice-activity";
-import { tr, trFormat, trHints } from "../../i18n/ko";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 import { type MathBranchOutcome, MathCoordinator } from "./math/coordinator";
 import { setTranslator } from "./math/copy";
 import { type LongRunOffer, type LongRunProgress, offerGlassesPrompt, progressText } from "./math/workload";
@@ -627,8 +627,9 @@ export class CalculatorLayer implements Layer {
         [GESTURE_DOUBLE_CLICK, "cancel"],
       ]);
     }
-    const scrollTarget =
-      this.mode === "explain" && this.coordinator.stepPosition !== null ? "steps" : "mode";
+    // The Korean table's "steps" is the health glance's step count (걸음); Explain's working steps (단계) take their own key.
+    const scrollTarget = this.mode !== "explain" || this.coordinator.stepPosition === null ? "mode"
+      : uiLanguage() === "ko" ? "working steps" : "steps";
     return gestureHints([
       [GESTURE_SCROLL, scrollTarget],
       [GESTURE_CLICK, this.textInput ? "type" : "mic"],

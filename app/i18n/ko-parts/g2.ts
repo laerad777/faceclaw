@@ -43,7 +43,6 @@ export const ko: Record<string, string> = {
   "Glasses locked. Transcription resumes when you unlock your phone.": "안경이 잠겼습니다. 휴대폰 잠금을 풀면 받아쓰기가 다시 시작됩니다.",
   "{0}\nL: {1}\nR: {2}\nBattery: {3}%\nRing: {4}\nFrames acknowledged: {5}\n{6}\n\n{7}":
     "{0}\nL: {1}\nR: {2}\n배터리: {3}%\n링: {4}\n확인된 프레임: {5}\n{6}\n\n{7}",
-  "connected": "연결됨",
   "disconnected": "연결 안 됨",
   "Finding configured devices\u2026": "설정된 기기를 찾는 중...",
   "Connecting to the glasses\u2026": "안경에 연결하는 중...",

@@ -166,13 +166,7 @@ export const ko: Record<string, string> = {
   "Thunderstorms and Heavy Hail": "뇌우와 강한 우박",
 
   // ---- Terminal mirror and SSH ----
-  "Connection closed ({0}{1}).": "연결이 닫혔습니다({0}{1}).",
   "unknown error": "알 수 없는 오류",
-  "Rejected: {0}": "거부됨: {0}",
-  "Server error: {0}": "서버 오류: {0}",
-  "Attached: {0}": "세션 연결됨: {0}",
-  "signal": "시그널",
-  "Session exited (status {0}).": "세션이 종료되었습니다(상태 {0}).",
   "bad failure payload: {0}": "잘못된 실패 데이터: {0}",
   "Host key not yet trusted.": "아직 신뢰하지 않은 호스트 키입니다.",
   "HOST KEY CHANGED; refusing to connect.": "호스트 키가 바뀌었습니다. 연결을 거부합니다.",

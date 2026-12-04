@@ -31,7 +31,7 @@ export const ko: Record<string, string> = {
   "keep going": "계속",
   "leave it": "그만두기",
   "cancel mic": "마이크 끄기",
-  "steps": "단계",
+  "working steps": "단계",
   "mode": "모드",
   "type": "입력",
   "mic": "마이크",

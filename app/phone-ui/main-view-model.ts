@@ -199,7 +199,7 @@ export class MainViewModel extends RemoteControlsViewModel {
 
   onConnectionStatusTap(): void {
     const status = this._status;
-    const message = status.startsWith(FAILED_PREFIX) ? trFormat("Failed: {0}", status.slice(FAILED_PREFIX.length)) : tr(status);
+    const message = status.startsWith(FAILED_PREFIX) ? trFormat("Failed: {0}", tr(status.slice(FAILED_PREFIX.length))) : tr(status);
     void Dialogs.alert({ title: tr("Connection status"), message, okButtonText: tr("OK") });
   }
 

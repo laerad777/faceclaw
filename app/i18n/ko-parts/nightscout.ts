@@ -7,7 +7,5 @@ export const ko: Record<string, string> = {
   "IOB {0}  COB {1}  Updated {2}": "IOB {0}  COB {1}  갱신 {2}",
   "Missed bolus?": "볼루스 누락?",
   "Open Nightscout": "Nightscout 열기",
-  "Nightscout unavailable.": "Nightscout에 연결할 수 없습니다.",
-  "No Nightscout glucose entries.": "Nightscout 혈당 기록이 없습니다.",
   "Pump": "펌프",
 };

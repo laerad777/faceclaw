@@ -66,7 +66,7 @@ export const ko: Record<string, string> = {
   "Sign in to browse public apps.": "로그인하면 공개 앱을 볼 수 있습니다.",
   "Signing in...": "로그인 중...",
   "Enter your Even account email and password in the phone app.": "휴대폰 앱에서 Even 계정 이메일과 비밀번호를 입력하세요.",
-  "{0} log in": "{0} 로그인",
+  "log in": "로그인",
   "{0}'s package is missing.": "{0} 패키지가 없습니다.",
   "Using the Even Realities app store requires Even Realities glasses.": "Even Realities 앱 스토어는 Even Realities 안경에서만 쓸 수 있습니다.",
   "{0} of {1} public apps": "공개 앱 {0}/{1}개",

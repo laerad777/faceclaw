@@ -938,7 +938,7 @@ test('the EvenHub sign-in pane, launcher folders, font picker and listening head
   const inside = (rows, view) => { for (const row of rows) assert.ok(row.right <= view.width - view.padding.right, `${row.value} ends at ${row.right}`); };
   const ko = shellScreens('ko'), en = shellScreens('en');
 
-  assert.deepEqual(text(ko.evenhub), ['EvenHub', '공개 앱을 둘러보려면 로그인하세요.', '휴대폰 앱에서 Even 계정 이메일과 비밀번호를 입력하세요.', '탭 로그인']);
+  assert.deepEqual(text(ko.evenhub), ['EvenHub', '로그인하면 공개 앱을 볼 수 있습니다.', '휴대폰 앱에서 Even 계정 이메일과 비밀번호를 입력하세요.', '탭 로그인']);
   inside(ko.evenhub, ko.narrow);
   assert.deepEqual(text(en.evenhub), ['EvenHub', 'Sign in to browse public apps.', 'Enter your Even account email and password in the phone app.', '\u25cf log in']);
 

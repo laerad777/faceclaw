@@ -15,7 +15,9 @@ const captureRestart = require('./helpers/load-typescript.cjs').loader()('app/na
 function load(file, context) {
   const sandbox = { exports: {}, ...context };
   const stubbed = sandbox.require;
-  if (stubbed) sandbox.require = id => id.endsWith('/capture-restart') ? captureRestart : id.endsWith('/i18n/ko') ? require('./helpers/i18n.cjs').englishCopy : id.endsWith('/speech-language') ? { resolveSpeechLanguage: () => '' } : id.endsWith('/app-visibility') ? { visibleLauncherApps: (apps) => apps.filter((app) => app.showInLauncher !== false), bootVisibleApps: (apps, boot, skip) => { for (const app of apps) if (!skip?.(app)) boot(app); } } : stubbed(id);
+  // A test that hands the module a UI language keeps it; any other reads the original English.
+  const copy = (id) => { const given = stubbed(id); return given?.tr ? given : englishCopy; };
+  if (stubbed) sandbox.require = id => id.endsWith('/capture-restart') ? captureRestart : id.endsWith('/i18n/ko') ? copy(id) : id.endsWith('/speech-language') ? { resolveSpeechLanguage: () => '' } : id.endsWith('/app-visibility') ? { visibleLauncherApps: (apps) => apps.filter((app) => app.showInLauncher !== false), bootVisibleApps: (apps, boot, skip) => { for (const app of apps) if (!skip?.(app)) boot(app); } } : stubbed(id);
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, sandbox);
   return sandbox.exports;

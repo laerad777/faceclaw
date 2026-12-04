@@ -10,7 +10,6 @@ export const ko: Record<string, string> = {
   "Direction of arrival: {0}°": "소리 방향: {0}도",
   "Signal-strength ratio: {0}": "신호 세기 비율: {0}",
   "on \u2014 {0}": "켜짐 - {0}",
-  "off": "꺼짐",
   "Noise cancellation: {0}": "소음 제거: {0}",
   "L front": "왼쪽 앞",
   "L rear": "왼쪽 뒤",
