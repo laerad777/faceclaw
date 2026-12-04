@@ -809,6 +809,7 @@ const TABLE: Record<string, string> = {
   "Tell me first": "먼저 알려주기",
   "Screen off time": "꺼짐 시간",
   "Mic sensitivity": "마이크 감도",
+  "New notifications": "새 알림",
   "Save": "저장",
   "About this app": "앱 정보",
   "5 seconds": "5초",
