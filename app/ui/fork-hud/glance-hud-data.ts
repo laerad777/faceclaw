@@ -12,7 +12,8 @@ import { weatherReading } from "../../apps/weather/weather-icons";
 import { formatClockDate } from "../clock-format";
 import type { GrayImage } from "../../graphics/image";
 import { paintGlanceHud, type GlanceHudState } from "./glance-hud";
-import { forkHudEnabled, hudClock } from "./hud";
+import { hudClock } from "./hud";
+import { forkHudEnabled } from "./hud-mode";
 import { hudStatus } from "./hud-status";
 import { isNotificationRead } from "./notifications-hud";
 

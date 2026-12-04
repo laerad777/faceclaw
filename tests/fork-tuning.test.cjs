@@ -297,9 +297,10 @@ test('the ring menu opens on the app switcher; scrolling skips Close window wher
   menu.input('click');
   assert.deepEqual(menu.runs, ['closed', 'settings'], 'Close window was skipped: the tap opened Settings');
   assert.equal(menu.stack.isAtBase(), true, 'the backdrop went with the rows');
-  const debug = preview.renderRingMenu(env, { closeable: false });
-  for (const type of ['scroll-down', 'scroll-down', 'scroll-down', 'click']) debug.input(type);
-  assert.deepEqual(debug.runs, ['closed', 'debug'], 'Debug sits past the fold, still in reach');
+  // The design's five rows and no more: from Settings, down wraps round to Voice input.
+  const wrap = preview.renderRingMenu(env, { closeable: false });
+  for (const type of ['scroll-down', 'scroll-down', 'scroll-down', 'click']) wrap.input(type);
+  assert.deepEqual(wrap.runs, ['voice'], 'nothing past Settings');
   const voice = preview.renderRingMenu(env);
   voice.input('scroll-up');
   voice.input('click');
@@ -406,4 +407,32 @@ test('every Korean HUD screen lights at most a quarter of the window', () => {
     const share = lit / pixels.length;
     assert.ok(share <= 0.25, `${name} lights ${(share * 100).toFixed(1)}% of its pixels`);
   }
+});
+
+test('Debug (Settings > Developer) lists every registered assistant tool and opens its details', () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const { toolRegistry } = env.load('app/assistant/tool-registry.ts');
+  toolRegistry.registerSystemTool({ name: 'app.sample.ping', description: 'Answers pong.', parameters: { type: 'object', properties: {} } }, async () => ({ ok: true }));
+  const { debugMenuItem } = env.load('app/ui/dashboard/fork-debug-menu.ts');
+  const pushed = [];
+  const ctx = { stack: { getBaseSize: () => ({ width: 576, height: 259 }), push: (layer) => pushed.push(layer) } };
+  debugMenuItem().onSelect(ctx);
+  const labels = pushed[0].items.map((item) => item.label);
+  assert.ok(labels.includes('app.sample.ping'), labels.join(', '));
+  pushed[0].items.find((item) => item.label === 'app.sample.ping').onSelect(ctx);
+  assert.equal(pushed.length, 2, 'a tool opens its details');
+});
+
+test('Glanceboard and Navigate fill the band only while they show a compact HUD screen, and only with the HUD on', () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const { setHudScreenShowing, hudFillsBand } = env.load('app/ui/fork-hud/hud-mode.ts');
+  assert.equal(hudFillsBand('launcher'), true);
+  assert.equal(hudFillsBand('navigate'), false, 'its menus keep the shell bars');
+  assert.equal(setHudScreenShowing('navigate', true), true, 'a change: the window resizes');
+  assert.equal(setHudScreenShowing('navigate', true), false);
+  assert.equal(hudFillsBand('navigate'), true);
+  assert.equal(hudFillsBand('settings'), false);
+  env.store.set('hud.compactKorean', false);
+  assert.equal(hudFillsBand('navigate'), false);
+  assert.equal(hudFillsBand('launcher'), false, 'with the HUD off every window keeps the upstream bars');
 });

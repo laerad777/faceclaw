@@ -12,7 +12,8 @@ import { CORE_APP_IDS } from "../../apps/launcher/app-visibility";
 import "../listen-sensitivity";
 import { HUD_SIZE_BODY } from "./hud-fonts";
 import { drawHudIcon, tintedImage, type HudIconName } from "./hud-icons";
-import { drawHudChrome, forkHudEnabled, HUD_BAR, HUD_HI, HUD_MARGIN, HUD_MID, HUD_X0, hudFit, hudTextCenter, type HudStatus } from "./hud";
+import { drawHudChrome, HUD_BAR, HUD_HI, HUD_MARGIN, HUD_MID, HUD_X0, hudFit, hudTextCenter, type HudStatus } from "./hud";
+import { forkHudEnabled } from "./hud-mode";
 
 /** Cells per row (the design's seven core apps), and their icons' size. */
 export const LAUNCHER_HUD_COLUMNS = 7;

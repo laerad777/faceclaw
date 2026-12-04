@@ -12,6 +12,7 @@ test('iOS game worker forwards an immutable byte payload through its host and ig
     './geometry': { appViewport: () => ({ width: 576, height: 260 }) },
     '../../native/frame-timings': {}, './worker-state': {},
     './shell': { shell: { registerWindow() {} } },
+    '../fork-hud/hud-mode': { setHudScreenShowing: () => false },
   });
   const { WorkerAppHost } = load('app/ui/shell/worker-window.ts');
   const bridge = load('app/native/worker-buzzer.ts');

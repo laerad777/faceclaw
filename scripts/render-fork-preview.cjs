@@ -263,7 +263,7 @@ function renderRingMenu(env, { closeable = true } = {}) {
   const stack = new LayerStack(base, inert('actions'), { width: WINDOW_WIDTH, height: WINDOW_HEIGHT });
   const layer = openRingMenu(stack, {
     voiceInput: () => runs.push('voice'), closeWindow: closeable ? () => runs.push('close') : null,
-    openSettings: () => runs.push('settings'), openDebug: () => runs.push('debug'),
+    openSettings: () => runs.push('settings'),
     batteries: () => SAMPLE_BATTERY, windowRect: () => ({ x: 0, y: 0, width: WINDOW_WIDTH, height: WINDOW_HEIGHT }),
     onClosed: () => runs.push('closed'),
   });
@@ -300,8 +300,7 @@ function renderGlance(env) {
 
 /**
  * Navigate's compact guidance (ui/fork-hud/navigate-hud.ts) on a sample
- * route, with the status Navigate's worker gives it: the clock alone (the
- * battery levels live on the main thread).
+ * route, with the battery levels the host sends its worker.
  */
 function renderNavigate(env) {
   const { GrayImage } = env.load('app/graphics/image.ts');
@@ -313,7 +312,7 @@ function renderNavigate(env) {
     kind: 'guiding', maneuverType: 'turn', modifier: 'right', distance: '180 m', road: '테헤란로 진입',
     next: { maneuverType: 'turn', modifier: 'left', distance: '450 m' }, remainingSec,
     arrival: hudClock(new Date(PREVIEW_NOW_MS + remainingSec * 1000)),
-    status: { glasses: null, ring: null, clock: hudClock(new Date(PREVIEW_NOW_MS)) },
+    status: { glasses: SAMPLE_BATTERY.headset, ring: SAMPLE_BATTERY.ring, clock: hudClock(new Date(PREVIEW_NOW_MS)) },
   });
   return { image };
 }

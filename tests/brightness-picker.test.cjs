@@ -134,7 +134,7 @@ function loadShell(f, { compactHud = false, ringMenu = {} } = {}) {
     '../dashboard-settings': f.settings, './geometry': f.geometry, './brightness-picker-layer': f.picker,
     './chrome-layer': { ShellChromeLayer: class {} },
     './notification-modal-queue': load('app/ui/shell/notification-modal-queue.ts'),
-    '../fork-hud/hud': compactHud ? { forkHudEnabled: () => true } : require('./helpers/fork-hud.cjs').forkHudOff,
+    '../fork-hud/hud-mode': compactHud ? { forkHudEnabled: () => true } : require('./helpers/fork-hud.cjs').forkHudOff,
     '../fork-hud/ring-menu': ringMenu,
   });
 }
@@ -180,7 +180,6 @@ test('with the compact HUD on, a long press opens the ring menu in place of the 
   assert.equal(opened.length, 1);
   assert.ok(shell.stack.topMatches((layer) => layer === opened[0]));
   assert.equal(opened[0].actions.closeWindow, null, 'the launcher cannot be closed, so its row is dimmed');
-  assert.equal(typeof opened[0].actions.openDebug, 'function', 'Debug stays reachable');
   assert.ok(received.includes('system-menu-opened'), 'the window hears that the menu opened over it');
   await shell.stack.handleInput(gestures.makeInputEvent({ type: 'double-click', source: 'ring' }));
   assert.ok(shell.stack.isAtBase());
@@ -188,4 +187,15 @@ test('with the compact HUD on, a long press opens the ring menu in place of the 
   other.registerWindow({ windowId: 'test', appId: 'test', closeable: true, handleInput() {} });
   other.openSystemMenu('test');
   assert.equal(typeof opened[1].actions.closeWindow, 'function', 'a closeable window offers Close window');
+});
+
+test('fork: windows hear the battery levels on registering and on each change (a worker\'s compact HUD top bar)', () => {
+  const { shell } = loadShell(fixture('auto'));
+  const heard = [];
+  shell.setBatteryLevels({ headset: 88, ring: 74 });
+  shell.registerWindow({ windowId: 'navigate', appId: 'navigate', closeable: true, handleInput() {},
+    setBatteryLevels: ({ headset, ring }) => heard.push([headset, ring]) });
+  shell.setBatteryLevels({ ring: 70 });
+  shell.setBatteryLevels({ ring: 70 });
+  assert.deepEqual(heard, [[88, 74], [88, 70]], 'once on registering, then once per change');
 });

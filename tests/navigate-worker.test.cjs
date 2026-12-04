@@ -39,6 +39,7 @@ function fixture() {
     '../../ui/menu-core': require('../.test-build/app/ui/menu-core.js'),
     '../../ui/window-menu': { WindowMenu: class { paint() { paints++; return []; } isOpen() { return false; } resize() {} } },
     '../../ui/viewport': require('../.test-build/app/ui/viewport.js'),
+    '../../ui/fork-hud/hud-mode': require('./helpers/fork-hud.cjs').forkHudOff,
     '../../graphics/plane': { planesFingerprint: () => 'frame' },
     '../../native/mapbox': {
       isMapboxConfigured: () => true,
@@ -304,3 +305,8 @@ for (const completion of ['resolve', 'reject']) {
     assert.equal(h.state().mapInFlight, false);
   });
 }
+
+test('fork: the worker asks the host for the battery levels its compact HUD top bar shows', () => {
+  const env = fixture();
+  assert.ok(env.messages.some((message) => message.type === 'want-battery-levels'));
+});

@@ -3,7 +3,8 @@
  * over any window in place of the shell's system menu (shell.ts
  * openEscapeMenu), with the same entries in the HUD's design: voice input,
  * screen brightness (its value on the right, a tap steps it), the app
- * switcher, close window, Settings, and Debug past the fold. Close window is
+ * switcher, close window and Settings (the system menu's Debug is in
+ * Settings > Developer, dashboard/fork-debug-menu.ts). Close window is
  * drawn dim and skipped while the window cannot be closed (the launcher).
  * Scroll picks a row, a tap runs it, a double tap closes the menu back to
  * the window (Switch apps is the way to the app switcher).
@@ -58,7 +59,6 @@ export type RingMenuActions = {
   voiceInput: (() => void) | null;
   closeWindow: (() => void) | null;
   openSettings: (() => void) | null;
-  openDebug: () => void;
   /** The shell's battery levels, for the top bar. */
   batteries: () => { headset: number | null; ring: number | null };
   /** The window the menu covers, on the shell's surface. */
@@ -152,7 +152,6 @@ export class RingMenuLayer implements Layer {
       { label: "Switch apps", icon: "layout-grid", run: () => {} },
       { label: "Close window", icon: "x", disabled: !closeWindow, run: () => closeWindow?.() },
       openSettings && { label: "Settings", icon: "settings", run: openSettings },
-      { label: "Debug", icon: "bug", run: actions.openDebug },
     ];
     this.rows = rows.filter((row): row is RingMenuRow => row !== null);
     // Opens on the app switcher, so a reflexive tap never closes the window.

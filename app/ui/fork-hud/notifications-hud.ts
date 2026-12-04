@@ -12,7 +12,8 @@ import type { AndroidNotification } from "../../native/notification-types";
 import { tr, uiLanguage } from "../../i18n/ko";
 import { HUD_SIZE_BODY, HUD_SIZE_CHROME, HUD_SIZE_LEAD } from "./hud-fonts";
 import { drawHudIcon, type HudIconName } from "./hud-icons";
-import { drawHudChrome, drawHudSelectionBar, forkHudEnabled, HUD_HI, HUD_LO, HUD_MID, HUD_X0, hudFit, hudRight, hudText, hudTextRight, type HudStatus } from "./hud";
+import { drawHudChrome, drawHudSelectionBar, HUD_HI, HUD_LO, HUD_MID, HUD_X0, hudFit, hudRight, hudText, hudTextRight, type HudStatus } from "./hud";
+import { forkHudEnabled } from "./hud-mode";
 import { hudStatus } from "./hud-status";
 
 const MAX_ROWS = 4;

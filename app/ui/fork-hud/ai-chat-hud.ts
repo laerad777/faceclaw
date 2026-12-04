@@ -11,7 +11,8 @@ import type { AssistantTranscriptEntry } from "../../assistant/session";
 import { tr } from "../../i18n/ko";
 import { HUD_SIZE_BODY, HUD_SIZE_LEAD, hudFont } from "./hud-fonts";
 import { drawHudIcon } from "./hud-icons";
-import { drawHudChrome, forkHudEnabled, HUD_HI, HUD_LO, HUD_MID, HUD_RULE, HUD_X0, hudFit, hudRight, hudText, type HudStatus } from "./hud";
+import { drawHudChrome, HUD_HI, HUD_LO, HUD_MID, HUD_RULE, HUD_X0, hudFit, hudRight, hudText, type HudStatus } from "./hud";
+import { forkHudEnabled } from "./hud-mode";
 import { hudStatus } from "./hud-status";
 
 /** Baselines: the question, the answer's two lines. */

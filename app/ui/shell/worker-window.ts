@@ -8,6 +8,7 @@ import { type Viewport } from "../viewport";
 import * as frameTimings from "../../native/frame-timings";
 import { shell, type ShellWindow } from "./shell";
 import { publishWorkerState } from "./worker-state";
+import { setHudScreenShowing } from "../fork-hud/hud-mode";
 
 /**
  * Messages between the shell (main thread) and an app worker. One worker
@@ -30,7 +31,12 @@ export type WorkerAppMessage =
   | { type: "text-input"; windowId: string; text: string; submit?: boolean }
   /** A hardware-keyboard key (a KeyEvent), for windows opened with acceptsKeys. */
   | { type: "key"; windowId: string; event: unknown; focused: boolean }
-  | { type: "render"; windowId: string; focused: boolean }
+  /**
+   * Fork: `battery` carries the shell's battery levels to a worker that asked
+   * for them (want-battery-levels; its compact HUD top bar shows them), then
+   * on every change (ShellWindow.setBatteryLevels).
+   */
+  | { type: "render"; windowId: string; focused: boolean; battery?: { headset: number | null; ring: number | null } }
   | { type: "foreground"; windowId: string; foreground: boolean; focused: boolean }
   /**
    * Input focus arrived at or left the window, counting shell overlays and
@@ -58,6 +64,10 @@ export type WorkerAppReply =
       type: "worker-ready";
     }
   | { type: "yield-focus"; windowId: string }
+  /** Fork: send this worker's windows the shell's battery levels (render's `battery`), now and on every change. */
+  | { type: "want-battery-levels" }
+  /** Fork: the window shows a compact HUD screen now, or no longer: it fills the whole band then (fork-hud/hud-mode.ts). */
+  | { type: "hud-screen"; windowId: string; showing: boolean }
   | {
       /**
        * A "key" message the window had no use for as a key (a terminal
@@ -288,6 +298,8 @@ export class WorkerAppHost {
   private terminated = false;
   private shutdownTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly publishedStateKeys = new Set<string>();
+  /** Fork: the worker asked for the battery levels (want-battery-levels). */
+  private wantsBatteryLevels = false;
 
   constructor(private readonly options: WorkerAppHostOptions) {
     options.worker.onmessage = (event: MessageEvent) => {
@@ -328,6 +340,17 @@ export class WorkerAppHost {
           for (const queued of this.queuedMessages.splice(0)) {
             this.options.worker.postMessage(queued);
           }
+          break;
+        case "hud-screen": {
+          const window = shell.getWindows().find((w) => w.windowId === message.windowId);
+          if (window && this.openWindows.has(message.windowId) && setHudScreenShowing(this.options.appId, message.showing)) {
+            this.setWindowHeightMode(message.windowId, window.heightMode);
+          }
+          break;
+        }
+        case "want-battery-levels":
+          this.wantsBatteryLevels = true;
+          for (const windowId of this.openWindows) this.postBatteryLevels(windowId);
           break;
         case "yield-focus":
           // Only the focused window's yield is meaningful.
@@ -530,6 +553,7 @@ export class WorkerAppHost {
         toolRegistry.removeAppTools(spec.windowId);
         this.failPendingToolCallsFor(spec.windowId);
         this.post({ type: "close-window", windowId: spec.windowId });
+        setHudScreenShowing(this.options.appId, false);
         this.options.removeSurface(surfaceId);
         if (!this.openWindows.size) this.post({ type: "check-idle" });
       },
@@ -576,6 +600,9 @@ export class WorkerAppHost {
       },
       setInputFocus: (focused) => {
         this.post({ type: "input-focus", windowId: spec.windowId, focused });
+      },
+      setBatteryLevels: () => {
+        if (this.wantsBatteryLevels) this.postBatteryLevels(spec.windowId);
       },
     };
     shell.registerWindow(window);
@@ -638,6 +665,11 @@ export class WorkerAppHost {
       this.pendingToolCalls.delete(callId);
       pending.resolve({ ok: false, error: "The target window was closed" });
     }
+  }
+
+  private postBatteryLevels(windowId: string): void {
+    const { headset, ring } = shell.getBatteryLevels();
+    this.post({ type: "render", windowId, focused: shell.isWindowFocused(windowId), battery: { headset, ring } });
   }
 
   private post(message: WorkerAppMessage): void {

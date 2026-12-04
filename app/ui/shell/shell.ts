@@ -76,7 +76,7 @@ import { ALL_NOTIFICATIONS, readActiveNotifications } from "../../native/notific
 import { ToolDebugMenuLayer } from "./tool-debug-layer";
 import type { InProcessWindow } from "./in-process-window";
 import { BrightnessPickerLayer } from "./brightness-picker-layer";
-import { forkHudEnabled } from "../fork-hud/hud";
+import { forkHudEnabled } from "../fork-hud/hud-mode";
 import { openRingMenu } from "../fork-hud/ring-menu";
 import { toolRegistry } from "../../assistant/tool-registry";
 import { formatDateTime } from "../../assistant/date-format";
@@ -226,6 +226,8 @@ export type ShellWindow = {
    * and screen-off, so a game can pause on any of them. Sent on change only.
    */
   setInputFocus?: (focused: boolean) => void;
+  /** Fork: the battery levels, on registering and on every change (a worker's compact HUD top bar shows them). */
+  setBatteryLevels?: (levels: ShellChromeState["battery"]) => void;
 };
 
 export type ShellConfig = {
@@ -627,6 +629,7 @@ class Shell {
       this.windows.push(window);
       if (this.windows.length - 1 === this.selectedIndex) this.noteWindowVisible(window.windowId);
     }
+    window.setBatteryLevels?.(this.battery);
     this.config.onWindowsChanged?.();
   }
 
@@ -712,6 +715,7 @@ class Shell {
     const keys = Object.keys(next) as (keyof ShellChromeState["battery"])[];
     if (keys.every((key) => next[key] === this.battery[key])) return;
     this.battery = next;
+    for (const window of this.windows) window.setBatteryLevels?.(next);
     for (const listener of Array.from(this.batteryListeners)) listener();
   }
 
@@ -2007,9 +2011,10 @@ class Shell {
         voiceInput: this.config.voiceInputEnabled === false ? null : () => this.startVoiceInput(),
         closeWindow: foreground.closeable ? () => this.closeForegroundWindow() : null,
         openSettings: this.config.openSettings ?? null,
-        openDebug: () => this.openToolDebugDialog(),
         batteries: () => this.battery,
-        windowRect: () => appViewportRect(foreground.heightMode, foreground.appId),
+        // The window's whole band (576x288 on a G2), over the shell's bars beside it too.
+        windowRect: () => ({ ...appViewportRect("min", foreground.appId), y: minWindowTop(foreground.appId),
+          height: windowBandHeight("min", foreground.appId) }),
         onClosed: () => this.yieldFocusToSidebar(),
       });
       void foreground.handleInput(makeInputEvent({ type: "system-menu-opened" }), 0);

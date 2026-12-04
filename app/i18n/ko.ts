@@ -357,6 +357,9 @@ const TABLE: Record<string, string> = {
   "Map": "지도",
   "Switch apps": "앱 전환",
   "Listening sensitivity": "듣기 감도",
+  "Assistant tools": "비서 도구",
+  "The assistant tools each app has registered, including ones switched off right now.":
+    "앱마다 등록한 비서 도구입니다. 지금 꺼져 있는 도구도 보입니다.",
   "Screen brightness": "화면 밝기",
   "AI chat": "AI 대화",
   "Listening": "듣는 중",

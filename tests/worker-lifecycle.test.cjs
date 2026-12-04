@@ -13,6 +13,7 @@ function fixture() {
     '../../assistant/tool-registry': { toolRegistry: { removeAppTools() {} } },
     './geometry': { appViewport: () => ({ width: 576, height: 288 }) },
     '../../native/frame-timings': {}, './worker-state': { publishWorkerState: (...args) => published.push(args) },
+    '../fork-hud/hud-mode': { setHudScreenShowing: () => false },
     './shell': { shell: { registerWindow: w => shellWindows.set(w.windowId, w), setTrayIcon() {},
       focusWindow: id => focused.push(id), isWindowFocused: () => false } },
   });

@@ -8,7 +8,7 @@
  * module reads directly. Kept out of analytics' fixed-choice report.
  */
 import { ConfigSettingBoolean, ConfigSettingEnum } from "../dashboard-settings";
-import { FORK_HUD_KEY } from "../fork-hud/hud";
+import { FORK_HUD_KEY } from "../fork-hud/hud-mode";
 import { KOREAN_TTF_DEFAULT, KOREAN_TTF_KEY } from "../../graphics/hangul-ttf";
 import { formatListenSensitivity, LISTEN_SENSITIVITY_KEY } from "../listen-sensitivity";
 import { DEFAULT_UI_LANGUAGE, UI_LANGUAGE_KEY, UI_LANGUAGE_NAMES, type UiLanguage } from "../../i18n/ko";

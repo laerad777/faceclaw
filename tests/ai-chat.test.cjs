@@ -287,7 +287,7 @@ function shellEnv({ wakeAction = 'voice-input', skipConfirmation = false } = {})
     './chrome-layer': { ShellChromeLayer: class {} }, './modal-layer': {}, './tool-debug-layer': {},
     './brightness-picker-layer': {}, './notification-modal-queue': load('app/ui/shell/notification-modal-queue.ts', {}),
     // The compact HUD off: the shell's own system menu.
-    '../fork-hud/hud': require('./helpers/fork-hud.cjs').forkHudOff, '../fork-hud/ring-menu': {},
+    '../fork-hud/hud-mode': require('./helpers/fork-hud.cjs').forkHudOff, '../fork-hud/ring-menu': {},
     './notification-popup-timeout': {},
     '../../native/notification-icons': {}, '../../native/notification-sources': {},
     '../../assistant/tool-registry': {}, '../../assistant/date-format': {}, './geometry': {

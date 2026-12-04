@@ -13,12 +13,10 @@
  * (tests/fork-tuning.test.cjs renders each and checks).
  *
  * Copy is English source passed through tr() (app/i18n/ko.ts), so English
- * mode shows the original. Settings > Input & language > Compact HUD
- * (FORK_HUD_KEY) turns these layouts off, back to the upstream screens.
+ * mode shows the original. Whether it is on: hud-mode.ts.
  */
 import { GrayImage } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
-import { getBooleanSetting } from "../../native/settings-store";
 import { tr, uiLanguage } from "../../i18n/ko";
 import { timeFormatSetting } from "../dashboard-settings";
 import { HUD_SIZE_CHROME, HUD_SIZE_HINT, hudFont } from "./hud-fonts";
@@ -52,13 +50,6 @@ const RING_ICON_TOP = 6;
 const STATUS_CLOCK_GAP = 14;
 const STATUS_ICON_GAP = 4;
 const STATUS_PAIR_GAP = 12;
-
-export const FORK_HUD_KEY = "hud.compactKorean";
-
-/** Whether the compact HUD layouts replace the upstream screens (on unless turned off). */
-export function forkHudEnabled(): boolean {
-  return getBooleanSetting(FORK_HUD_KEY, true);
-}
 
 /** The window's right axis. */
 export function hudRight(image: GrayImage): number {

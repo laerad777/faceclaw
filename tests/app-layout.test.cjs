@@ -17,7 +17,10 @@ function geometry(screen = { width: 640, height: 480 }) {
     appSwitcherPositionSetting: 'left', uiDepthSetting: '0', statusBarPositionSetting: 'top',
     statusBarVisibilitySetting: 'always', windowBorderSetting: 'all',
   }).map(([name, value]) => [name, { value, get() { return this.value; } }]));
+  // The fork's compact HUD (ui/fork-hud/hud-mode.ts): off unless a test lists the apps it fills.
+  const hud = { apps: [], hudFillsBand: (appId) => hud.apps.includes(appId) };
   const context = { exports: {}, require: (name) => {
+    if (name === '../fork-hud/hud-mode') return hud;
     if (name === '../../graphics/screen-size') {
       return { screenWidth: () => screen.width, screenHeight: () => screen.height, isRayNeoIoConfigured: () => screen.width === 540 };
     }
@@ -28,7 +31,7 @@ function geometry(screen = { width: 640, height: 480 }) {
   } };
   vm.runInNewContext(js(read('app/ui/shell/geometry.ts')), context);
   const rect = (mode, appId) => ({ ...context.exports.appViewportRect(mode, appId) });
-  return { ...context.exports, settings, screen, rect };
+  return { ...context.exports, settings, screen, rect, hud };
 }
 
 const LAYOUTS = ['band-top', 'band-high', 'band-middle', 'band-low', 'band-bottom', 'tall', 'fullscreen'];
@@ -1415,4 +1418,21 @@ test('resizing a terminal reconnects with the new grid and ignores callbacks fro
   assert.equal(newSocket.messages[0].width, 80);
   assert.equal(newSocket.messages[0].height, 16);
   assert.equal(client.state().status, 'Authenticating...');
+});
+
+test('fork: a compact-HUD window fills its 576x288 band unframed, the status bar over it only with the switcher up', () => {
+  const g = geometry();
+  g.settings.appSwitcherPositionSetting.value = 'popup';
+  g.settings.statusBarPositionSetting.value = 'bottom';
+  const before = { launcher: g.rect('min', 'launcher'), settings: g.rect('min', 'settings') };
+  assert.equal(before.launcher.height, 259, 'with the HUD off, the upstream bars and frame');
+  assert.equal(g.windowFramed('launcher'), true);
+  g.hud.apps = ['launcher'];
+  const band = g.rect('min', 'launcher');
+  assert.deepEqual([band.width, band.height, band.y], [576, 288, g.minWindowTop('launcher')]);
+  assert.equal(g.windowFramed('launcher'), false);
+  assert.equal(g.statusBarOverlays('launcher'), true);
+  assert.deepEqual({ ...g.windowEdges('launcher') }, { top: 'offscreen', right: 'offscreen', bottom: 'offscreen', left: 'offscreen' });
+  assert.deepEqual(g.rect('min', 'settings'), before.settings, 'other apps keep the bars and frame');
+  assert.equal(g.statusBarOverlays('settings'), false);
 });
