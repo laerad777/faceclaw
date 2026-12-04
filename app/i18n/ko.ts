@@ -402,6 +402,9 @@ const TABLE: Record<string, string> = {
   "Compact HUD": "간결 HUD",
   "One-glance layouts for the launcher, AI Chat, Notifications, Glanceboard and Navigate, with an R1 quick menu on a double-tap in the launcher. Off restores the original screens.":
     "런처, AI 대화, 알림, 한눈보드, 내비를 한눈에 보는 화면으로 바꾸고 런처에서 링을 두 번 탭하면 빠른 메뉴를 엽니다. 끄면 원래 화면으로 돌아갑니다.",
+  "Korean font": "한글 글꼴",
+  "Draws Korean in Noto Sans KR at any size, bold in bold faces. Off uses the glasses font: light only, at most 20 px. Applies after Faceclaw restarts.":
+    "한글을 Noto Sans KR로 크기 제한 없이 그리고, 굵은 글꼴에서는 굵게 그립니다. 끄면 안경 글꼴(가는 굵기, 최대 20px)을 씁니다. 앱을 다시 시작하면 적용됩니다.",
   "How readily voice input hears you start speaking. Higher catches quieter speech; lower ignores more background noise.":
     "음성 입력이 말을 시작한 것을 알아듣는 정도입니다. 높이면 작은 목소리도 듣고, 낮추면 주변 소음을 더 무시합니다.",
 };

@@ -1,0 +1,146 @@
+#!/usr/bin/env node
+// Builds the bundled Korean UI font (app/fonts/noto-sans-kr/) and its coverage
+// table (app/graphics/korean-font-coverage.ts) that app/graphics/hangul-ttf.ts
+// reads: Noto Sans KR's variable font from google/fonts at a pinned commit,
+// instanced at the two weights the UI uses (Regular 400, Bold 700) and
+// subset to
+//   - the 2,350 KS X 1001 Hangul syllables and its 94 compatibility jamo, and
+//   - every other syllable the bundled Source Han Sans LVGL font maps (430 more,
+//     e.g. 똠 햏 뷁 쌰), so switching to the TTF never loses a syllable the
+//     glasses font drew.
+// Hangul only: Latin, digits and symbols stay with the UI face. Unhinted, no
+// layout tables (TtfFont lays out per code point and does not kern Hangul).
+//
+// Needs Python 3 with fontTools (`python3 -m pip install fonttools`); set
+// PYTHON to use another interpreter. Usage: node scripts/update-korean-font.cjs
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const crypto = require('node:crypto');
+const { execFileSync } = require('node:child_process');
+const lvgl = require('../tests/helpers/lvgl-font.cjs');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+const SOURCE_COMMIT = 'ea38d571f5afd617cab890d5e86377c75ced3e99';
+const SOURCE_URL = `https://raw.githubusercontent.com/google/fonts/${SOURCE_COMMIT}/ofl/notosanskr/NotoSansKR%5Bwght%5D.ttf`;
+const SOURCE_SHA256 = '194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252';
+const LICENSE_URL = `https://raw.githubusercontent.com/google/fonts/${SOURCE_COMMIT}/ofl/notosanskr/OFL.txt`;
+const OUT_DIR = path.join(REPO_ROOT, 'app/fonts/noto-sans-kr');
+const COVERAGE_FILE = path.join(REPO_ROOT, 'app/graphics/korean-font-coverage.ts');
+const LVGL_FONT = path.join(REPO_ROOT, 'app/fonts/source-han-sans/SourceHanSansSC-Light-20.lvgl.bin');
+/** Keep in sync with app/graphics/hangul-ttf.ts (KOREAN_FONT_FILES). */
+const WEIGHTS = [['Regular', 400], ['Bold', 700]];
+
+const SYLLABLE_FIRST = 0xac00;
+const SYLLABLE_LAST = 0xd7a3;
+/** KS X 1001 row 4: the compatibility jamo ㄱ..ㆎ. */
+const JAMO_FIRST = 0x3131;
+const JAMO_LAST = 0x318e;
+/** KS X 1001's Hangul block in EUC-KR (lead bytes 0xB0..0xC8, trail 0xA1..0xFE). */
+const KSX_LEAD_FIRST = 0xb0;
+const KSX_LEAD_LAST = 0xc8;
+const KSX_TRAIL_FIRST = 0xa1;
+const KSX_TRAIL_LAST = 0xfe;
+
+function ksx1001Syllables() {
+  const decoder = new TextDecoder('euc-kr');
+  const syllables = new Set();
+  for (let lead = KSX_LEAD_FIRST; lead <= KSX_LEAD_LAST; lead++) {
+    for (let trail = KSX_TRAIL_FIRST; trail <= KSX_TRAIL_LAST; trail++) {
+      const codePoint = decoder.decode(new Uint8Array([lead, trail])).codePointAt(0);
+      if (codePoint >= SYLLABLE_FIRST && codePoint <= SYLLABLE_LAST) syllables.add(codePoint);
+    }
+  }
+  return syllables;
+}
+
+function syllableSet() {
+  const syllables = ksx1001Syllables();
+  for (let codePoint = SYLLABLE_FIRST; codePoint <= SYLLABLE_LAST; codePoint++) {
+    if (lvgl.lvglGlyph(LVGL_FONT, codePoint).length > 0) syllables.add(codePoint);
+  }
+  return syllables;
+}
+
+async function download(url, sha256) {
+  const cache = path.join(os.tmpdir(), `faceclaw-${crypto.createHash('sha1').update(url).digest('hex')}`);
+  if (!fs.existsSync(cache)) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+    fs.writeFileSync(cache, Buffer.from(await response.arrayBuffer()));
+  }
+  const bytes = fs.readFileSync(cache);
+  if (sha256 && crypto.createHash('sha256').update(bytes).digest('hex') !== sha256) {
+    fs.rmSync(cache);
+    throw new Error(`${url}: checksum mismatch`);
+  }
+  return cache;
+}
+
+const SUBSET_PY = `
+import json, sys
+from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
+from fontTools import subset
+source, out, weight, unicodes = sys.argv[1], sys.argv[2], int(sys.argv[3]), json.load(open(sys.argv[4]))
+font = TTFont(source, recalcTimestamp=False)  # keep the source's head.modified, so rebuilds are byte-identical
+instancer.instantiateVariableFont(font, {"wght": weight}, inplace=True, updateFontNames=True)
+options = subset.Options()
+options.layout_features = []
+options.hinting = False
+options.notdef_outline = True
+options.name_IDs = [0, 1, 2, 3, 4, 5, 6, 13, 14]
+options.drop_tables += ["BASE", "STAT", "vhea", "vmtx", "VORG", "GDEF", "GPOS", "GSUB"]
+subsetter = subset.Subsetter(options)
+subsetter.populate(unicodes=unicodes)
+subsetter.subset(font)
+font.save(out)
+`;
+
+/** The coverage table: one bit per syllable from U+AC00 (LSB first), base64. */
+function coverageSource(syllables) {
+  const bits = new Uint8Array(Math.ceil((SYLLABLE_LAST - SYLLABLE_FIRST + 1) / 8));
+  for (const codePoint of syllables) {
+    const index = codePoint - SYLLABLE_FIRST;
+    bits[index >> 3] |= 1 << (index & 7);
+  }
+  const base64 = Buffer.from(bits).toString('base64');
+  const lines = base64.match(/.{1,100}/g).map((line) => `  "${line}" +`).join('\n').replace(/ \+$/, ';');
+  return `// Generated by scripts/update-korean-font.cjs from the fonts in app/fonts/noto-sans-kr/; do not edit.
+
+/** Hangul syllables the bundled Korean TTFs cover (${syllables.size}): bit i (LSB first) is U+AC00 + i. */
+export const KOREAN_FONT_SYLLABLES_BASE64 =
+${lines}
+/** The compatibility jamo the bundled Korean TTFs cover (KS X 1001 row 4), inclusive. */
+export const KOREAN_FONT_JAMO_FIRST = 0x${JAMO_FIRST.toString(16)};
+export const KOREAN_FONT_JAMO_LAST = 0x${JAMO_LAST.toString(16)};
+`;
+}
+
+async function main() {
+  const syllables = syllableSet();
+  const unicodes = [...syllables];
+  for (let codePoint = JAMO_FIRST; codePoint <= JAMO_LAST; codePoint++) unicodes.push(codePoint);
+  const source = await download(SOURCE_URL, SOURCE_SHA256);
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'faceclaw-korean-font-'));
+  try {
+    const unicodesFile = path.join(work, 'unicodes.json');
+    fs.writeFileSync(unicodesFile, JSON.stringify(unicodes.sort((a, b) => a - b)));
+    fs.mkdirSync(OUT_DIR, { recursive: true });
+    for (const [name, weight] of WEIGHTS) {
+      const out = path.join(OUT_DIR, `NotoSansKR-${name}.ttf`);
+      execFileSync(process.env.PYTHON ?? 'python3', ['-c', SUBSET_PY, source, out, String(weight), unicodesFile], { stdio: 'inherit' });
+      console.log(`${path.relative(REPO_ROOT, out)} ${fs.statSync(out).size} bytes`);
+    }
+    fs.copyFileSync(await download(LICENSE_URL, null), path.join(OUT_DIR, 'OFL.txt'));
+    fs.writeFileSync(COVERAGE_FILE, coverageSource(syllables));
+    console.log(`${path.relative(REPO_ROOT, COVERAGE_FILE)} ${syllables.size} syllables, ${JAMO_LAST - JAMO_FIRST + 1} jamo`);
+  } finally {
+    fs.rmSync(work, { recursive: true, force: true });
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

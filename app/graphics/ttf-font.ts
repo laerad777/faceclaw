@@ -52,10 +52,11 @@ export class TtfFont implements GlyphFont {
   private readonly supplemented = new Set<number>();
   /**
    * Glyphs for scripts the bundled faces lack (Hangul; installed by
-   * graphics/hangul-glyphs.ts), at the face's pixel size. Preferred over the
-   * native render for the code points it covers.
+   * graphics/hangul-glyphs.ts), at the face's pixel size, for the face asking
+   * (its weight picks the Hangul's). Preferred over the native render for the
+   * code points it covers.
    */
-  static supplementalGlyph: ((codePoint: number, emPx: number) => Glyph | undefined) | null = null;
+  static supplementalGlyph: ((codePoint: number, emPx: number, host: GlyphFont) => Glyph | undefined) | null = null;
 
   private constructor(
     readonly path: string,
@@ -108,7 +109,7 @@ export class TtfFont implements GlyphFont {
   getGlyph(codePoint: number): Glyph | undefined {
     let glyph = this.glyphCache.get(codePoint);
     if (glyph === undefined) {
-      const supplemental = TtfFont.supplementalGlyph?.(codePoint, this.sizePx);
+      const supplemental = TtfFont.supplementalGlyph?.(codePoint, this.sizePx, this);
       if (supplemental) this.supplemented.add(codePoint);
       glyph = supplemental ?? this.loadGlyph(codePoint);
       this.glyphCache.set(codePoint, glyph);

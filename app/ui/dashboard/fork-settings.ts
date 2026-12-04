@@ -2,12 +2,14 @@
  * The fork's own settings rows, as ConfigSettingEnums so the glasses Settings
  * app lists them with enumSettingMenuItem like every other setting: the UI
  * language (app/i18n/ko.ts), the speech language for cloud transcription
- * (ui/speech-language.ts), the listening sensitivity (ui/listen-sensitivity.ts)
- * and the compact HUD (ui/fork-hud/hud.ts). Each reads and writes the key its
+ * (ui/speech-language.ts), the listening sensitivity (ui/listen-sensitivity.ts),
+ * the compact HUD (ui/fork-hud/hud.ts) and the Korean font
+ * (graphics/hangul-ttf.ts). Each reads and writes the key its
  * module reads directly. Kept out of analytics' fixed-choice report.
  */
 import { ConfigSettingBoolean, ConfigSettingEnum } from "../dashboard-settings";
 import { FORK_HUD_KEY } from "../fork-hud/hud";
+import { KOREAN_TTF_DEFAULT, KOREAN_TTF_KEY } from "../../graphics/hangul-ttf";
 import { formatListenSensitivity, LISTEN_SENSITIVITY_KEY } from "../listen-sensitivity";
 import { DEFAULT_UI_LANGUAGE, UI_LANGUAGE_KEY, UI_LANGUAGE_NAMES, type UiLanguage } from "../../i18n/ko";
 import {
@@ -59,5 +61,14 @@ export const compactHudSetting = new ConfigSettingBoolean({
   storageKey: FORK_HUD_KEY,
   defaultValue: true,
   description: "One-glance layouts for the launcher, AI Chat, Notifications, Glanceboard and Navigate, with an R1 quick menu on a double-tap in the launcher. Off restores the original screens.",
+  reportInAnalytics: false,
+});
+
+export const koreanFontSetting = new ConfigSettingBoolean({
+  id: "korean-font",
+  label: "Korean font",
+  storageKey: KOREAN_TTF_KEY,
+  defaultValue: KOREAN_TTF_DEFAULT,
+  description: "Draws Korean in Noto Sans KR at any size, bold in bold faces. Off uses the glasses font: light only, at most 20 px. Applies after Faceclaw restarts.",
   reportInAnalytics: false,
 });
