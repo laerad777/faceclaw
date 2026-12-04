@@ -558,13 +558,13 @@ global.onmessage = (event: { data: WorkerAppMessage }) => {
 // React to setting changes (connections edited here or in another isolate,
 // the window menu's settings, the Add-connection draft typed on the phone).
 onSettingsStoreChanged((key) => {
+  if (key.startsWith("glanceboard.")) {
+    reportIdle();
+    return;
+  }
   if (key === UI_LANGUAGE_KEY) {
     for (const window of windows.values()) scheduleRender(window);
     publishSessionsSnapshot();
-    return;
-  }
-  if (key.startsWith("glanceboard.")) {
-    reportIdle();
     return;
   }
   if (!key.startsWith("terminal.")) return;
