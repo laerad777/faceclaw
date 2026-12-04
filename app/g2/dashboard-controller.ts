@@ -1,4 +1,5 @@
 import { startRemoteInput } from "../remote/service";
+import { forkHudEnabled } from "../ui/fork-hud/hud-mode";
 import { acceptInput, resetRingInputFilter } from "../ui/input-monitor";
 import { Application, Dialogs, ImageSource } from "@nativescript/core";
 import { EvenAIStatus, EvenAIStatusName, EventSourceType, EventSourceTypeName, OsEventTypeList, OsEventTypeName, WatchGestureType, WatchGestureTypeName } from "./events";
@@ -223,7 +224,8 @@ function viewportSizesKey(): string {
     : position === "popup" ? `popup|${statusBarVisibilitySetting.get()}|${framed}`
     : "strip";
   const layout = displayLayoutSetting.get();
-  return `${screenWidth()}x${screenHeight()}|${layout.startsWith("band-") ? "band" : layout}|${switcher}`;
+  // Fork: the compact HUD sizes its windows to the whole band (fork-hud/hud-mode.ts).
+  return `${screenWidth()}x${screenHeight()}|${layout.startsWith("band-") ? "band" : layout}|${switcher}|hud:${forkHudEnabled()}`;
 }
 
 /** The global settings that move window surfaces without resizing them. */

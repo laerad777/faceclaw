@@ -140,7 +140,7 @@ export function createMainPage(): Page {
     const connected = ['connected', 'connecting', 'retrying'].includes(controller.connectionState?.phase ?? '')
     const actions = ['Pair glasses', 'Configure devices', connected ? 'Disconnect' : 'Connect', 'Check firmware', 'Install custom firmware', 'Uninstall custom firmware', 'Connection details']
     const shown = actions.map(tr)
-    const picked = await Dialogs.action({ title: tr('Connection status'), message: controller.connectionState?.status ?? 'Preview only', cancelButtonText: tr('Cancel'),
+    const picked = await Dialogs.action({ title: tr('Connection status'), message: controller.connectionState?.status ?? tr('Preview only'), cancelButtonText: tr('Cancel'),
       actions: shown })
     const choice = actions[shown.indexOf(picked)] ?? picked
     if (['Pair glasses', 'Configure devices', 'Check firmware', 'Install custom firmware', 'Uninstall custom firmware'].includes(choice)) {

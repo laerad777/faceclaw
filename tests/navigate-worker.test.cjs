@@ -5,6 +5,7 @@ const vm = require('node:vm');
 const ts = require('typescript');
 const path = require('node:path');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 const { bordered, unbordered, edged } = require('./helpers/viewport.cjs');
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
@@ -27,7 +28,7 @@ function fixture() {
     '../../graphics/bdffont': { getFont: () => ({}) }, '../../graphics/ui-fonts': { getDefaultSmallFont: () => ({ lineHeight: 12 }) },
     '../../native/settings-store': { onSettingsStoreChanged() {} },
     '../../ui/dashboard-settings': { distanceUnitSetting: { get: () => distanceUnit } },
-    '../../ui/clock-format': loader({}, { './dashboard-settings': { timeFormatSetting: { get: () => timeFormat } } })('app/ui/clock-format.ts'),
+    '../../ui/clock-format': loader({}, { './dashboard-settings': { timeFormatSetting: { get: () => timeFormat } }, '../i18n/ko': i18n() })('app/ui/clock-format.ts'),
     './navigation-sensors': sensor,
     './route-follower': routeMath,
     './destinations': { findSavedDestinationByName: () => null, rememberRecentDestination() {},
@@ -38,6 +39,7 @@ function fixture() {
     '../../ui/menu-core': require('../.test-build/app/ui/menu-core.js'),
     '../../ui/window-menu': { WindowMenu: class { paint() { paints++; return []; } isOpen() { return false; } resize() {} } },
     '../../ui/viewport': require('../.test-build/app/ui/viewport.js'),
+    '../../ui/fork-hud/hud-mode': require('./helpers/fork-hud.cjs').forkHudOff,
     '../../graphics/plane': { planesFingerprint: () => 'frame' },
     '../../native/mapbox': {
       isMapboxConfigured: () => true,
@@ -303,3 +305,8 @@ for (const completion of ['resolve', 'reject']) {
     assert.equal(h.state().mapInFlight, false);
   });
 }
+
+test('fork: the worker asks the host for the battery levels its compact HUD top bar shows', () => {
+  const env = fixture();
+  assert.ok(env.messages.some((message) => message.type === 'want-battery-levels'));
+});

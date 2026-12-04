@@ -14,6 +14,7 @@ import {
   windowBorderSetting,
 } from "../dashboard-settings";
 import { type EdgeKind, type Edges, uniformEdges, type Viewport, viewportWith } from "../viewport";
+import { hudFillsBand } from "../fork-hud/hud-mode";
 
 /** The paired glasses' screen, which the shell lays out in (graphics/screen-size.ts). */
 export { screenHeight, screenWidth };
@@ -232,7 +233,8 @@ export function windowBorder(): WindowBorder {
  * row next to the window serves.
  */
 export function windowFramed(appId?: string): boolean {
-  if (fullWidth(appId) || windowBorder() !== "all") return false;
+  // Fork: a compact-HUD window fills its band unframed (fork-hud/hud-mode.ts).
+  if (fullWidth(appId) || windowBorder() !== "all" || hudFillsBand(appId)) return false;
   switch (switcherPosition()) {
     case "bottom":
       return switcherRowHeight(appId) > 0;
@@ -285,10 +287,12 @@ export function statusBarEdge(): "top" | "bottom" {
 /**
  * Whether the status bar shows only while a popup switcher is up, over the
  * edge of the window's content, rather than always in rows of the band's
- * own (Settings > Customization > Status bar visibility).
+ * own (Settings > Customization > Status bar visibility). Fork: always over
+ * a compact-HUD window, which draws its own clock and batteries
+ * (fork-hud/hud-mode.ts).
  */
-export function statusBarOverlays(): boolean {
-  return switcherPosition() === "popup" && statusBarVisibilitySetting.get() === "switcher";
+export function statusBarOverlays(appId?: string): boolean {
+  return switcherPosition() === "popup" && (statusBarVisibilitySetting.get() === "switcher" || hudFillsBand(appId));
 }
 
 /**
@@ -303,7 +307,7 @@ function windowEdgeHeight(edge: "top" | "bottom", appId?: string): number {
     if (edge === "bottom") return 0;
     return !statusInSwitcherRow(appId) ? TOP_BAR_HEIGHT : windowFramed(appId) ? 1 : 0;
   }
-  if (!statusBarOverlays() && statusBarEdge() === edge) return TOP_BAR_HEIGHT;
+  if (!statusBarOverlays(appId) && statusBarEdge() === edge) return TOP_BAR_HEIGHT;
   return windowFramed(appId) ? 1 : 0;
 }
 

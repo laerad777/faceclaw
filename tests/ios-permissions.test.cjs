@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 
 const NOT_DETERMINED = 0, DENIED = 2, ALLOWED = 3;
 const STATE_UNAUTHORIZED = 3, STATE_POWERED_ON = 5;
@@ -50,6 +51,7 @@ function harness({ authorization = NOT_DETERMINED, onboarding = true } = {}) {
     '../native/file-access': {},
     '../native/notification-access': {},
     '../native/media-controller': { mediaControllerBridge: { hasAccess: () => false, requestAccess: async () => false } },
+    '../i18n/ko': i18n(),
   });
   const { PermissionsViewModel } = load('app/phone-ui/permissions-view-model.ts');
   const model = new PermissionsViewModel({ onboarding });

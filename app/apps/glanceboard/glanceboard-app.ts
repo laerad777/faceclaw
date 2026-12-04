@@ -37,6 +37,7 @@ import {
 import { QUADRANT_LAYOUT, resolveGlanceRegions, slotDividers } from "./layout";
 import { type GlanceWidgetDefinition } from "./widget";
 import { findGlanceWidget, glanceWidgetSpans } from "./widgets";
+import { setHudScreenShowing } from "../../ui/fork-hud/hud-mode";
 
 export const GLANCEBOARD_WINDOW_ID = "glanceboard";
 export const GLANCEBOARD_SURFACE_ID = "window:glanceboard";
@@ -444,6 +445,8 @@ export function createGlanceboardAppWindow(options: InProcessAppOptions): InProc
   const applyWindowSize = () => {
     app.setHeightMode(heightMode());
     app.setImmersive(previewNeedsPanel());
+    // Fork: the compact HUD's board fills the whole band (fork-hud/hud-mode.ts).
+    if (setHudScreenShowing("glanceboard", previewVisible)) app.window.relayout?.();
   };
   const app = createInProcessWindow({
     appId: "glanceboard",
@@ -465,6 +468,7 @@ export function createGlanceboardAppWindow(options: InProcessAppOptions): InProc
     removeSurface: options.removeSurface,
     reconfigureSurface: options.reconfigureSurface,
     onClosed: () => {
+      setHudScreenShowing("glanceboard", false);
       unsubscribeSettings();
       options.onClosed();
     },

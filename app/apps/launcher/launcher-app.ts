@@ -24,8 +24,8 @@ import {
 import { shell, type ShellWindow } from "../../ui/shell/shell";
 import { folderTransitionList, type FolderTransition } from "./folder-transition";
 import { tr } from "../../i18n/ko";
-import { boxedLauncherCell, forkHudEnabled, paintLauncherHud, QuickMenuLayer } from "../../ui/fork-hud/launcher-hud";
-import type { AppDefinition } from "../app-definition";
+import { compareLauncherHudEntries, forkHudEnabled, LAUNCHER_HUD_ICON_SIZE, launcherHudCellAt, paintLauncherHud } from "../../ui/fork-hud/launcher-hud";
+import { hudStatus } from "../../ui/fork-hud/hud-status";
 
 /** Columns for the daily grid: one row while seven or fewer apps are shown, else the stock five. */
 export function launcherColumns(count: number): number {
@@ -46,8 +46,6 @@ export type LauncherAppEntry = {
 export type LauncherOptions = {
   actions: LayerActions;
   apps: () => LauncherAppEntry[];
-  /** The host's full built-in app list, for the compact HUD's shown/hidden counts. */
-  builtInApps: readonly AppDefinition[];
   launchApp: (appId: string) => Promise<void> | void;
   uninstallApp: (appId: string) => Promise<void> | void;
   /** Submit a painted viewport-sized frame (as planes) to this window's surface. */
@@ -93,14 +91,14 @@ function appCell(app: LauncherAppEntry): LauncherAppCell {
   return { kind: "app", label: app.label, icon: app.icon, appId: app.appId, renderIcon: app.renderIcon };
 }
 
-function describeEntry(entry: LauncherGridEntry, selected: boolean) {
+function describeEntry(entry: LauncherGridEntry) {
   const size = iconGridIconSize();
-  const icon = entry.kind === "app"
-    ? entry.renderIcon?.(size) ?? renderIcon(entry.icon, size)
-    : renderIcon("folder-filled", size);
-  if (!forkHudEnabled()) return { label: tr(entry.label), icon };
-  // Compact HUD: each icon in its box, the selected one (and its label) brightest.
-  return boxedLauncherCell(tr(entry.label), icon, size, selected);
+  return {
+    label: tr(entry.label),
+    icon: entry.kind === "app"
+      ? entry.renderIcon?.(size) ?? renderIcon(entry.icon, size)
+      : renderIcon("folder-filled", size),
+  };
 }
 
 /** A fresh transition, or null while menu animation is disabled. */
@@ -135,18 +133,12 @@ export class LauncherGridLayer implements Layer {
   /** The grid's box in the last paint. */
   private box: MenuBox | null = null;
   private readonly grid = new IconGrid<LauncherGridEntry>({
-    columns: () => launcherColumns(this.entries().length),
+    // Compact HUD: every cell in one row, paged by seven, so a scroll walks them all.
+    columns: () => forkHudEnabled() ? Math.max(1, this.entries().length) : launcherColumns(this.entries().length),
     items: () => this.entries(),
     describe: describeEntry,
-    // Compact HUD: the boxed icon marks the selection instead of a filled highlight.
-    showHighlight: () => !forkHudEnabled(),
     onActivate: (entry, index, ctx) => this.openEntry(entry, index, ctx),
-    onBack: (ctx) => {
-      // Compact HUD: the R1 quick menu first; its own double-tap goes on to the switcher.
-      if (forkHudEnabled()) {
-        ctx.stack.push(new QuickMenuLayer());
-        return false;
-      }
+    onBack: () => {
       shell.yieldFocusToSidebar();
       return true;
     },
@@ -175,7 +167,7 @@ export class LauncherGridLayer implements Layer {
     for (const app of apps) {
       if (!assignments[app.appId]) entries.push(appCell(app));
     }
-    return entries.sort((a, b) => a.label.localeCompare(b.label));
+    return entries.sort(forkHudEnabled() ? compareLauncherHudEntries : (a, b) => a.label.localeCompare(b.label));
   }
 
   /** A folder's apps, in label order. */
@@ -336,24 +328,23 @@ export class LauncherGridLayer implements Layer {
     // padding suggested for them inside it: its end rows keep clear of a
     // border there, and a row cut off for scrolling meets the border rather
     // than a blank strip.
-    let box: MenuBox = { x: padding.left, y: 0, width: width - padding.left - padding.right, height,
+    const box: MenuBox = { x: padding.left, y: 0, width: width - padding.left - padding.right, height,
       padTop: padding.top, padBottom: padding.bottom };
-    if (forkHudEnabled()) {
-      // Compact HUD: title and hint bars, one row of boxed icons, and the focus line under it.
-      const font = getDefaultSmallFont();
-      const entries = this.entries();
-      // One row: a single app is always selected, with its summary under the row.
-      this.grid.enterItemMode();
-      const cursor = this.grid.cursorIndex;
-      const focus = cursor === null ? null : entries[cursor] ?? null;
-      const frame = paintLauncherHud(image, font, iconGridRowHeight(font),
-        focus && { appId: focus.kind === "app" ? focus.appId : null, label: tr(focus.label) }, this.options.builtInApps);
-      box = { x: frame.left, y: frame.top, width: frame.right - frame.left, height: frame.bottom - frame.top };
-    }
     this.box = box;
-    // Under an open folder the grid is at rest and out of focus: its
-    // selection is outlined, marking the folder the panel belongs to.
-    this.grid.paint(image, box, ctx.stack.isFocused() && !this.folder, { animate: !this.folder });
+    if (forkHudEnabled()) {
+      // Compact HUD: the fork draws the row itself; a single cell is always selected.
+      this.grid.enterItemMode();
+      paintLauncherHud(image, this.entries().map((entry) => ({
+        appId: entry.kind === "app" ? entry.appId : null,
+        label: tr(entry.label),
+        icon: entry.kind === "app" ? entry.icon : "folder",
+        artwork: entry.kind === "app" ? entry.renderIcon?.(LAUNCHER_HUD_ICON_SIZE) : null,
+      })), this.grid.cursorIndex, hudStatus());
+    } else {
+      // Under an open folder the grid is at rest and out of focus: its
+      // selection is outlined, marking the folder the panel belongs to.
+      this.grid.paint(image, box, ctx.stack.isFocused() && !this.folder, { animate: !this.folder });
+    }
     const closing = this.closing;
     if (closing && !this.folder && transitionRunning(closing.transition)) {
       const list = closing.folder.transitionList(closing.transition, this.folderIconCenter(closing.folder.name));
@@ -365,14 +356,20 @@ export class LauncherGridLayer implements Layer {
   }
 
   async handleInput(event: InputEvent, ctx: LayerContext): Promise<void> {
-    // Compact HUD: the grid stays in single-app selection, so a double-click goes straight to onBack (the quick menu).
+    // Compact HUD: the grid stays in single-app selection, so a double-click goes straight to onBack.
     if (forkHudEnabled() && event.type === "double-click") this.grid.enterRowMode();
     await this.grid.handleInput(event, ctx);
   }
 
   /** A touch on the phone's mirror opens the cell under it. */
   async hitTest(x: number, y: number, ctx: LayerContext): Promise<boolean> {
-    return await this.grid.hitTest(x, y, ctx);
+    if (!forkHudEnabled()) return await this.grid.hitTest(x, y, ctx);
+    const entries = this.entries();
+    const index = launcherHudCellAt(ctx.stack.getBaseSize(), x, y, entries.length, this.grid.cursorIndex);
+    if (index === null) return false;
+    this.grid.selectIndex(index);
+    await this.openEntry(entries[index]!, index, ctx);
+    return true;
   }
 }
 

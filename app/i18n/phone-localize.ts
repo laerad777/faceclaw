@@ -1,7 +1,8 @@
 /**
  * The phone app's pages in the UI language (app/i18n/ko.ts) without
  * rewriting their XML: localizePage walks a page's views (its action bar
- * included) and passes each text, hint and title through tr(). The English
+ * included) and passes each text, hint, title and accessibility label (what
+ * VoiceOver and TalkBack read) through tr(). The English
  * source of every view is remembered, so calling it again after the language
  * changes (the settings page's language buttons do) switches back and forth.
  * Values a binding writes later are the view model's own business: the view
@@ -10,8 +11,8 @@
 import type { ViewBase } from "@nativescript/core";
 import { tr } from "./ko";
 
-/** The string properties of Label, Button, TextField/TextView, ActionBar, ActionItem and NavigationButton that carry copy. */
-const COPY_PROPERTIES = ["text", "hint", "title"] as const;
+/** The string properties of Label, Button, TextField/TextView, ActionBar, ActionItem and NavigationButton that carry copy, and any view's screen-reader label. */
+const COPY_PROPERTIES = ["text", "hint", "title", "accessibilityLabel"] as const;
 type CopyProperty = (typeof COPY_PROPERTIES)[number];
 
 /** Per view and property: the English source, and what was last shown for it. */

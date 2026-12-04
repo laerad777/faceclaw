@@ -16,6 +16,7 @@ import { isIgnoringBatteryOptimizations, requestIgnoreBatteryOptimizations } fro
 import { hasAllFilesAccess, requestAllFilesAccess } from "../native/file-access";
 import { isNotificationListenerEnabled, requestNotificationListenerAccess } from "../native/notification-access";
 import { mediaControllerBridge } from "../native/media-controller";
+import { tr, trFormat } from "../i18n/ko";
 import { finishOnboardingNavigation } from "./onboarding-navigation";
 import { isPreviewOnlyMode, setOnboardingCompleted } from "./onboarding-state";
 
@@ -123,11 +124,13 @@ const PERMISSIONS: PermissionDefinition[] = global.isIOS ? [{
   request: () => mediaControllerBridge.requestAccess(),
 }] : ANDROID_PERMISSIONS;
 
-/** One Repeater card: the permission's copy plus the display-only fields the XML binds. */
+/** One Repeater card: the permission's copy (in the UI language) plus the display-only fields the XML binds. */
 export type PermissionCardItem = {
   id: string;
   title: string;
   description: string;
+  /** The badge on optional cards: bound, since the Repeater builds its rows after localizePage has run. */
+  optionalLabel: string;
   optionalVisibility: "visible" | "collapse";
   checkVisibility: "visible" | "collapse";
   onCardTap: (args: EventData) => void;
@@ -187,11 +190,14 @@ export class PermissionsViewModel extends Observable {
   }
 
   get instructions(): string {
-    if (global.isIOS) return "Faceclaw uses Bluetooth to communicate with your smart glasses. Calendar and Apple Music access are optional. Tap a card to allow access; a checkmark means access is allowed.";
+    if (global.isIOS) return tr("Faceclaw uses Bluetooth to communicate with your smart glasses. Calendar and Apple Music access are optional. Tap a card to allow access; a checkmark means access is allowed.");
     return this.onboarding
-      ? `Faceclaw uses these ${global.isIOS ? "iOS" : "Android"} permissions. Tap a card to grant one; a checkmark means it is already granted. ` +
-          "Optional permissions can also be granted later, from the Permissions item in the main-screen menu."
-      : "Tap a card to grant a permission; a checkmark means it is already granted.";
+      ? trFormat(
+          "Faceclaw uses these {0} permissions. Tap a card to grant one; a checkmark means it is already granted. " +
+            "Optional permissions can also be granted later, from the Permissions item in the main-screen menu.",
+          global.isIOS ? "iOS" : "Android",
+        )
+      : tr("Tap a card to grant a permission; a checkmark means it is already granted.");
   }
 
   get cards(): PermissionCardItem[] {
@@ -199,7 +205,7 @@ export class PermissionsViewModel extends Observable {
   }
 
   get primaryLabel(): string {
-    return this.onboarding ? "Continue" : "Done";
+    return tr(this.onboarding ? "Continue" : "Done");
   }
 
   /**
@@ -233,10 +239,10 @@ export class PermissionsViewModel extends Observable {
     if (this.onboarding) {
       if (!this.requiredPermissionsGranted()) {
         const proceed = await Dialogs.confirm({
-          title: "Missing Permissions",
-          message: "You haven't enabled all of the necessary permissions. Are you sure you want to continue?",
-          okButtonText: "Continue",
-          cancelButtonText: "Go Back",
+          title: tr("Missing Permissions"),
+          message: tr("You haven't enabled all of the necessary permissions. Are you sure you want to continue?"),
+          okButtonText: tr("Continue"),
+          cancelButtonText: tr("Go Back"),
         });
         if (!proceed) return;
       }
@@ -268,7 +274,7 @@ export class PermissionsViewModel extends Observable {
     try {
       await definition.request();
     } catch (error) {
-      if (global.isIOS) await Dialogs.alert({ title: `${definition.title} Unavailable`, message: String((error as Error).message ?? error), okButtonText: "OK" });
+      if (global.isIOS) await Dialogs.alert({ title: trFormat("{0} Unavailable", tr(definition.title)), message: String((error as Error).message ?? error), okButtonText: tr("OK") });
       // A denial simply leaves the card unchecked; the user can tap again.
     } finally {
       this.requesting = false;
@@ -283,8 +289,9 @@ export class PermissionsViewModel extends Observable {
   refresh(): void {
     this._cards = PERMISSIONS.map((definition) => ({
       id: definition.id,
-      title: definition.title,
-      description: definition.description,
+      title: tr(definition.title),
+      description: tr(definition.description),
+      optionalLabel: tr("Optional"),
       optionalVisibility: definition.optional ? "visible" : "collapse",
       checkVisibility: definition.isGranted() ? "visible" : "collapse",
       onCardTap: this.onCardTap,

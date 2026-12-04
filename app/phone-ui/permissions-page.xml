@@ -18,7 +18,7 @@
                             <StackLayout col="0">
                                 <GridLayout columns="auto,auto">
                                     <Label col="0" text="{{ title }}" class="pairing-title" />
-                                    <Label col="1" text="Optional" class="pairing-badge" marginLeft="14" visibility="{{ optionalVisibility }}" />
+                                    <Label col="1" text="{{ optionalLabel }}" class="pairing-badge" marginLeft="14" visibility="{{ optionalVisibility }}" />
                                 </GridLayout>
                                 <Label text="{{ description }}" class="permissions-description" textWrap="true" />
                             </StackLayout>

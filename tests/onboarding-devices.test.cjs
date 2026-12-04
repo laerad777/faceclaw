@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
+const { i18n } = require('./helpers/i18n.cjs');
 
 function load(file, modules, globals) {
   const context = { exports: {}, require: name => {
@@ -40,6 +41,7 @@ function fixture({ glasses = 'g2', ios = false, completed = false, ring = false,
   const modules = {
     '../native/watch-app-install': { watchAppInstall },
     '@nativescript/core': core, './onboarding-state': onboardingState, '../ui/dashboard-settings': settings,
+    '../i18n/ko': i18n(),
     './onboarding-navigation': { finishOnboardingNavigation: () => state.navigations.push('finish') },
     '../g1/even-firmware': { EVEN_G1_RESTORE: { version: '1.6.6' } },
     '../native/even-app-conflict': { openEvenAppSettings() {} },
