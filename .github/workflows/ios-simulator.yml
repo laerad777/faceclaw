@@ -69,7 +69,6 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            platforms/ios/Pods
             ~/Library/Caches/CocoaPods
           key: ${{ runner.os }}-pods-${{ hashFiles('App_Resources/iOS/Podfile', 'package-lock.json') }}
           restore-keys: |
@@ -224,7 +223,6 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            platforms/ios/Pods
             ~/Library/Caches/CocoaPods
           key: ${{ runner.os }}-pods-device-${{ hashFiles('App_Resources/iOS/Podfile', 'package-lock.json') }}
           restore-keys: |
