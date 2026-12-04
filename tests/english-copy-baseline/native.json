@@ -19,7 +19,6 @@
   ["app/native/g1-flasher.ios.ts","The install stopped because Faceclaw left the foreground. Return to Faceclaw and try again."],
   ["app/native/g2mirror-client.ts","Attached: {0}"],
   ["app/native/g2mirror-client.ts","Attaching to session..."],
-  ["app/native/g2mirror-client.ts","Connected."],
   ["app/native/g2mirror-client.ts","Connection closed ({0}{1})."],
   ["app/native/g2mirror-client.ts","Connection failed: {0}"],
   ["app/native/g2mirror-client.ts","Detached ({0})."],

@@ -1,6 +1,7 @@
 import { Application } from "@nativescript/core";
 import { fetchWithUserAgent } from "../../util/http";
 import { copyToJavaByteBuffer } from "../../native/java-direct-buffer";
+import { tr, trFormat } from "../../i18n/ko";
 
 declare const android: any;
 declare const androidx: any;
@@ -49,9 +50,9 @@ function showWebPolicy(url: string, appName: string, activity: any): void {
   );
 
   const dialog = new android.app.AlertDialog.Builder(activity)
-    .setTitle(`${appName} privacy policy`)
+    .setTitle(trFormat("{0} privacy policy", appName))
     .setView(container)
-    .setNegativeButton("Close", null)
+    .setNegativeButton(tr("Close"), null)
     .create();
   dialog.setOnDismissListener(
     new android.content.DialogInterface.OnDismissListener({
@@ -105,7 +106,7 @@ async function downloadAndOpenPdf(url: string, appName: string, activity: any): 
   intent.setDataAndType(contentUri, "application/pdf");
   intent.setClipData(android.content.ClipData.newRawUri("Privacy policy", contentUri));
   intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
-  activity.startActivity(android.content.Intent.createChooser(intent, `${appName} privacy policy`));
+  activity.startActivity(android.content.Intent.createChooser(intent, trFormat("{0} privacy policy", appName)));
 }
 
 function openExternalUrl(url: string, activity: any): boolean {
@@ -122,9 +123,9 @@ function openExternalUrl(url: string, activity: any): boolean {
 
 function showOpenError(activity: any, appName: string): void {
   new android.app.AlertDialog.Builder(activity)
-    .setTitle(`${appName} privacy policy`)
-    .setMessage("No app is available to display this privacy policy PDF.")
-    .setPositiveButton("Close", null)
+    .setTitle(trFormat("{0} privacy policy", appName))
+    .setMessage(tr("No app is available to display this privacy policy PDF."))
+    .setPositiveButton(tr("Close"), null)
     .show();
 }
 

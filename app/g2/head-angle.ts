@@ -2,6 +2,7 @@ import { addImuListener, imuPitchDegrees, setImuReportEnabled, type ImuReading }
 import { getHeadUpStatus, setHeadUpTrigger, type HeadUpStatus } from "../native/glasses-controls";
 import { getStringSetting, setStringSetting } from "../native/settings-store";
 import { glanceAngleTriggerDegrees } from "../apps/glanceboard/glanceboard-settings";
+import { tr, trFormat } from "../i18n/ko";
 
 // Same ImuReportPace code the accelerometer demo uses (not literal Hz).
 const IMU_REPORT_PACE = 200;
@@ -73,8 +74,8 @@ class LiveHeadPitch {
   }
 
   private format(now: number): string {
-    if (this.pitch !== null && now - this.lastSampleAt < LIVE_STALE_MS) return `Head now: ${Math.round(this.pitch)}°`;
-    return now - Math.max(this.streamingSince, this.lastSampleAt) < LIVE_STALE_MS ? "Head now: …" : "Head now: no data";
+    if (this.pitch !== null && now - this.lastSampleAt < LIVE_STALE_MS) return trFormat("Head now: {0}°", Math.round(this.pitch));
+    return tr(now - Math.max(this.streamingSince, this.lastSampleAt) < LIVE_STALE_MS ? "Head now: …" : "Head now: no data");
   }
 }
 

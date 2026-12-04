@@ -10,7 +10,6 @@
   ["app/apps/terminal/terminal-app.worker.ts","Connect now"],
   ["app/apps/terminal/terminal-app.worker.ts","Couldn't create this device's key: {0}"],
   ["app/apps/terminal/terminal-app.worker.ts","Detached ({0})."],
-  ["app/apps/terminal/terminal-app.worker.ts","Disconnected."],
   ["app/apps/terminal/terminal-app.worker.ts","Enter a connection string first."],
   ["app/apps/terminal/terminal-app.worker.ts","First connection to {0}. Its {1} host key fingerprint is:\n"],
   ["app/apps/terminal/terminal-app.worker.ts","Forget host key"],

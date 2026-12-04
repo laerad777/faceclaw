@@ -1,6 +1,7 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
 import { truncateText, wrapText } from "../../graphics/textwrap";
+import { tr, trFormat } from "../../i18n/ko";
 import { type InputEvent } from "../../ui/gestures";
 import { type Layer, type LayerContext } from "../../ui/layers";
 import { Menu } from "../../ui/menu-core";
@@ -47,7 +48,7 @@ export class EvenHubStoreDetailLayer implements Layer {
       const font = getDefaultSmallFont();
       const label = item === "about" ? "About" : item === "whats-new" ? "What's New" : this.primaryLabel;
       const value = this.working && item === "primary" ? 145 : selected ? 245 : 190;
-      image.drawText(font, x + 11, y + 5, truncateText(font, label, width - 18), value);
+      image.drawText(font, x + 11, y + 5, truncateText(font, tr(label), width - 18), value);
     },
   });
   /** The primary action's label for the paint in progress. */
@@ -82,30 +83,30 @@ export class EvenHubStoreDetailLayer implements Layer {
     const buildLines = (textWidth: number): { text: string; value: number; gapAfter: number }[] => {
       const lines: { text: string; value: number; gapAfter: number }[] = [];
       lines.push({ text: truncateText(font, this.app.name, textWidth), value: 235, gapAfter: 2 });
-      const creator = this.app.creatorName ? `by ${this.app.creatorName}` : this.app.packageId;
+      const creator = this.app.creatorName ? trFormat("by {0}", this.app.creatorName) : this.app.packageId;
       lines.push({ text: truncateText(font, creator, textWidth), value: 130, gapAfter: 6 });
-      const summary = this.app.tagline || this.app.description || "No description supplied.";
+      const summary = this.app.tagline || this.app.description || tr("No description supplied.");
       const summaryLines = wrapText(font, summary, textWidth).slice(0, 3);
       for (const [index, line] of summaryLines.entries()) {
         lines.push({ text: line, value: 205, gapAfter: index === summaryLines.length - 1 ? 4 : 0 });
       }
       const metadata = [
-        `${formatCount(this.app.installCount)} installs  ·  ${formatCount(this.app.likeCount)} likes`,
-        this.app.version ? `Version ${this.app.version}${this.app.fileSize ? `  ·  ${formatBytes(this.app.fileSize)}` : ""}` : "",
-        this.app.categories.length ? `Categories: ${this.app.categories.join(", ")}` : "",
-        this.app.firstPublishedAt ? `Published: ${formatDate(this.app.firstPublishedAt)}` : "",
+        trFormat("{0} installs  ·  {1} likes", formatCount(this.app.installCount), formatCount(this.app.likeCount)),
+        this.app.version ? trFormat("Version {0}{1}", this.app.version, this.app.fileSize ? `  ·  ${formatBytes(this.app.fileSize)}` : "") : "",
+        this.app.categories.length ? trFormat("Categories: {0}", this.app.categories.join(", ")) : "",
+        this.app.firstPublishedAt ? trFormat("Published: {0}", formatDate(this.app.firstPublishedAt)) : "",
       ].filter(Boolean);
       for (const line of metadata) {
         lines.push({ text: truncateText(font, line, textWidth), value: 125, gapAfter: 0 });
       }
       if (installed && !this.status) {
         const standing = describeUpdate(installed, this.app);
-        const note = standing.packageMissing
-          ? "  ·  package missing, reinstall"
+        const text = standing.packageMissing
+          ? trFormat("Installed version {0}  ·  package missing, reinstall", installed.version)
           : standing.updateAvailable
-            ? "  ·  update available"
-            : "";
-        lines.push({ text: truncateText(font, `Installed version ${installed.version}${note}`, textWidth), value: 155, gapAfter: 0 });
+            ? trFormat("Installed version {0}  ·  update available", installed.version)
+            : trFormat("Installed version {0}", installed.version);
+        lines.push({ text: truncateText(font, text, textWidth), value: 155, gapAfter: 0 });
       }
       if (this.status) {
         lines.push({ text: truncateText(font, this.status, textWidth), value: 180, gapAfter: 0 });
@@ -161,11 +162,11 @@ export class EvenHubStoreDetailLayer implements Layer {
 
       const action = this.actions.selectedItem;
       if (action === "about") {
-        ctx.stack.push(new TextViewerLayer(this.app.description || "No description supplied.", "About"));
+        ctx.stack.push(new TextViewerLayer(this.app.description || tr("No description supplied."), tr("About")));
         return;
       }
       if (action === "whats-new") {
-        ctx.stack.push(new TextViewerLayer(this.app.changelog || "No release notes supplied.", "What's New"));
+        ctx.stack.push(new TextViewerLayer(this.app.changelog || tr("No release notes supplied."), tr("What's New")));
         return;
       }
 
@@ -203,10 +204,10 @@ export class EvenHubStoreDetailLayer implements Layer {
         },
       });
       if (!result) {
-        this.status = "Installation canceled.";
+        this.status = tr("Installation canceled.");
         return;
       }
-      this.status = "Installed";
+      this.status = tr("Installed");
       this.options.onInstalled?.(result);
       ctx.actions.requestRender();
       await this.options.launchApp(installedEvenHubAppId(result.packageId));

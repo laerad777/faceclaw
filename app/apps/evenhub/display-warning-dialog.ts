@@ -1,4 +1,5 @@
 import { wrapText } from "../../graphics/textwrap";
+import { tr, trFormat } from "../../i18n/ko";
 import { type LayerContext } from "../../ui/layers";
 import { lineStep } from "../../ui/metrics";
 import { ScrollingDialogLayer, type DialogBody, type DialogRow } from "./scrolling-dialog";
@@ -26,13 +27,15 @@ export class EvenHubDisplayWarningLayer extends ScrollingDialogLayer {
   protected bodyRows({ image, font, left, textWidth }: DialogBody): DialogRow[] {
     const step = lineStep(font);
     const rows: DialogRow[] = [];
-    for (const line of wrapText(font, "Compatibility warning", textWidth)) {
+    for (const line of wrapText(font, tr("Compatibility warning"), textWidth)) {
       rows.push({ height: step + 2, draw: (top) => image.drawText(font, left, top, line, 235) });
     }
     rows[rows.length - 1]!.height += 6;
-    const message =
-      `${this.appName} is an EvenHub app, made for Even Realities glasses. It will not display correctly ` +
-      "on the RayNeo iO, because the iO's screen has a different resolution.";
+    const message = trFormat(
+      "{0} is an EvenHub app, made for Even Realities glasses. It will not display correctly " +
+      "on the RayNeo iO, because the iO's screen has a different resolution.",
+      this.appName,
+    );
     // One row per wrapped line, so a large font scrolls line by line.
     const lines = wrapText(font, message, textWidth);
     for (let index = 0; index < lines.length; index++) {

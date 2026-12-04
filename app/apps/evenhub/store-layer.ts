@@ -1,6 +1,7 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { truncateText, wrapText } from "../../graphics/textwrap";
+import { tr, trFormat } from "../../i18n/ko";
 import { directionalFallback, GESTURE_CLICK, isDirectionalInput, type InputEvent } from "../../ui/gestures";
 import { type Layer, type LayerActions, type LayerContext, type LayerStack } from "../../ui/layers";
 import { drawSelectionHighlight, type MenuItem } from "../../ui/menu";
@@ -227,14 +228,14 @@ export class EvenHubStoreLayer implements Layer {
     image.drawText(font, textX, titleY, "EvenHub", 220);
 
     if (this.showingLogin) {
-      image.drawText(font, textX, titleY + lineStep(font), truncateText(font, this.loginStatus, textWidth), 125);
+      image.drawText(font, textX, titleY + lineStep(font), truncateText(font, tr(this.loginStatus), textWidth), 125);
       const message = this.loginBusy
-        ? "Signing in..."
-        : "Enter your Even account email and password in the phone app.";
+        ? tr("Signing in...")
+        : tr("Enter your Even account email and password in the phone app.");
       for (const [index, line] of wrapText(font, message, textWidth).entries()) {
         image.drawText(font, textX, headerBottom + 16 + index * lineStep(font), line, 190);
       }
-      image.drawText(font, textX, height - padding.bottom - font.lineHeight, `${GESTURE_CLICK} log in`, 105);
+      image.drawText(font, textX, height - padding.bottom - font.lineHeight, trFormat("{0} log in", GESTURE_CLICK), 105);
       return image;
     }
 
@@ -245,7 +246,7 @@ export class EvenHubStoreLayer implements Layer {
     image.drawText(font, textX, titleY + lineStep(font), truncateText(font, subtitle, textWidth), 125);
 
     if (tab.rows.length === 0) {
-      const message = tab.loading ? "Loading..." : this.emptyMessage(this.activeTab, tab);
+      const message = tab.loading ? tr("Loading...") : this.emptyMessage(this.activeTab, tab);
       for (const [index, line] of wrapText(font, message, textWidth).slice(0, 3).entries()) {
         image.drawText(font, textX, headerBottom + 22 + index * lineStep(font), line, 190);
       }
@@ -280,10 +281,10 @@ export class EvenHubStoreLayer implements Layer {
     const { textX, textWidth, titleY, bottom: headerBottom } = headerLayout(viewport, font);
     image.drawText(font, textX, titleY, "EvenHub", 220);
     if (this.unavailablePackageName) {
-      const status = `${this.unavailablePackageName}'s package is missing.`;
+      const status = trFormat("{0}'s package is missing.", this.unavailablePackageName);
       image.drawText(font, textX, titleY + lineStep(font), truncateText(font, status, textWidth), 125);
     }
-    const message = "Using the Even Realities app store requires Even Realities glasses.";
+    const message = tr("Using the Even Realities app store requires Even Realities glasses.");
     for (const [index, line] of wrapText(font, message, textWidth).entries()) {
       image.drawText(font, textX, headerBottom + 16 + index * lineStep(font), line, 190);
     }
@@ -313,28 +314,33 @@ export class EvenHubStoreLayer implements Layer {
 
   private tabLabel(tab: StoreTab): string {
     const label = TABS.find((entry) => entry.id === tab)!.label;
-    if (tab !== "updates") return label;
+    // The Korean table's "Top" is the top edge, not this tab's "most popular", so that tab stays as written.
+    if (tab === "top") return label;
+    const translated = tr(label);
+    if (tab !== "updates") return translated;
     const updates = this.tabs.updates;
     const count = updates.rows.filter(isInstalledAppRow).length;
-    return updates.loaded && count > 0 ? `${label} (${count})` : label;
+    return updates.loaded && count > 0 ? `${translated} (${count})` : translated;
   }
 
   private subtitle(tab: StoreTab, state: TabState): string {
     const count = state.rows.length;
     switch (tab) {
       case "top":
-        return state.total ? `${count} of ${state.total} public apps` : count ? `${count} public apps` : "Public apps by popularity";
+        return state.total
+          ? trFormat("{0} of {1} public apps", count, state.total)
+          : count ? trFormat("{0} public apps", count) : tr("Public apps by popularity");
       case "new":
-        return count ? `${count} newest apps` : "Recently published apps";
+        return count ? trFormat("{0} newest apps", count) : tr("Recently published apps");
       case "search": {
         const results = count - 1;
-        if (!state.query) return "Search public apps";
-        return results === 1 ? `1 result for "${state.query}"` : `${results} results for "${state.query}"`;
+        if (!state.query) return tr("Search public apps");
+        return results === 1 ? trFormat("1 result for \"{0}\"", state.query) : trFormat("{0} results for \"{1}\"", results, state.query);
       }
       case "updates": {
-        if (!state.loaded) return "Installed apps with newer versions";
+        if (!state.loaded) return tr("Installed apps with newer versions");
         const apps = state.rows.filter(isInstalledAppRow).length;
-        return apps === 0 ? "All installed apps are up to date" : apps === 1 ? "1 app needs attention" : `${apps} apps need attention`;
+        return apps === 0 ? tr("All installed apps are up to date") : apps === 1 ? tr("1 app needs attention") : trFormat("{0} apps need attention", apps);
       }
     }
   }
@@ -344,10 +350,10 @@ export class EvenHubStoreLayer implements Layer {
     switch (tab) {
       case "updates":
         return getInstalledEvenHubApps().length === 0
-          ? "No apps are installed from EvenHub."
-          : "Every installed app is at its latest version.";
+          ? tr("No apps are installed from EvenHub.")
+          : tr("Every installed app is at its latest version.");
       default:
-        return "No apps returned.";
+        return tr("No apps returned.");
     }
   }
 
@@ -440,7 +446,7 @@ export class EvenHubStoreLayer implements Layer {
         if (uninstallEvenHubPackage(packageId)) {
           this.options.appendLog(`evenhub store: forgot missing package ${packageId}`);
           this.removeUpdateRow(packageId);
-          this.tabs.updates.status = `Forgot ${name}.`;
+          this.tabs.updates.status = trFormat("Forgot {0}.", name);
         }
         return;
       }
@@ -566,7 +572,7 @@ export class EvenHubStoreLayer implements Layer {
     if (tab === "search" && !state.query) return;
     if (tab === "updates") return;
     state.loading = true;
-    state.status = state.rows.length ? "Loading more apps..." : "Loading apps...";
+    state.status = tr(state.rows.length ? "Loading more apps..." : "Loading apps...");
     ctx.actions.requestRender();
     try {
       const page = await this.fetchPage(tab, state.nextPage, state.query);
@@ -626,13 +632,13 @@ export class EvenHubStoreLayer implements Layer {
     state.status = "";
     const installedCount = getInstalledEvenHubApps().length;
     if (!quiet) {
-      state.status = installedCount ? `Checking ${installedCount} installed apps...` : "";
+      state.status = installedCount ? trFormat("Checking {0} installed apps...", installedCount) : "";
       ctx.actions.requestRender();
     }
     try {
       const updates = await checkForEvenHubUpdates((done, total) => {
         if (quiet) return;
-        state.status = `Checking installed apps (${done}/${total})...`;
+        state.status = trFormat("Checking installed apps ({0}/{1})...", done, total);
         ctx.actions.requestRender();
       });
       const rows: StoreRow[] = updates.map((update) =>
@@ -686,7 +692,7 @@ export class EvenHubStoreLayer implements Layer {
           const result = await installStoreApp(ctx, row.app, {
             appendLog: this.options.appendLog,
             onStatus: (status) => {
-              state.status = prefix + (status || "Confirm permissions on the glasses...");
+              state.status = prefix + (status || tr("Confirm permissions on the glasses..."));
               ctx.actions.requestRender();
             },
           });
@@ -694,7 +700,7 @@ export class EvenHubStoreLayer implements Layer {
             installed++;
             this.onInstalled(result);
           } else {
-            failures.push(`${row.app.name} (declined)`);
+            failures.push(trFormat("{0} (declined)", row.app.name));
           }
         } catch (error) {
           // An expired session fails every remaining update the same way.
@@ -705,8 +711,8 @@ export class EvenHubStoreLayer implements Layer {
         }
       }
       state.status = failures.length
-        ? `Updated ${installed}; skipped ${failures.join(", ")}`
-        : installed === 1 ? "Updated 1 app." : `Updated ${installed} apps.`;
+        ? trFormat("Updated {0}; skipped {1}", installed, failures.join(", "))
+        : installed === 1 ? tr("Updated 1 app.") : trFormat("Updated {0} apps.", installed);
     } finally {
       this.updatingAll = false;
       this.setUpdateRows(this.tabs.updates, this.tabs.updates.rows);
@@ -745,7 +751,7 @@ export class EvenHubStoreLayer implements Layer {
     this.options.appendLog(`evenhub store: session rejected: ${message}`);
     if (this.closed) return true;
     ctx.stack.clearToBase();
-    this.enterLogin(ctx, `Signed out: ${message}`, false);
+    this.enterLogin(ctx, trFormat("Signed out: {0}", message), false);
     return true;
   }
 
@@ -843,7 +849,7 @@ export class EvenHubStoreLayer implements Layer {
       if (this.closed) return;
       const message = cleanError(error);
       this.options.appendLog(`evenhub store login failed: ${message}`);
-      this.loginStatus = `Login failed: ${message}`;
+      this.loginStatus = trFormat("Login failed: {0}", message);
       evenHubLoginPasswordSetting.set("");
       this.openCredentialEditor(ctx);
     } finally {
@@ -860,25 +866,25 @@ function rowText(row: StoreRow): { title: string; detail: string; titleValue: nu
     case "search-query": {
       const query = evenHubSearchQuerySetting.get();
       return {
-        title: query ? `Search: ${query}` : "Search: (enter a query)",
-        detail: "Click to type on the phone, or use voice input.",
+        title: query ? trFormat("Search: {0}", query) : tr("Search: (enter a query)"),
+        detail: tr("Click to type on the phone, or use voice input."),
         titleValue: 200,
       };
     }
     case "update-all":
       return {
-        title: row.busy ? "Updating..." : "Update All",
+        title: tr(row.busy ? "Updating..." : "Update All"),
         detail: row.busy
-          ? "Installing updates; progress is shown above."
-          : row.count === 1 ? "Install the 1 available update" : `Install all ${row.count} available updates`,
+          ? tr("Installing updates; progress is shown above.")
+          : row.count === 1 ? tr("Install the 1 available update") : trFormat("Install all {0} available updates", row.count),
         titleValue: row.busy ? 150 : 230,
       };
     case "orphan":
       return {
         title: row.update.installed.name,
         detail: row.update.error
-          ? `Package missing · store lookup failed: ${row.update.error}`
-          : "Package missing · not in the store · click to forget",
+          ? trFormat("Package missing · store lookup failed: {0}", row.update.error)
+          : tr("Package missing · not in the store · click to forget"),
         titleValue: 170,
       };
     case "app": {
@@ -886,13 +892,13 @@ function rowText(row: StoreRow): { title: string; detail: string; titleValue: nu
       if (!update) {
         return {
           title: app.name,
-          detail: app.tagline || `${app.creatorName} · ${formatCount(app.installCount)} installs`,
+          detail: app.tagline || trFormat("{0} · {1} installs", app.creatorName, formatCount(app.installCount)),
           titleValue: 215,
         };
       }
       const detail = update.packageMissing
-        ? `Package missing · reinstall ${app.version ? `version ${app.version}` : ""}`.trim()
-        : `Version ${update.installed.version} installed · ${app.version} available`;
+        ? app.version ? trFormat("Package missing · reinstall version {0}", app.version) : tr("Package missing · reinstall")
+        : trFormat("Version {0} installed · {1} available", update.installed.version, app.version);
       return { title: app.name, detail, titleValue: 215 };
     }
   }

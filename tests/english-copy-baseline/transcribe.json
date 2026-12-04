@@ -1,7 +1,6 @@
 [
   ["app/apps/transcribe/time-picker.ts","jump"],
   ["app/apps/transcribe/transcribe-app.ts","Jump to time"],
-  ["app/apps/transcribe/transcribe-app.ts","Pause"],
   ["app/apps/transcribe/transcribe-app.ts","Restart from 0:00"],
   ["app/apps/transcribe/transcribe-app.ts","Resume"],
   ["app/apps/transcribe/transcribe-settings.ts","1 (mixed)"],
