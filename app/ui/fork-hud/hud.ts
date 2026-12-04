@@ -24,9 +24,9 @@ import { drawHudIcon } from "./hud-icons";
 
 /** The focused thing: the selected item, the answer, the clock, the distance. (4-bit level 15.) */
 export const HUD_HI = 255;
-/** Body text, unselected items, the clock in the top bar. (Level 9.) */
+/** Body text, unselected items, the title and clock in the top bar, gesture words. (Level 9.) */
 export const HUD_MID = 144;
-/** Rules, the title and battery figures in the top bar, gesture marks and words, read items. (Level 5.) */
+/** Rules, battery figures, gesture marks, read items. (Level 5.) */
 export const HUD_LO = 80;
 
 /** The left axis, and the margin from the right edge to the right axis. */
@@ -209,7 +209,7 @@ export function drawHudHints(image: GrayImage, hints: readonly HudHint[]): void 
     const mark = gestureMark(gesture, HUD_LO);
     image.drawImage(mark, x + MARK_CELL - mark.width, baseline - MARK_RISE);
     const wordX = x + MARK_CELL + WORD_GAP;
-    x = wordX + Math.round(hudText(image, wordX, baseline, tr(word), HUD_SIZE_HINT, HUD_LO)) + NEXT_GAP;
+    x = wordX + Math.round(hudText(image, wordX, baseline, tr(word), HUD_SIZE_HINT, HUD_MID)) + NEXT_GAP;
   }
 }
 
@@ -233,7 +233,7 @@ function drawHudStatus(image: GrayImage, status: HudStatus): void {
 
 /** The top bar: the title (English source), the status, and the rule under them. */
 export function drawHudTopBar(image: GrayImage, title: string, status: HudStatus): void {
-  hudText(image, HUD_X0, HUD_CHROME_BASELINE, tr(title), HUD_SIZE_CHROME, HUD_LO);
+  hudText(image, HUD_X0, HUD_CHROME_BASELINE, tr(title), HUD_SIZE_CHROME, HUD_MID);
   drawHudStatus(image, status);
   image.fillRect(HUD_X0, HUD_CHROME_RULE_Y, hudRight(image) - HUD_X0, HUD_RULE, HUD_LO);
 }
