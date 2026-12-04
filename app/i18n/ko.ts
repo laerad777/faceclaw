@@ -26,8 +26,8 @@
  */
 import { getStringSetting, setStringSetting } from "../native/settings-store";
 
-// The iOS native sentences (App_Resources/iOS/src/FaceclawLocalization.m) read the same
-// setting, with the same default; keep the key and values in sync there.
+// The iOS native sentences (App_Resources/iOS/src/FaceclawLocalization.m and .swift) read
+// the same setting, with the same default; keep the key and values in sync there.
 export const UI_LANGUAGE_KEY = "ui.language";
 export type UiLanguage = "ko" | "en";
 export const DEFAULT_UI_LANGUAGE: UiLanguage = "ko";
@@ -39,7 +39,7 @@ const TABLE: Record<string, string> = {
   // ---- Launcher and app titles ----
   "AI Chat": "AI 대화",
   "Notifications": "알림",
-  "Glanceboard": "한눈보드",
+  "Glanceboard": "대시보드",
   "Navigate": "내비",
   "Music": "음악",
   "Terminal": "터미널",
@@ -402,7 +402,7 @@ const TABLE: Record<string, string> = {
   "Make a U-turn": "유턴",
   "Compact HUD": "간결 HUD",
   "One-glance layouts for the launcher, AI Chat, Notifications, Glanceboard, Navigate and the ring menu (hold the ring). Off restores the original screens.":
-    "런처, AI 대화, 알림, 한눈보드, 내비와 링 메뉴(링 길게 누르기)를 한눈에 보는 화면으로 바꿉니다. 끄면 원래 화면으로 돌아갑니다.",
+    "런처, AI 대화, 알림, 대시보드, 내비와 링 메뉴(링 길게 누르기)를 한눈에 보는 화면으로 바꿉니다. 끄면 원래 화면으로 돌아갑니다.",
   "Korean font": "한글 글꼴",
   "Draws Korean in Noto Sans KR at any size, bold in bold faces. Off uses the glasses font: light only, at most 20 px. Applies after Faceclaw restarts.":
     "한글을 크기와 관계없이 Noto Sans KR로 표시하고, 굵은 글꼴에서는 굵게 표시합니다. 끄면 안경 글꼴(가는 글씨, 최대 20px)을 씁니다. Faceclaw를 다시 시작하면 적용됩니다.",
@@ -448,7 +448,7 @@ const TABLE: Record<string, string> = {
   "All Files Access": "모든 파일 접근",
   "Needed to browse and view files in the Files app on the glasses.": "안경의 파일 앱에서 파일을 찾아보고 여는 데 필요합니다.",
   "Optional: display upcoming events in Calendar and Glanceboard on your glasses. Choose Full Access when asked.":
-    "선택 사항: 안경의 캘린더와 한눈보드에 다가오는 일정을 표시합니다. 권한을 물으면 전체 접근 허용을 고르세요.",
+    "선택 사항: 안경의 캘린더와 대시보드에 다가오는 일정을 표시합니다. 권한을 물으면 전체 접근 허용을 고르세요.",
   "Optional: show and control what's playing in Apple Music, and play your music library, from the glasses.":
     "선택 사항: 안경에서 Apple Music의 재생 중인 곡을 보고 제어하며, 보관함의 음악을 재생합니다.",
   "Faceclaw uses Bluetooth to communicate with your smart glasses. Calendar and Apple Music access are optional. Tap a card to allow access; a checkmark means access is allowed.":
@@ -655,7 +655,7 @@ const TABLE: Record<string, string> = {
   "Whether the top-bar clock and other times of day, such as Navigate's arrival time, show 24-hour or 12-hour time.":
     "상단 바 시계와 내비 도착 시간 같은 시각을 24시간제로 표시할지 12시간제로 표시할지 정합니다.",
   "Whether the Weather app, its top-bar indicator, and the Glanceboard's system card show temperatures in Fahrenheit or Celsius.":
-    "날씨 앱, 상단 바의 날씨 표시, 한눈보드 시스템 카드의 기온을 화씨로 표시할지 섭씨로 표시할지 정합니다.",
+    "날씨 앱, 상단 바의 날씨 표시, 대시보드 시스템 카드의 기온을 화씨로 표시할지 섭씨로 표시할지 정합니다.",
   "Whether the Weather app shows wind speed in mph or km/h, and the Navigate app shows distances in miles and feet or kilometers and meters.":
     "날씨 앱의 풍속을 mph와 km/h 중 무엇으로, 내비 앱의 거리를 마일과 피트, 킬로미터와 미터 중 무엇으로 표시할지 정합니다.",
   "Where the open-app icons go. Left and right take a column beside windows; bottom puts a row beneath the window, which makes full-height windows a little shorter; popup shows them only while you're in the app switcher, in a box over the dimmed window. Bottom and popup leave room at the sides to set the display's depth. Open apps reopen at their new size when a change resizes windows.":
@@ -1369,6 +1369,96 @@ const TABLE: Record<string, string> = {
   "No Nightscout data available.": "Nightscout 데이터가 없습니다.",
   "Refresh": "새로 고침",
   "Nightscout settings": "Nightscout 설정",
+
+  // ---- Dashboard slot picker and font pickers ----
+  "Top left": "왼쪽 위",
+  "Top right": "오른쪽 위",
+  "Middle left": "왼쪽 가운데",
+  "Middle right": "오른쪽 가운데",
+  "Bottom left": "왼쪽 아래",
+  "Bottom right": "오른쪽 아래",
+  "Glanceboard font": "대시보드 글꼴",
+  "UI font": "UI 글꼴",
+  "Terminal font": "터미널 글꼴",
+  "Font Face": "글꼴 종류",
+  "Weight": "굵기",
+  "Size": "크기",
+  "Same as UI font": "UI 글꼴과 같음",
+  "Line height: {0}px": "줄 높이: {0}px",
+
+  // ---- Voice, assistant and keyboard dialogs (ui/shell/input-dialog.ts) ----
+  "Starting microphone...": "마이크를 켜는 중...",
+  "Sending...": "보내는 중...",
+  "Send, continue, or discard?": "보내기, 계속, 버리기 중 선택",
+  "Continue (Needs LLM API key)": "계속(LLM API 키 필요)",
+  "Finishing transcription...": "음성 인식을 마무리하는 중...",
+  "Continuation cancelled": "계속하기 취소됨",
+  "Refinement cancelled": "다듬기 취소됨",
+  "Listening...": "듣는 중...",
+  "No follow-up heard": "추가로 들린 말 없음",
+  "Refining...": "다듬는 중...",
+  "Say more, or describe an edit...": "더 말하거나 고칠 내용을 말하세요...",
+  "(no speech detected)": "(인식된 말 없음)",
+  "Thinking...": "생각하는 중...",
+  "(no reply)": "(응답 없음)",
+  "Cancelled": "취소됨",
+  "Follow-up": "이어서 묻기",
+  "Type on the phone": "휴대폰에서 입력하세요",
+  "(nothing typed yet)": "(아직 입력한 내용 없음)",
+
+  // ---- Voice capture statuses the dialog shows (native/voice-control*.ts, the STT clients, VoiceCaptureSession.kt) ----
+  "Waiting for microphone permission...": "마이크 권한을 기다리는 중...",
+  "Allow microphone access in the prompt on your phone.": "휴대폰에 뜬 요청에서 마이크 접근을 허용하세요.",
+  "Microphone access denied.": "마이크 접근이 거부되었습니다.",
+  "Enable the microphone for Faceclaw in the phone's app settings, then try again.":
+    "휴대폰의 앱 설정에서 Faceclaw의 마이크를 켠 뒤 다시 시도하세요.",
+  "Voice input couldn't start.": "음성 입력을 시작하지 못했습니다.",
+  "Opening the recording...": "녹음을 여는 중...",
+  "Voice control stopped.": "음성 제어가 멈췄습니다.",
+  "Waiting for the glasses...": "안경을 기다리는 중...",
+  "Connecting to ElevenLabs...": "ElevenLabs에 연결하는 중...",
+  "Connecting to OpenAI...": "OpenAI에 연결하는 중...",
+  "Connecting to Soniox...": "Soniox에 연결하는 중...",
+  "Connecting to Whisper server...": "Whisper 서버에 연결하는 중...",
+  "Listening (ElevenLabs)...": "듣는 중(ElevenLabs)...",
+  "Listening (OpenAI)...": "듣는 중(OpenAI)...",
+  "Listening (Soniox)...": "듣는 중(Soniox)...",
+  "Listening (on-device)...": "듣는 중(기기 내장)...",
+  "Listening (Whisper server)...": "듣는 중(Whisper 서버)...",
+  "Listening (cloud)...": "듣는 중(클라우드)...",
+  "On-device transcription failed.": "기기 내장 음성 인식에 실패했습니다.",
+  "Whisper server URL is not a valid http(s) address.": "Whisper 서버 URL이 올바른 http(s) 주소가 아닙니다.",
+  "Whisper server lists no models; set the model in Settings > Voice.":
+    "Whisper 서버에 모델 목록이 없습니다. 설정 > 음성에서 모델을 지정하세요.",
+  "Voice control is already listening.": "음성 제어가 이미 듣고 있습니다.",
+  "Voice control needs an active G2 connection.": "음성 제어에는 G2 연결이 필요합니다.",
+  "Could not start G2 microphone input.": "G2 마이크 입력을 시작하지 못했습니다.",
+  "Voice model not downloaded (see Settings > Voice).": "음성 모델을 내려받지 않았습니다(설정 > 음성 참고).",
+  "Loading transcription model...": "음성 인식 모델을 불러오는 중...",
+  "Could not start the phone microphone.": "휴대폰 마이크를 켜지 못했습니다.",
+  "The phone microphone stopped.": "휴대폰 마이크가 멈췄습니다.",
+  "Could not start the glasses microphone array.": "안경 마이크 배열을 켜지 못했습니다.",
+  "Waiting for the glasses microphones...": "안경 마이크 배열을 기다리는 중...",
+  "Waiting for the glasses microphone...": "안경 마이크를 기다리는 중...",
+  "Replay finished.": "재생이 끝났습니다.",
+  "Waiting for the glasses microphone\u2026": "안경 마이크를 기다리는 중...",
+  "Voice input ready.": "음성 입력 준비가 되었습니다.",
+  "Open Faceclaw on the phone once to allow Speech Recognition.": "휴대폰에서 Faceclaw를 한 번 열어 음성 인식을 허용하세요.",
+  "Allow Speech Recognition for Faceclaw in iPhone Settings.": "iPhone 설정에서 Faceclaw의 음성 인식을 허용하세요.",
+  "Open Faceclaw on the phone to allow microphone access.": "휴대폰에서 Faceclaw를 열어 마이크 접근을 허용하세요.",
+  "Allow Microphone access for Faceclaw in iPhone Settings.": "iPhone 설정에서 Faceclaw의 마이크 접근을 허용하세요.",
+  "No microphone audio received. Reconnect the glasses and try again.":
+    "마이크 오디오가 들어오지 않았습니다. 안경을 다시 연결한 뒤 다시 시도하세요.",
+  "Paused while Faceclaw is in the background.": "Faceclaw가 백그라운드에 있는 동안 일시 정지했습니다.",
+  "Phone voice input stopped.": "휴대폰 음성 입력이 멈췄습니다.",
+  "Recognizing\u2026": "인식하는 중...",
+  "Glasses disconnected. Start voice input again after reconnecting.":
+    "안경 연결이 해제되었습니다. 다시 연결한 뒤 음성 입력을 다시 시작하세요.",
+  "Glasses disconnected. Transcription resumes when they reconnect.":
+    "안경 연결이 해제되었습니다. 다시 연결되면 음성 인식이 이어집니다.",
+  "Ready to send": "보낼 준비 됨",
+  "Listening on phone\u2026 {0}s": "휴대폰에서 듣는 중... {0}초",
+  "Listening on glasses\u2026 {0}s": "안경에서 듣는 중... {0}초",
 };
 
 /** Gesture glyphs (ui/gestures.ts) spelled out in Korean hints, where words read better than the glyphs. */

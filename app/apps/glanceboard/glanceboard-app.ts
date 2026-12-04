@@ -321,7 +321,7 @@ function openSlotPicker(ctx: LayerContext, slotIndex: number): void {
       menuCtx.stack.pop();
     },
     render: ({ image, x, y }) => {
-      image.drawText(getDefaultSmallFont(), x, y + LIST_ROW_TEXT_INSET, `${setting.displayValue(value)}${setting.get() === value ? " *" : ""}`, 200);
+      image.drawText(getDefaultSmallFont(), x, y + LIST_ROW_TEXT_INSET, `${tr(setting.displayValue(value))}${setting.get() === value ? " *" : ""}`, 200);
     },
   }));
   openModalMenu(ctx, setting.label, items, Math.max(0, setting.values.indexOf(current)));

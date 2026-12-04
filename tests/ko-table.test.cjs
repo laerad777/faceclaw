@@ -15,9 +15,10 @@ const { i18n } = require('./helpers/i18n.cjs');
 const ROOT = path.join(__dirname, '..');
 
 // PR #12 is the branch point. PR CI also tests GitHub's merge with main, where
-// PR #13 renames Glanceboard in Korean and replaces "New notifications" with
-// the "No events" and "No notifications" empty states. Pin each full baseline.
-const PR12 = { count: 609, hash: '35723a7eb0fbfacfd9210adbf68a783601536cc8394a055989a1ea0a40f83cba' };
+// PR #13 replaces "New notifications" with the "No events" and "No
+// notifications" empty states. Both rename Glanceboard 대시보드 in Korean (#13
+// first, this branch to match, so the merge takes either). Pin each full baseline.
+const PR12 = { count: 609, hash: '9dfed2fc7dc55c1c184d97f693abbebd8c5062ef6e583987a7cee7ecef6c9cbe' };
 const PR13 = { count: 610, hash: 'fd7168c87a97a035a482ae1729fed1fdd5c6ff2408d24ee1371969384adb02b6' };
 
 /** TABLE's entries, read from the source (the module keeps the table private). */
@@ -77,7 +78,9 @@ function appStrings() {
   for (const file of [
     "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/FlashPromptFlow.kt",
     "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/OtaFlashFlow.kt",
-    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/rayneo/RayNeoIoFlashFlow.kt"
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/rayneo/RayNeoIoFlashFlow.kt",
+    // Voice capture statuses, shown by the voice dialog through tr().
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/audio/VoiceCaptureSession.kt",
   ]) {
     const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
     for (const match of source.matchAll(/"[^"\n]*"(?:\s*\+\s*"[^"\n]*")*/g)) {
@@ -125,15 +128,16 @@ test('Korean values keep the slots of their keys and only the characters the gla
 test('the Korean table keeps one glossary', () => {
   const values = tableEntries().map(([, value]) => value);
   const offenders = (pattern) => values.filter((value) => pattern.test(value));
-  // phone = 휴대폰, watch = 워치, assistant = 어시스턴트, Bluetooth stays Latin, swipe = 밀기, calendar = 캘린더.
+  // phone = 휴대폰, watch = 워치, assistant = 어시스턴트, Bluetooth stays Latin, swipe = 밀기, calendar = 캘린더,
+  // Glanceboard = 대시보드.
   assert.deepEqual(offenders(/(^|[^대])폰/), []);
   assert.deepEqual(offenders(/시계 (리모컨|앱|입력)|시계에|시계로/), []);
   assert.deepEqual(offenders(/비서/), []);
-  assert.deepEqual(offenders(/블루투스|스와이프|달력|연결 끊/), []);
-  assert.deepEqual(values.slice(inherited.count).filter(value => value.includes('한눈보드')), []);
+  assert.deepEqual(offenders(/블루투스|스와이프|달력|연결 끊|한눈보드/), []);
   // Product names stay as written.
   const { tr } = i18n('ko');
   for (const name of ['EvenHub', 'Faceclaw', 'Apple Watch']) assert.equal(tr(name), name);
+  assert.equal(tr('Glanceboard'), '대시보드');
 });
 
 test('every Korean value, run through tr()/trFormat(), is whole Korean the lens font draws; English reads as the key', () => {
@@ -145,7 +149,7 @@ test('every Korean value, run through tr()/trFormat(), is whole Korean the lens 
   for (let lead = 0xb0; lead <= 0xc8; lead++) {
     for (let trail = 0xa1; trail <= 0xfe; trail++) ksx.add(euckr.decode(new Uint8Array([lead, trail])));
   }
-  const banned = [/(^|[^대])폰/, /시계 (리모컨|앱|입력)|시계에|시계로/, /비서/, /블루투스|스와이프|달력|연결 끊/];
+  const banned = [/(^|[^대])폰/, /시계 (리모컨|앱|입력)|시계에|시계로/, /비서/, /블루투스|스와이프|달력|연결 끊|한눈보드/];
   const edges = (text) => [text.match(/^\s*/)[0], text.match(/\s*$/)[0]];
   for (const [index, [key, value]] of tableEntries().entries()) {
     assert.notEqual(value.trim(), '', `value of ${key}`);
@@ -157,10 +161,7 @@ test('every Korean value, run through tr()/trFormat(), is whole Korean the lens 
     assert.equal(en.trFormat(key, ...filler), fill(key), `English trFormat(${key})`);
     const korean = ko.trFormat(key, ...filler);
     assert.doesNotMatch(korean, /\{\d+\}/, `unfilled slot in ${key}`);
-    if (index >= inherited.count) {
-      assert.deepEqual(edges(value), edges(key), `leading/trailing whitespace of ${key}`);
-      assert.ok(!value.includes('한눈보드'), `glossary of ${key}`);
-    }
+    if (index >= inherited.count) assert.deepEqual(edges(value), edges(key), `leading/trailing whitespace of ${key}`);
     for (const pattern of banned) assert.doesNotMatch(value, pattern, `glossary of ${key}`);
     for (const ch of value.replace(/[\n\x20-\x7e]/g, '')) {
       assert.ok(ksx.has(ch), `${ch} of ${key} is outside KS X 1001`);
@@ -601,6 +602,69 @@ test('the dashboard (Glanceboard), Nightscout and text-edit screens paint in Kor
   assert.equal(text(en.edit).at(-1), '\u25cf\u25cf back');
 });
 
+test('the dashboard slot picker, the font picker and the voice dialog paint in Korean, and the original English with "en"', async () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const view = { width: 576, height: 288, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const screens = async (language) => {
+    let status = null;
+    const env = preview.createEnv(preview.REPO_ROOT, { language, overrides: {
+      'graphics/installed-fonts': { listInstalledFonts: () => [] },
+      'native/anthropic': { refineDictation() { return { cancel() {} }; } },
+      'native/voice-control': { voiceControlBridge: {
+        onTranscript: () => () => {}, onSpeechEnd: () => () => {}, cancelPushToTalk() {},
+        onStatus(listener) { status = listener; return () => {}; },
+      } },
+    } });
+    const pushed = [];
+    const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push: (layer) => pushed.push(layer) }, actions: { requestRender() {} } };
+    const paint = (layer) => captureText(env, (GrayImage) => layer.paint(ctx, () => new GrayImage(view.width, view.height)));
+
+    // A tap on the first slot of Select Contents opens its picker.
+    const { GlanceboardHomeLayer } = env.load('app/apps/glanceboard/glanceboard-app.ts');
+    const home = new GlanceboardHomeLayer(() => {});
+    home.focus = 'preview';
+    await home.handleInput({ type: 'click' }, ctx);
+    const slotPicker = paint(pushed.pop());
+
+    // The dashboard's font row, as Settings opens it (glanceboard-app.ts).
+    const { uiFontOverridePickerMenuItem } = env.load('app/ui/font-picker.ts');
+    uiFontOverridePickerMenuItem({ getSelection: () => null, setSelection() {} }, { title: 'Glanceboard font', description: '' }).onSelect(ctx);
+    const fontPicker = paint(pushed.pop());
+
+    // The voice dialog: starting, listening, then the menu once the button is released.
+    const { VoiceInputLayer } = env.load('app/ui/shell/voice-input.ts');
+    const voice = new VoiceInputLayer({ onClosed() {}, dismiss() {},
+      actions: { requestRender() {}, startVoiceCapture() {}, stopVoiceCapture() {} },
+      sendTargets: [{ id: 'assistant', label: 'Send to Assistant', onSend() {} }] });
+    voice.startCapture();
+    status({ status: 'Starting microphone...', listening: false, detail: 'Allow microphone access in the prompt on your phone.' });
+    const starting = paint(voice);
+    status({ status: 'Listening...', listening: true, detail: '' });
+    const listening = paint(voice);
+    voice.endCapture();
+    const menu = paint(voice);
+    return { slotPicker, fontPicker, starting, listening, menu };
+  };
+  const ko = await screens('ko'), en = await screens('en');
+  const text = (rows) => rows.map(({ value }) => value);
+
+  assert.deepEqual(text(ko.slotPicker).slice(0, 3), ['왼쪽 위', '비어 있음', '시스템 카드 *']);
+  assert.deepEqual(text(en.slotPicker).slice(0, 3), ['Top left', 'Empty', 'System card *']);
+
+  assert.deepEqual(text(ko.fontPicker).slice(0, 3), ['대시보드 글꼴', '글꼴', 'UI 글꼴과 같음']);
+  assert.deepEqual(text(en.fontPicker).slice(0, 3), ['Glanceboard font', 'Font', 'Same as UI font']);
+
+  assert.deepEqual(text(ko.starting), ['음성', '마이크를 켜는 중...', '휴대폰에 뜬 요청에서 마이크 접근을 허용하세요.', '더블탭 닫기']);
+  assert.deepEqual(text(en.starting), ['Voice', 'Starting microphone...', 'Allow microphone access in the prompt on your phone.', '\u25cf\u25cf close']);
+  assert.deepEqual(text(ko.listening).slice(0, 3), ['음성 \u25cf', '듣는 중...', '듣는 중...']);
+  assert.deepEqual(text(en.listening).slice(0, 3), ['Voice \u25cf', 'Listening...', 'Listening...']);
+  assert.deepEqual(text(ko.menu), ['음성', '보내기, 계속, 버리기 중 선택', '(인식된 말 없음)', '어시스턴트에게 보내기', '계속(LLM API 키 필요)', '버리기']);
+  assert.deepEqual(text(en.menu), ['Voice', 'Send, continue, or discard?', '(no speech detected)', 'Send to Assistant', 'Continue (Needs LLM API key)', 'Discard']);
+  for (const screen of [ko.slotPicker, ko.fontPicker, ko.starting, ko.listening, ko.menu]) {
+    for (const row of screen) assert.ok(row.right <= view.width, row.value);
+  }
+});
+
 test('Disconnect Other Apps reads in Korean with the Korean button names; English is the original copy', () => {
   const page = (language, { ios = false, glasses = 'g2', ring = false } = {}) => {
     const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
@@ -692,6 +756,14 @@ test('the native iOS sentences have Korean for every FaceclawLocalized() source,
   for (const file of fs.readdirSync(src).filter((name) => name.endsWith('.m'))) {
     for (const match of fs.readFileSync(path.join(src, file), 'utf8').matchAll(/FaceclawLocalized\(@"((?:[^"\\]|\\.)*)"\)/g)) sources.add(unescape(match[1]));
   }
+  // Swift looks up the same table through faceclawLocalized(); its user-facing messages
+  // (statuses and errors, not "log" events) all go through it.
+  for (const file of fs.readdirSync(src).filter((name) => name.endsWith('.swift'))) {
+    const swift = fs.readFileSync(path.join(src, file), 'utf8');
+    for (const match of swift.matchAll(/faceclawLocalized\("((?:[^"\\]|\\.)*)"\)/g)) sources.add(unescape(match[1]));
+    const raw = swift.split('\n').filter((line) => /\bfail\("|\bfailure\("\w+", "|"message": "/.test(line) && !line.includes('"kind": "log"'));
+    assert.deepEqual(raw, [], `${file}: messages outside faceclawLocalized()`);
+  }
   const strings = fs.readFileSync(path.join(ROOT, 'App_Resources/iOS/ko.lproj/FaceclawNative.strings'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   const entries = [...strings.matchAll(/^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/gm)].map((match) => [unescape(match[1]), unescape(match[2])]);
   assert.equal(entries.length, strings.split('\n').filter((line) => line.trim()).length, 'every line is one "key" = "value"; entry');
@@ -721,7 +793,12 @@ test('the native iOS sentences have Korean for every FaceclawLocalized() source,
       assert.ok(lvgl.lvglGlyph(lvglFont, ch.codePointAt(0)).length > 0, `${ch} of ${key} has no lens glyph`);
     }
   }
-  // The native lookup follows the same setting as tr(), so a language switch reaches both.
+  // The native lookups follow the same setting as tr(), so a language switch reaches all three.
   const native = fs.readFileSync(path.join(src, 'FaceclawLocalization.m'), 'utf8');
+  const swift = fs.readFileSync(path.join(src, 'FaceclawLocalization.swift'), 'utf8');
   assert.equal(native.match(/FaceclawUiLanguageKey = @"([^"]+)"/)[1], i18n('en').UI_LANGUAGE_KEY);
+  assert.equal(swift.match(/faceclawUiLanguageKey = "([^"]+)"/)[1], i18n('en').UI_LANGUAGE_KEY);
+  for (const [objc, swiftName] of [['FaceclawEnglish', 'faceclawEnglish'], ['FaceclawNativeTable', 'faceclawNativeTable'], ['FaceclawKoreanLocalization', 'faceclawKoreanLocalization']]) {
+    assert.equal(swift.match(new RegExp(`${swiftName} = "([^"]+)"`))[1], native.match(new RegExp(`${objc} = @"([^"]+)"`))[1], swiftName);
+  }
 });

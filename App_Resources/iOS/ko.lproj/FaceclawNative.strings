@@ -1,10 +1,10 @@
 /*
- * Korean for the sentences the native code (App_Resources/iOS/src/*.m) shows or
- * hands to the app, looked up by FaceclawLocalized() in the app's own UI language
- * (the "ui.language" setting), not the iPhone's. Keys are the English sources,
- * exactly as written in the .m files; English is the key itself. The glossary and
- * the characters allowed are those of app/i18n/ko.ts; tests/ko-table.test.cjs
- * checks both, and that each key is still a FaceclawLocalized() source.
+ * Korean for the sentences the native code (App_Resources/iOS/src/*.m, *.swift) shows
+ * or hands to the app, looked up by FaceclawLocalized() (faceclawLocalized() in Swift)
+ * in the app's own UI language (the "ui.language" setting), not the iPhone's. Keys
+ * are the English sources, exactly as written in the sources; English is the key
+ * itself. The glossary and the characters allowed are those of app/i18n/ko.ts;
+ * tests/ko-table.test.cjs checks both, and that each key is still a source.
  */
 
 /* Speech recognition and the phone microphone (FaceclawSpeech.m) */
@@ -77,3 +77,25 @@
 
 /* The watch, while the phone app is not running (FaceclawWatchBridge.m) */
 "Faceclaw is not running on the phone. Open it to connect the glasses." = "휴대폰에서 Faceclaw가 실행 중이 아닙니다. 앱을 열어 안경을 연결하세요.";
+
+/* Long-form on-device transcription (FaceclawSpeechAnalyzer.swift, faceclawLocalized()) */
+"On-device transcription needs iOS 26 or later." = "기기 내장 음성 인식에는 iOS 26 이상이 필요합니다.";
+"Preparing on-device transcription…" = "기기 내장 음성 인식을 준비하는 중...";
+"On-device transcription doesn't support %@. Choose a cloud or Whisper server transcription provider (Settings > Voice)." = "기기 내장 음성 인식은 %@을(를) 지원하지 않습니다. 클라우드나 Whisper 서버 음성 인식 엔진을 고르세요(설정 > 음성).";
+"On-device transcription has no usable audio format." = "기기 내장 음성 인식에 쓸 수 있는 오디오 형식이 없습니다.";
+"On-device transcription can't convert the microphone audio." = "기기 내장 음성 인식이 마이크 오디오를 변환하지 못합니다.";
+"On-device transcription: %@" = "기기 내장 음성 인식: %@";
+"Downloading on-device speech model… %ld%%" = "기기 내장 음성 모델을 내려받는 중... %ld%%";
+
+/* Apple Intelligence's on-device model (FaceclawSystemLanguageModel.swift, faceclawLocalized()) */
+"Invalid on-device model request" = "기기 내장 모델 요청이 올바르지 않습니다";
+"The on-device model needs iOS 26 or later." = "기기 내장 모델에는 iOS 26 이상이 필요합니다.";
+"That conversation is too long for the on-device model. Start a new conversation and try again." = "기기 내장 모델이 처리하기에 대화가 너무 깁니다. 새 대화를 시작한 뒤 다시 시도하세요.";
+"The Apple Intelligence model isn't available right now. Check that Apple Intelligence is on and finished downloading." = "지금은 Apple Intelligence 모델을 쓸 수 없습니다. Apple Intelligence가 켜져 있고 내려받기가 끝났는지 확인하세요.";
+"The on-device model declined this request." = "기기 내장 모델이 이 요청을 거절했습니다.";
+"The on-device model doesn't support this language." = "기기 내장 모델이 이 언어를 지원하지 않습니다.";
+"iOS is limiting the on-device model while Faceclaw is in the background. Try again in a moment, or with the phone unlocked." = "Faceclaw가 백그라운드에 있는 동안 iOS가 기기 내장 모델 사용을 제한하고 있습니다. 잠시 뒤에 다시 시도하거나 휴대폰 잠금을 해제한 상태에서 시도하세요.";
+"The on-device model is busy with another request. Try again in a moment." = "기기 내장 모델이 다른 요청을 처리하고 있습니다. 잠시 뒤에 다시 시도하세요.";
+"The on-device model produced an unreadable reply: %@" = "기기 내장 모델의 응답을 읽을 수 없습니다: %@";
+"On-device model failed: %@" = "기기 내장 모델 오류: %@";
+"On-device model tool call failed: %@" = "기기 내장 모델의 도구 호출 실패: %@";

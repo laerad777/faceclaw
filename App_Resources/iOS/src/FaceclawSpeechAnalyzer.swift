@@ -46,7 +46,7 @@ public class FaceclawSpeechAnalyzer: NSObject {
     public func start(language: String) {
         cancel()
         guard #available(iOS 26.0, *) else {
-            emit(["kind": "error", "message": "On-device transcription needs iOS 26 or later."])
+            emit(["kind": "error", "message": faceclawLocalized("On-device transcription needs iOS 26 or later.")])
             return
         }
         let engine = AnalyzerEngine { [weak self] event in self?.emit(event) }
@@ -108,10 +108,10 @@ private final class AnalyzerEngine {
     }
 
     private func prepare(language: String) async {
-        send(["kind": "status", "message": "Preparing on-device transcription…"])
+        send(["kind": "status", "message": faceclawLocalized("Preparing on-device transcription…")])
         let identifier = language.isEmpty ? (Locale.preferredLanguages.first ?? "en-US") : language
         guard let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: identifier)) else {
-            fail("On-device transcription doesn't support \(identifier). Choose a cloud or Whisper server transcription provider (Settings > Voice).")
+            fail(String(format: faceclawLocalized("On-device transcription doesn't support %@. Choose a cloud or Whisper server transcription provider (Settings > Voice)."), identifier))
             return
         }
         if closed { return }
@@ -129,13 +129,13 @@ private final class AnalyzerEngine {
             }
             if closed { return }
             guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-                fail("On-device transcription has no usable audio format.")
+                fail(faceclawLocalized("On-device transcription has no usable audio format."))
                 return
             }
             if closed { return }
             if format != pcmFormat {
                 guard let converter = AVAudioConverter(from: pcmFormat, to: format) else {
-                    fail("On-device transcription can't convert the microphone audio.")
+                    fail(faceclawLocalized("On-device transcription can't convert the microphone audio."))
                     return
                 }
                 self.converter = converter
@@ -153,7 +153,7 @@ private final class AnalyzerEngine {
             send(["kind": "ready", "locale": locale.identifier])
             if finishing { await finishAnalysis() }
         } catch {
-            fail("On-device transcription: \(error.localizedDescription)")
+            fail(String(format: faceclawLocalized("On-device transcription: %@"), error.localizedDescription))
         }
     }
 
@@ -163,7 +163,7 @@ private final class AnalyzerEngine {
         let reporter = Task { [weak self] in
             while !Task.isCancelled {
                 let percent = Int((progress.fractionCompleted * 100).rounded())
-                self?.send(["kind": "status", "message": "Downloading on-device speech model… \(percent)%"])
+                self?.send(["kind": "status", "message": String(format: faceclawLocalized("Downloading on-device speech model… %ld%%"), percent)])
                 try? await Task.sleep(nanoseconds: 1_000_000_000)
             }
         }
@@ -214,7 +214,7 @@ private final class AnalyzerEngine {
         do {
             try await analyzer?.finalizeAndFinishThroughEndOfInput()
         } catch {
-            fail("On-device transcription: \(error.localizedDescription)")
+            fail(String(format: faceclawLocalized("On-device transcription: %@"), error.localizedDescription))
         }
         // collect() reports "finished" once the results sequence ends.
     }
@@ -238,7 +238,7 @@ private final class AnalyzerEngine {
             }
             send(["kind": "finished"])
         } catch {
-            fail("On-device transcription: \(error.localizedDescription)")
+            fail(String(format: faceclawLocalized("On-device transcription: %@"), error.localizedDescription))
         }
     }
 

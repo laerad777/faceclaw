@@ -263,7 +263,7 @@ test('the launcher is one row of seven outline icons with names, the selected on
   const env = preview.createEnv(preview.REPO_ROOT);
   const { tr } = env.load('app/i18n/ko.ts');
   const { image, apps, layer } = preview.renderLauncher(env);
-  assert.deepEqual(apps.map((app) => tr(app.title)).sort(), ['AI 대화', 'EvenHub', '내비', '알림', '음악', '터미널', '한눈보드'].sort());
+  assert.deepEqual(apps.map((app) => tr(app.title)).sort(), ['AI 대화', 'EvenHub', '내비', '알림', '음악', '터미널', '대시보드'].sort());
   const pixels = image.withDrawsBaked().pixels;
   const pitch = (X1 - X0) / 7;
   for (let column = 0; column < 7; column++) {

@@ -33,10 +33,20 @@ const COMPACT_CARD_PADDING = 4;
 /** Thickness of the line between slots, where a layout keeps room for it. */
 const DIVIDER_THICKNESS = 1;
 
-const COLUMN_LABELS = ["left", "right"] as const;
+/** Slots per row. */
+const COLUMNS = 2;
 
 /**
- * A grid of equal slots, two to a row: a row per name in `rowLabels`, top
+ * A row's slot names, left then right. Spelled whole: they are English keys
+ * the slot picker's title translates (app/i18n/ko.ts).
+ */
+type GridRow = readonly [left: string, right: string];
+const TOP_ROW: GridRow = ["Top left", "Top right"];
+const MIDDLE_ROW: GridRow = ["Middle left", "Middle right"];
+const BOTTOM_ROW: GridRow = ["Bottom left", "Bottom right"];
+
+/**
+ * A grid of equal slots, two to a row: a row per entry in `rows`, top
  * first, `gap` apart.
  */
 function gridLayout(options: {
@@ -45,17 +55,17 @@ function gridLayout(options: {
   slotHeight: number;
   gap: number;
   padding: number;
-  rowLabels: readonly string[];
+  rows: readonly GridRow[];
 }): GlanceLayout {
-  const { id, slotWidth, slotHeight, gap, padding, rowLabels } = options;
+  const { id, slotWidth, slotHeight, gap, padding, rows } = options;
   return {
     id,
-    width: COLUMN_LABELS.length * slotWidth + (COLUMN_LABELS.length - 1) * gap,
-    height: rowLabels.length * slotHeight + (rowLabels.length - 1) * gap,
+    width: COLUMNS * slotWidth + (COLUMNS - 1) * gap,
+    height: rows.length * slotHeight + (rows.length - 1) * gap,
     gap,
     padding,
-    slots: rowLabels.flatMap((row, rowIndex) => COLUMN_LABELS.map((column, columnIndex) => ({
-      label: `${row} ${column}`,
+    slots: rows.flatMap((row, rowIndex) => row.map((label, columnIndex) => ({
+      label,
       rect: { x: columnIndex * (slotWidth + gap), y: rowIndex * (slotHeight + gap), width: slotWidth, height: slotHeight },
     }))),
   };
@@ -64,10 +74,10 @@ function gridLayout(options: {
 const G2_SLOT = { slotWidth: GLANCEBOARD_WIDTH / 2, slotHeight: GLANCEBOARD_HEIGHT / 2, gap: 0, padding: CARD_PADDING };
 
 /** The first layout: four equal quadrants, each 288x144. */
-export const QUADRANT_LAYOUT: GlanceLayout = gridLayout({ id: "quadrants", ...G2_SLOT, rowLabels: ["Top", "Bottom"] });
+export const QUADRANT_LAYOUT: GlanceLayout = gridLayout({ id: "quadrants", ...G2_SLOT, rows: [TOP_ROW, BOTTOM_ROW] });
 
 /** Six 288x144 slots: the same first two rows, plus a third at the bottom. */
-export const SIX_SLOT_LAYOUT: GlanceLayout = gridLayout({ id: "six-slots", ...G2_SLOT, rowLabels: ["Top", "Middle", "Bottom"] });
+export const SIX_SLOT_LAYOUT: GlanceLayout = gridLayout({ id: "six-slots", ...G2_SLOT, rows: [TOP_ROW, MIDDLE_ROW, BOTTOM_ROW] });
 
 /** Half of a screen dimension, once the line between the halves has its pixel, rounded down. */
 function halfBesideDivider(extent: number): number {
@@ -85,7 +95,7 @@ export const RAYNEO_IO_QUADRANT_LAYOUT: GlanceLayout = gridLayout({
   slotHeight: halfBesideDivider(RAYNEO_IO_HEIGHT),
   gap: DIVIDER_THICKNESS,
   padding: COMPACT_CARD_PADDING,
-  rowLabels: ["Top", "Bottom"],
+  rows: [TOP_ROW, BOTTOM_ROW],
 });
 
 /**

@@ -2,7 +2,9 @@
 
 // The UI language setting and its English value; keep in sync with UI_LANGUAGE_KEY
 // and UiLanguage in app/i18n/ko.ts (NativeScript's ApplicationSettings stores it in
-// the standard user defaults under the same key). Unset means Korean, as there.
+// the standard user defaults under the same key) and with faceclawLocalized() in
+// FaceclawLocalization.swift, the same lookup for the Swift sources. Unset means
+// Korean, as there.
 static NSString *const FaceclawUiLanguageKey = @"ui.language";
 static NSString *const FaceclawEnglish = @"en";
 /** ko.lproj/FaceclawNative.strings: English sentence = Korean. */

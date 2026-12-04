@@ -26,7 +26,7 @@ const KOREAN_TTF_KEY = 'display.koreanTtf';
 
 /** The HUD's copy (the final HUD design) at the face, size and weight it uses. */
 const SPECIMEN = [
-  ['Roboto-Regular.ttf', 14, '한눈보드   88   74   09:41'],
+  ['Roboto-Regular.ttf', 14, '대시보드   88   74   09:41'],
   ['Roboto-Bold.ttf', 20, '새 알림 3   팀 주간 미팅'],
   ['Roboto-Regular.ttf', 18, '12월 4일 목요일   테헤란로 진입'],
   ['Roboto-Bold.ttf', 20, '180 m 우회전'],
