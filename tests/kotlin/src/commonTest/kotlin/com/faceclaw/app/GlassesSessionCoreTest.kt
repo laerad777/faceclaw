@@ -30,6 +30,36 @@ private fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
     return condition()
 }
 
+/**
+ * A list the session worker appends to while the test thread polls it. Every read walks an
+ * immutable snapshot published under the lock, so an append can't invalidate an iterator the
+ * assertion or waitUntil predicate is walking (ConcurrentModificationException).
+ */
+private class SnapshotList<T> : AbstractList<T>() {
+    private val lock = testPlatform().createLock()
+
+    @Volatile
+    private var published: List<T> = emptyList()
+
+    fun add(value: T) {
+        lock.withLock { published = published + value }
+    }
+
+    override val size: Int get() = published.size
+    override fun get(index: Int): T = published[index]
+    override fun iterator(): Iterator<T> = published.iterator()
+    override fun listIterator(): ListIterator<T> = published.listIterator()
+    override fun listIterator(index: Int): ListIterator<T> = published.listIterator(index)
+    override fun subList(fromIndex: Int, toIndex: Int): List<T> = published.subList(fromIndex, toIndex)
+    override fun equals(other: Any?): Boolean = when {
+        other === this -> true
+        other is List<*> -> published == other
+        else -> false
+    }
+    override fun hashCode(): Int = published.hashCode()
+    override fun toString(): String = published.toString()
+}
+
 private fun ByteArray.containsSequence(needle: ByteArray): Boolean {
     if (needle.isEmpty() || size < needle.size) return false
     outer@ for (start in 0..size - needle.size) {
@@ -62,7 +92,7 @@ private class FakeLink(private val platform: ProtocolPlatform) : SessionLink {
     private val writesList = ArrayList<Write>()
     val muted = HashSet<String>()
     val connected = HashSet<String>()
-    val disconnected = ArrayList<String>()
+    val disconnected = SnapshotList<String>()
     @Volatile var closed = false
     /** An address whose connection attempts fail, like an arm that isn't advertising. */
     @Volatile var unreachable: String? = null
@@ -80,7 +110,7 @@ private class FakeLink(private val platform: ProtocolPlatform) : SessionLink {
     /** Behave like CoreBluetooth: [disconnect] alone leaves the physical link up. */
     @Volatile var keepsLink = false
     /** Each [releaseFromPeer] call: the address, plus what the link had seen by then. */
-    val releases = ArrayList<Release>()
+    val releases = SnapshotList<Release>()
     /** While set, every write waits on it before going out; [held] counts the ones waiting or let through. */
     @Volatile var hold: Latch? = null
     @Volatile var held = 0
@@ -262,12 +292,12 @@ private class FakeHost(private val platform: ProtocolPlatform) : SessionHost {
 }
 
 private class FakeListener : FaceclawBleCommunicatorListener {
-    val phases = ArrayList<String>()
+    val phases = SnapshotList<String>()
     @Volatile var lastStatus = ""
-    val events = ArrayList<String>()
-    val finished = ArrayList<String>()
-    val batteries = ArrayList<String>()
-    val firmware = ArrayList<String>()
+    val events = SnapshotList<String>()
+    val finished = SnapshotList<String>()
+    val batteries = SnapshotList<String>()
+    val firmware = SnapshotList<String>()
 
     override fun onStateChange(phase: String?, status: String?) {
         phases.add(phase ?: "")
@@ -282,7 +312,7 @@ private class FakeListener : FaceclawBleCommunicatorListener {
         batteries.add("$headsetBattery/$headsetCharging/$ringBattery/$ringCharging")
     }
 
-    val cases = ArrayList<String>()
+    val cases = SnapshotList<String>()
 
     override fun onCaseState(caseBattery: Int, caseCharging: Int, caseDocked: Boolean) {
         cases.add("$caseBattery/$caseCharging/" + (if (caseDocked) "docked" else "out"))
