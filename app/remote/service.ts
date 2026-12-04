@@ -33,7 +33,12 @@ export function startRemoteInput(host: RemoteHost): () => void {
         let reply;
         try { reply = await handleRequest(request.body, remoteTokens, host); }
         catch { reply = { ok: false, error: 'failed', message: 'Request failed.' }; }
-        if (!stopped) native.complete(request.id, JSON.stringify(reply));
+        if (!stopped) {
+          if (!reply.ok) {
+            reply.message = reply.error === 'locked' ? trFormat('The {0} are locked.', tr('glasses')) : tr(reply.message);
+          }
+          native.complete(request.id, JSON.stringify(reply));
+        }
       }
     } finally { busy = false; }
   };

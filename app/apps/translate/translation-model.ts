@@ -1,3 +1,4 @@
+import { trFormat } from "../../i18n/ko";
 import { wrapTranscribeText } from "../transcribe/transcript-model";
 
 type TranscriptEvent = { text: string; isFinal: boolean };
@@ -201,9 +202,9 @@ export class TranslationModel {
       .filter((segment) => segment.final)
       .map((segment) => {
         const translation = segment.translation.trim();
-        if (!translation && segment.failedSource === segment.source) return `${segment.source}\n→ (not translated)`;
+        if (!translation && segment.failedSource === segment.source) return trFormat("{0}\n→ (not translated)", segment.source);
         if (!translation || translation === segment.source.trim()) return segment.source;
-        return `${segment.source}\n→ ${translation}`;
+        return `${segment.source}\n${trFormat("→ {0}", translation)}`;
       })
       .join("\n\n");
   }

@@ -1,5 +1,6 @@
 import { GrayImage } from "../../graphics/image";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat } from "../../i18n/ko";
 import { lineStep } from "../../ui/metrics";
 import { MicLevelMeter, paintListeningHeader, RECORDING_FAILED_NOTICE } from "../../ui/listening-header";
 import { writeTextToDownloads } from "../../native/file-access";
@@ -11,7 +12,6 @@ import { TranscriptScroll, transcriptLayout, wrapTranscribeText } from "../trans
 import { TranslationModel, type TranslationJob, type TranslationLine } from "./translation-model";
 import { resolveTranslationModel, streamTranslation } from "./translate-llm";
 import { resolveTranslateLanguage, spokenLanguageName, translateShowOriginalSetting } from "./translate-settings";
-import { tr, trFormat } from "../../i18n/ko";
 
 const NO_MODEL_NOTICE = "No language model is set up.";
 
@@ -26,8 +26,8 @@ export class TranslateLayer implements Layer {
   private status = "Starting microphone...";
   private listening = false;
   private detail = "";
-  private saveNotice = "";
-  private translationError = "";
+  private saveNotice: (() => string) | null = null;
+  private translationError: (() => string) | null = null;
   // Why the app can't run (no multilingual provider or no model); shown in
   // place of the transcript, and a tap asks the app wrapper to check again.
   private problem: string | null = null;
@@ -61,7 +61,7 @@ export class TranslateLayer implements Layer {
       this.status = state.status;
       this.listening = state.listening;
       this.detail = state.detail;
-      this.saveNotice = "";
+      this.saveNotice = null;
       requestRender();
     });
   }
@@ -78,11 +78,11 @@ export class TranslateLayer implements Layer {
     const measure = (line: string) => font.measureText(line);
 
     const status = this.problem
-      ? "Setup needed"
-      : voiceControlBridge.recordingFailed ? RECORDING_FAILED_NOTICE : this.translationError || this.status;
+      ? tr("Setup needed")
+      : voiceControlBridge.recordingFailed ? tr(RECORDING_FAILED_NOTICE) : this.translationError?.() ?? tr(this.status);
     const meter = this.listening && !this.problem ? this.meter : null;
     const bodyTop = paintListeningHeader(
-      image, font, "Translate", this.saveNotice || status, meter, viewport.padding, voiceControlBridge.recording,
+      image, font, "Translate", this.saveNotice?.() ?? status, meter, viewport.padding, voiceControlBridge.recording,
     );
     const step = lineStep(font) + 2;
     const layout = transcriptLayout(viewport, bodyTop, font.lineHeight, step);
@@ -144,12 +144,12 @@ export class TranslateLayer implements Layer {
   saveTranscript(): void {
     const text = this.model.savedText().trim();
     if (!text) {
-      this.saveNotice = "Nothing to save yet.";
+      this.saveNotice = () => tr("Nothing to save yet.");
       return;
     }
     const filename = `translation-${this.stamp}.txt`;
     const path = writeTextToDownloads(filename, `${text}\n`);
-    this.saveNotice = path ? trFormat("Saved {0}", filename) : "Save failed (check file access).";
+    this.saveNotice = path ? () => trFormat("Saved {0}", filename) : () => tr("Save failed (check file access).");
   }
 
   /**
@@ -164,7 +164,7 @@ export class TranslateLayer implements Layer {
     if (!llm) {
       // The model went away mid-session (a key was cleared): keep the original.
       this.model.fail(job);
-      this.translationError = NO_MODEL_NOTICE;
+      this.translationError = () => tr(NO_MODEL_NOTICE);
       this.pump();
       return;
     }
@@ -178,11 +178,11 @@ export class TranslateLayer implements Layer {
       },
       onDone: (translation) => this.settle(job, () => {
         this.model.complete(job, translation);
-        this.translationError = "";
+        this.translationError = null;
       }),
       onError: (message) => this.settle(job, () => {
         this.model.fail(job);
-        this.translationError = trFormat("Translation failed: {0}", tr(message));
+        this.translationError = () => trFormat("Translation failed: {0}", tr(message));
       }),
     });
     // A provider that fails synchronously has already settled (and moved on).

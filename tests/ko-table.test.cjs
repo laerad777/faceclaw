@@ -689,7 +689,7 @@ test('listening windows and full AI chat paint Korean with the bundled font and 
   assert.deepEqual(text(ko[0].rows).slice(0, 2), ['통역', ' / 설정 필요']);
   const setup = text(ko[0].rows).slice(2);
   assert.ok(setup.length + 1 <= 7, `${setup.length} body lines plus header: ${setup.join(' | ')}`);
-  assert.equal(setup.join(' '), '다국어 음성 인식이 필요합니다. 설정 > API 키에서 ElevenLabs, OpenAI, Soniox 키 중 하나를 추가하거나, 설정 > 음성에서 Whisper 서버를 선택해 URL을 입력하세요. 탭하여 다시 확인하세요.');
+  assert.equal(setup.join(' '), '통역에는 여러 언어를 인식하는 엔진이 필요합니다. 설정 > API 키에서 ElevenLabs, OpenAI 또는 Soniox 키를 추가하거나 설정 > 음성에서 Whisper 서버를 선택해 URL을 입력하세요. 탭해서 다시 확인하세요.');
   assert.deepEqual(text(ko[1].rows), ['받아쓰기', ' / 음성 입력 준비가 되었습니다.']);
   assert.ok(text(ko[2].rows).includes('나: 안녕하세요.'));
   assert.ok(text(ko[2].rows).includes('AI 답변: 반갑습니다.'));

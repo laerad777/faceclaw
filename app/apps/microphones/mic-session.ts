@@ -1,5 +1,6 @@
 import { Utils } from "@nativescript/core";
 
+import { tr, trFormat } from "../../i18n/ko";
 import { addCompassListener, setCompassEnabled } from "../../native/compass";
 import { encodeBase64, toJavaBytes } from "../../native/cloud-stt";
 import { toUint8Array } from "../../util/array-util";
@@ -138,6 +139,11 @@ const COMPASS_OWNER = "microphones";
 const RAW_CAPTURE_OWNER = "microphones";
 const WAITING_TEXT = "Waiting for the glasses microphone...";
 const STALLED_TEXT = "No audio from the glasses; reconnecting the mic...";
+const CAPTION_FAILURE_PREFIX = "Captions failed: ";
+
+// Status strings from CaptionEngineCore.kt's CaptionSession.
+type CaptionEngineStatus = "Loading caption model..." | "Captions listening..."
+  | "Captions listening (no ASR model)..." | `Captions failed: ${string}`;
 
 export type CaptionLine = {
   speakerId: number | null;
@@ -214,7 +220,7 @@ class MicSession {
   private readonly stateListeners = new Set<StateListener>();
   private running = false;
   private mode: "off" | "stock" | "extended" = "off";
-  private statusText = "Idle";
+  private statusText: string | (() => string) = "Idle";
   // Whether the current mode's capture path is up; until it is, the capture
   // check keeps retrying.
   private captureUp = false;
@@ -308,11 +314,12 @@ class MicSession {
   }
 
   getState(): MicSessionState {
+    const statusText = typeof this.statusText === "string" ? tr(this.statusText) : this.statusText();
     return {
       running: this.running,
       mode: this.mode,
       micControlAvailable: micControlSupported(),
-      statusText: this.statusText,
+      statusText,
       levels: [...this.levels],
       levelLabels: [...this.levelLabels],
       levelsEnabled:
@@ -330,7 +337,7 @@ class MicSession {
       ancOn: ancEnabledSetting.get(),
       ancEngine: this.describeAncEngine(),
       captionsActive: this.captionsActive,
-      captionsNote: this.captionsNote(),
+      captionsNote: this.captionsNote(statusText),
       captionLines: [...this.captionLines],
       speakerDots: [...(this.speakerDots = pruneDots(this.speakerDots, Date.now()))],
     };
@@ -339,18 +346,18 @@ class MicSession {
   private describeAncEngine(): string {
     if (!this.suppressorEngine) return "";
     return this.mode === "extended"
-      ? `${this.suppressorEngine} + inter-mic NLMS`
+      ? trFormat("{0} + inter-mic NLMS", this.suppressorEngine)
       : this.suppressorEngine;
   }
 
-  private captionsNote(): string {
+  private captionsNote(statusText: string): string {
     if (this.captionsActive) return "";
     if (this.captionsFailure) {
-      return `Captions stopped: ${this.captionsFailure}. Turn Captions back on in the menu to retry.`;
+      return trFormat("Captions stopped: {0}. Turn Captions back on in the menu to retry.", tr(this.captionsFailure));
     }
     // Wanted, but waiting for the microphone to come up.
-    if (this.running && captionsEnabledSetting.get()) return this.statusText;
-    return "Captions are off (enable in the Microphones menu).";
+    if (this.running && captionsEnabledSetting.get()) return statusText;
+    return tr("Captions are off (enable in the Microphones menu).");
   }
 
   private notify(): void {
@@ -1091,10 +1098,13 @@ class MicSession {
         onSpeechStart: (_startMs: number) => {
           if (run === this.captionRun) this.speechActive = true;
         },
-        onStatus: (status: string) => {
+        onStatus: (status: CaptionEngineStatus) => {
           // Capture problems outrank the engine's own progress messages.
           if (run === this.captionRun && this.captureUp && !this.captureStalled) {
-            this.statusText = String(status);
+            const message = String(status);
+            this.statusText = message.startsWith(CAPTION_FAILURE_PREFIX)
+              ? () => trFormat("Captions failed: {0}", message.slice(CAPTION_FAILURE_PREFIX.length))
+              : message;
           }
         },
         onStopped: (error: string | null) => {
@@ -1145,7 +1155,7 @@ class MicSession {
       this.notify();
       return;
     }
-    this.statusText = `Captions failed (${reason}); restarting...`;
+    this.statusText = () => trFormat("Captions failed ({0}); restarting...", tr(reason));
     this.captionRestartTimer = setTimeout(() => {
       this.captionRestartTimer = null;
       if (!this.running || !this.captionsActive || this.captionRun) return;
@@ -1283,11 +1293,11 @@ class MicSession {
     const lines: string[] = [];
     if (profile.facts.length) lines.push(profile.facts[0]!);
     for (const item of profile.actionItems.slice(0, ENCOUNTER_CARD_MAX_ACTION_ITEMS)) {
-      lines.push(`To do: ${item}`);
+      lines.push(trFormat("To do: {0}", item));
     }
     postAmbientCard({
       id: `encounter-${profile.id}`,
-      title: `${profile.name} · last spoke ${formatRelativeTime(match.previousLastHeardAt)} ago`,
+      title: trFormat("{0} · last spoke {1} ago", profile.name, tr(formatRelativeTime(match.previousLastHeardAt))),
       lines,
       expiresAtMs: Date.now() + ENCOUNTER_CARD_TTL_MS,
     });
@@ -1381,7 +1391,7 @@ class MicSession {
       this.wearerEnrollmentArmed = false;
       try {
         const wearer = speakerRegistry.enrollWearer(embeddingFloats);
-        this.statusText = `Enrolled your voice as "${wearer.name}"`;
+        this.statusText = () => trFormat('Enrolled your voice as "{0}"', wearer.name === "Me" ? tr("Me") : wearer.name);
       } catch (error) {
         console.warn(`wearer enrollment failed: ${error}`);
         this.statusText = "Voice enrollment failed";

@@ -1,5 +1,6 @@
 import { GrayImage } from "../../graphics/image";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat } from "../../i18n/ko";
 import { lineStep } from "../../ui/metrics";
 import { MicLevelMeter, paintListeningHeader, RECORDING_FAILED_NOTICE } from "../../ui/listening-header";
 import { writeTextToDownloads } from "../../native/file-access";
@@ -8,7 +9,6 @@ import { Layer, type LayerContext } from "../../ui/layers";
 import { type InputEvent } from "../../ui/gestures";
 import { formatReplayTime } from "./replay-time";
 import { TranscriptModel, TranscriptScroll, transcriptLayout, wrapTranscribeText } from "./transcript-model";
-import { tr, trFormat } from "../../i18n/ko";
 
 /**
  * Live transcription view. Continuous mic capture is owned by the app wrapper
@@ -26,7 +26,7 @@ export class TranscribeLayer implements Layer {
   private readonly transcript = new TranscriptModel();
   private readonly scroll = new TranscriptScroll();
   private readonly meter = new MicLevelMeter();
-  private saveNotice = "";
+  private saveNotice: (() => string) | null = null;
   private unsubscribeTranscript: (() => void) | null = null;
   private unsubscribePause: (() => void) | null = null;
   private unsubscribeStatus: (() => void) | null = null;
@@ -62,7 +62,7 @@ export class TranscribeLayer implements Layer {
       this.status = state.status;
       this.listening = state.listening;
       this.detail = state.detail;
-      this.saveNotice = "";
+      this.saveNotice = null;
       if (!subscribing) requestRender();
     });
     subscribing = false;
@@ -84,13 +84,13 @@ export class TranscribeLayer implements Layer {
 
   /** The header's status for a replay: where it is in the recording, and anything worth saying beside that. */
   private replayStatus(replay: VoiceReplay): string {
-    if (replay.state === "failed" || (replay.state === "opening" && replay.durationMs === 0)) return this.status;
+    if (replay.state === "failed" || (replay.state === "opening" && replay.durationMs === 0)) return tr(this.status);
     const withHours = replay.durationMs >= 3_600_000;
     const clock = `${formatReplayTime(replay.positionMs, withHours)} / ${formatReplayTime(replay.durationMs, withHours)}`;
-    if (replay.state === "paused") return trFormat("{0} \u00b7 {1}", clock, tr("Paused"));
-    if (replay.state === "ended") return trFormat("{0} \u00b7 {1}", clock, tr("Finished"));
+    if (replay.state === "paused") return clock + trFormat(" · {0}", tr("Paused"));
+    if (replay.state === "ended") return clock + trFormat(" · {0}", tr("Finished"));
     // Anything but plain listening is worth showing: the model loading, a provider reconnecting.
-    return this.listening ? clock : trFormat("{0} \u00b7 {1}", clock, tr(this.status));
+    return this.listening ? clock : clock + trFormat(" · {0}", tr(this.status));
   }
 
   paint(ctx: LayerContext): GrayImage {
@@ -101,10 +101,10 @@ export class TranscribeLayer implements Layer {
     const replay = this.replay;
     const status = replay
       ? this.replayStatus(replay)
-      : this.source.recordingFailed ? RECORDING_FAILED_NOTICE : this.status;
+      : tr(this.source.recordingFailed ? RECORDING_FAILED_NOTICE : this.status);
     const playing = !replay || replay.state === "playing";
     const bodyTop = paintListeningHeader(
-      image, font, "Transcribe", this.saveNotice || status, this.listening && playing ? this.meter : null, viewport.padding,
+      image, font, "Transcribe", this.saveNotice?.() ?? status, this.listening && playing ? this.meter : null, viewport.padding,
       this.source.recording,
     );
     const step = lineStep(font) + 2;
@@ -160,12 +160,12 @@ export class TranscribeLayer implements Layer {
   saveTranscript(): void {
     const text = this.transcript.text.trim();
     if (!text) {
-      this.saveNotice = "Nothing to save yet.";
+      this.saveNotice = () => tr("Nothing to save yet.");
       return;
     }
     const filename = `transcript-${this.stamp}.txt`;
     const path = writeTextToDownloads(filename, `${text}\n`);
-    this.saveNotice = path ? trFormat("Saved {0}", filename) : "Save failed (check file access).";
+    this.saveNotice = path ? () => trFormat("Saved {0}", filename) : () => tr("Save failed (check file access).");
   }
 }
 

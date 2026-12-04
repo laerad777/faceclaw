@@ -1,5 +1,6 @@
 import { GrayImage } from "../../graphics/image";
 import { getDefaultMediumFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, gestureHints, type InputEvent } from "../../ui/gestures";
 import type { Layer, LayerContext, PaintBelow } from "../../ui/layers";
 import { CONTEXT_MENU_DIM } from "../../ui/menu";
@@ -81,11 +82,11 @@ export class TimePickerLayer implements Layer {
   }
 
   private hints(field: number): string {
-    return gestureHints([
+    return trHints(gestureHints([
       [GESTURE_SCROLL, "adjust"],
       [GESTURE_CLICK, field < this.fields.length - 1 ? "next" : "jump"],
       [GESTURE_DOUBLE_CLICK, field > 0 ? "back" : "cancel"],
-    ]);
+    ]));
   }
 
   paint(ctx: LayerContext, paintBelow: PaintBelow): GrayImage {
@@ -100,17 +101,19 @@ export class TimePickerLayer implements Layer {
       String(Math.floor((this.seconds % 3600) / 60)).padStart(this.fields.length === 3 ? 2 : 1, "0"),
       String(this.seconds % 60).padStart(2, "0"),
     ].slice(TIME_FIELDS.length - this.fields.length);
+    const title = tr(this.options.title);
+    const captions = this.fields.map(tr);
     // Sized for the widest value a field can show, so the dialog holds still while the time changes.
-    const fieldWidths = this.fields.map(
-      (field) => Math.max(medium.measureText("000"), small.measureText(field)) + 2 * FIELD_PAD_X,
+    const fieldWidths = captions.map(
+      (caption) => Math.max(medium.measureText("000"), small.measureText(caption)) + 2 * FIELD_PAD_X,
     );
     const fieldsWidth = fieldWidths.reduce((sum, width) => sum + width, 0) + FIELD_GAP * (fieldWidths.length - 1);
     const boxHeight = medium.lineHeight + 6;
-    const length = `of ${formatReplayTime(this.maxSeconds * 1000)}`;
+    const length = trFormat("of {0}", formatReplayTime(this.maxSeconds * 1000));
     const hintsWidth = Math.max(...this.fields.map((_, index) => small.measureText(this.hints(index))));
     const width = Math.min(
       base.width,
-      Math.max(fieldsWidth, hintsWidth, small.measureText(this.options.title), small.measureText(length)) + 2 * PADDING,
+      Math.max(fieldsWidth, hintsWidth, small.measureText(title), small.measureText(length)) + 2 * PADDING,
     );
     const titleHeight = small.lineHeight + 12;
     const bodyHeight = boxHeight + 2 + small.lineHeight + 10 + small.lineHeight;
@@ -121,7 +124,7 @@ export class TimePickerLayer implements Layer {
     // Fill 1, not 0: 0 is the transparent color key on the shell surface.
     image.fillRoundedRect(x, y, width, height, 1);
     image.drawRoundedRect(x, y, width, height, 72);
-    image.drawText(small, x + PADDING, y + 8, this.options.title, 220);
+    image.drawText(small, x + PADDING, y + 8, title, 220);
 
     const top = y + 8 + titleHeight;
     let fieldX = x + PADDING;
@@ -135,7 +138,7 @@ export class TimePickerLayer implements Layer {
       const value = values[index]!;
       image.drawText(medium, fieldX + Math.floor((fieldWidth - medium.measureText(value)) / 2),
         centeredTextY(medium, top, boxHeight), value, active ? 250 : 170);
-      const caption = this.fields[index]!;
+      const caption = captions[index]!;
       image.drawText(small, fieldX + Math.floor((fieldWidth - small.measureText(caption)) / 2),
         top + boxHeight + 2, caption, active ? 190 : 110);
       fieldX += fieldWidth + FIELD_GAP;
