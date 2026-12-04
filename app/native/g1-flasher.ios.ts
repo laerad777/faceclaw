@@ -1,4 +1,5 @@
 import { Application } from '@nativescript/core'
+import { tr } from '../i18n/ko'
 import { parseG1FlashResult, type G1FlashResult } from '../g1/flash-plan'
 import { iosBluetooth } from './ios-bluetooth'
 import { kotlinListener } from './kotlin-listener.ios'
@@ -34,7 +35,7 @@ export class G1Flasher {
   onState(listener: (state: string) => void): void { this.stateListener = listener }
 
   private readonly backgrounded = () => {
-    this.foregroundError = 'The install stopped because Faceclaw left the foreground. Return to Faceclaw and try again.'
+    this.foregroundError = tr('The install stopped because Faceclaw left the foreground. Return to Faceclaw and try again.')
     this.cancel()
   }
 

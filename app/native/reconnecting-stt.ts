@@ -1,3 +1,4 @@
+import { trFormat } from "../i18n/ko";
 import type { CloudSttClient, CloudSttOptions, CloudSttTranscriptEvent } from "./cloud-stt";
 import { SpeechPauseDetector } from "./speech-pause";
 
@@ -63,7 +64,7 @@ export class ReconnectingSttClient implements CloudSttClient {
     try {
       this.client.start();
     } catch (error) {
-      this.disconnected(`Transcription connection failed: ${String(error)}`);
+      this.disconnected(trFormat("Transcription connection failed: {0}", String(error)));
     }
   }
 
@@ -134,7 +135,7 @@ export class ReconnectingSttClient implements CloudSttClient {
       return;
     }
     const delay = Math.min(1000 * 2 ** Math.min(this.attempt++, 5), 30000);
-    this.options.onStatus(`Connection lost. Reconnecting in ${delay / 1000}s...`);
+    this.options.onStatus(trFormat("Connection lost. Reconnecting in {0}s...", delay / 1000));
     this.retry = setTimeout(() => {
       this.retry = null;
       this.start();

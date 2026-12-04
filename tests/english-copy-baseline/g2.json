@@ -14,7 +14,6 @@
   ["app/g2/brightness-curve.ts","Use 2–16 lux:percent pairs separated by commas."],
   ["app/g2/dashboard-controller.ts","Configure both left and right arm MAC addresses before connecting."],
   ["app/g2/dashboard-controller.ts","Connected (Silent mode — long-press both touchpads on the glasses to exit)"],
-  ["app/g2/dashboard-controller.ts","Connected."],
   ["app/g2/dashboard-controller.ts","Connecting to the glasses"],
   ["app/g2/dashboard-controller.ts","Connecting to the glasses..."],
   ["app/g2/dashboard-controller.ts","Disconnected (low battery)"],

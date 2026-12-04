@@ -1,4 +1,5 @@
 import { Dialogs, Utils } from "@nativescript/core";
+import { tr } from "../i18n/ko";
 
 declare const FaceclawCalendar: any;
 
@@ -19,19 +20,19 @@ async function requestPermission(): Promise<boolean> {
   const status = String(calendar.permissionStatus());
   if (status === "denied") {
     const open = await Dialogs.confirm({
-      title: "Calendar Access",
-      message: "Allow calendar access in Settings to display your events on the glasses. On iOS 17 or later, choose Full Access.",
-      okButtonText: "Open Settings",
-      cancelButtonText: "Cancel",
+      title: tr("Calendar Access"),
+      message: tr("Allow calendar access in Settings to display your events on the glasses. On iOS 17 or later, choose Full Access."),
+      okButtonText: tr("Open Settings"),
+      cancelButtonText: tr("Cancel"),
     });
     if (open) Utils.openUrl("app-settings:");
     return false;
   }
   if (status === "restricted") {
     await Dialogs.alert({
-      title: "Calendar Access Restricted",
-      message: "Calendar access is restricted on this iPhone. Check Screen Time or device management settings.",
-      okButtonText: "OK",
+      title: tr("Calendar Access Restricted"),
+      message: tr("Calendar access is restricted on this iPhone. Check Screen Time or device management settings."),
+      okButtonText: tr("OK"),
     });
     return false;
   }

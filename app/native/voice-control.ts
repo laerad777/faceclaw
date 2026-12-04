@@ -1,4 +1,5 @@
 import { Utils } from "@nativescript/core";
+import { trFormat } from "../i18n/ko";
 
 import { CaptureRestartBackoff } from "./capture-restart";
 import { type CloudSttTranscriptEvent, CloudSttClient, toJavaBytes } from "./cloud-stt";
@@ -889,9 +890,7 @@ export class FaceclawVoiceControlBridge {
         if (!this.verificationActive) return;
         this.verificationRejected = !isWearer;
         if (!isWearer) {
-          this.setStatus(
-            `Ignored — not your enrolled voice (match ${Math.round(Number(similarity) * 100)}%).`,
-          );
+          this.setStatus(trFormat("Ignored — not your enrolled voice (match {0}%).", Math.round(Number(similarity) * 100)));
         }
       },
       onReplay: (kind: string, positionMs: number, durationMs: number) => {

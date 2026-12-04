@@ -1,3 +1,4 @@
+import { tr } from "../i18n/ko";
 import type { MediaBrowseItem, MediaBrowserApp, MediaBrowserBridge } from "./media-types";
 import { SPOTIFY_APP_NAME, type SpotifyPlayer } from "./spotify-player";
 import type { SpotifyClient, SpotifyItem, SpotifyPlayRequest } from "./spotify-web-api";
@@ -102,7 +103,7 @@ export class SpotifyLibrary implements MediaBrowserBridge {
 
   private async list(parentId: string): Promise<MediaBrowseItem[]> {
     const client = this.deps.client;
-    if (parentId === "root") return ROOT_ROWS;
+    if (parentId === "root") return ROOT_ROWS.map((row) => ({ ...row, title: tr(row.title) }));
     if (parentId === "recent") {
       // The history repeats tracks; keep each one's latest play.
       const seen = new Set<string>();
