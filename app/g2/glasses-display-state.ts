@@ -1,3 +1,5 @@
+import { AS_WRITTEN, type Wording } from "./wording";
+
 export type GlassesDisplayState = {
   phase: string;
   silentMode: boolean;
@@ -18,38 +20,38 @@ export type GlassesDisplayState = {
 };
 
 /** Compact status shown where the foreground-window title normally lives. */
-export function glassesDisplayLabel(state: GlassesDisplayState): string {
+export function glassesDisplayLabel(state: GlassesDisplayState, wording: Wording = AS_WRITTEN): string {
   // Charging wins over every session-local state: the glasses are in their
   // case, so neither the lock screen nor the foreground window is visible.
   if (state.phase === "charging") {
-    return chargingDisplayLabel(state.battery, state.glassesModel);
+    return chargingDisplayLabel(state.battery, state.glassesModel, wording);
   }
   // Preview mode has a live (simulated) screen despite the disconnected
   // phase, so fall through to the screen-state/foreground labels.
   if (state.phase !== "connected" && !state.previewMode) {
-    return "Glasses disconnected";
+    return wording.tr("Glasses disconnected");
   }
   if (state.silentMode) {
-    return "Silent mode";
+    return wording.tr("Silent mode");
   }
   if (glassesDisplayAsleep(state)) {
-    return "Display off";
+    return wording.tr("Display off");
   }
-  return state.foregroundTitle || "Launcher";
+  return state.foregroundTitle || wording.tr("Launcher");
 }
 
 /**
  * The smaller line under that label on the watch face, or "": the case
  * level while the glasses charge in it.
  */
-export function glassesDisplayDetail(state: GlassesDisplayState): string {
+export function glassesDisplayDetail(state: GlassesDisplayState, wording: Wording = AS_WRITTEN): string {
   if (state.phase !== "charging") return "";
-  return validBatteryLevel(state.caseBattery) ? batteryEntry("Case", state.caseBattery, state.caseCharging) : "";
+  return validBatteryLevel(state.caseBattery) ? batteryEntry(wording.tr("Case"), state.caseBattery, state.caseCharging) : "";
 }
 
 /** The phone mirror's stand-in while charging: the label and its detail on one line. */
-export function chargingPreviewMessage(state: GlassesDisplayState): string {
-  return [glassesDisplayLabel(state), glassesDisplayDetail(state)].filter(Boolean).join(" · ");
+export function chargingPreviewMessage(state: GlassesDisplayState, wording: Wording = AS_WRITTEN): string {
+  return [glassesDisplayLabel(state, wording), glassesDisplayDetail(state, wording)].filter(Boolean).join(" · ");
 }
 
 /**
@@ -72,16 +74,16 @@ export function glassesDisplayAsleep(state: GlassesDisplayState): boolean {
  */
 export type GlassesPadStatus = { label: string; asleep: boolean; detail: string };
 
-export function glassesPadStatus(state: GlassesDisplayState): GlassesPadStatus {
+export function glassesPadStatus(state: GlassesDisplayState, wording: Wording = AS_WRITTEN): GlassesPadStatus {
   return {
-    label: glassesDisplayLabel(state),
+    label: glassesDisplayLabel(state, wording),
     asleep: glassesDisplayAsleep(state),
-    detail: glassesDisplayDetail(state),
+    detail: glassesDisplayDetail(state, wording),
   };
 }
 
-export function chargingDisplayLabel(battery: number | null, glassesModel: string): string {
-  return validBatteryLevel(battery) ? `Charging: ${glassesModel} ${battery}%` : "Charging";
+export function chargingDisplayLabel(battery: number | null, glassesModel: string, wording: Wording = AS_WRITTEN): string {
+  return validBatteryLevel(battery) ? wording.trFormat("Charging: {0} {1}%", glassesModel, battery) : wording.tr("Charging");
 }
 
 /** The shell's last-known battery levels (ShellChromeState["battery"]), as far as the phone shows them. */

@@ -115,6 +115,11 @@ import {
   type GlassesPadStatus,
 } from "./glasses-display-state";
 import { PreviewDisplayTarget, type DisplayTarget } from "../native/preview-display";
+import { tr, trFormat } from "../i18n/ko";
+import type { Wording } from "./wording";
+
+/** The Korean table, for the modules that take their wording from their caller. */
+const WORDING: Wording = { tr, trFormat };
 
 type ConnectionPhase = "disconnected" | "connecting" | "connected" | "charging" | "disconnecting";
 
@@ -1197,7 +1202,7 @@ class DashboardController {
       displayPreview: this.displayPreview,
       displayPreviewMessage: this.displayPreviewMessage(),
       activeTextSettingId: primaryTextSetting?.id ?? null,
-      activeTextEditorTitle: this.activeTextEditorTitle,
+      activeTextEditorTitle: tr(this.activeTextEditorTitle),
       activeTextSettingTitle: primaryTextSetting?.editorTitle ?? "",
       activeTextSettingValue: primaryTextSetting?.get() ?? "",
       activeTextSettingInputKind: primaryTextSetting?.inputKind ?? "text",
@@ -1205,11 +1210,11 @@ class DashboardController {
       secondaryTextSettingTitle: secondaryTextSetting?.editorTitle ?? "",
       secondaryTextSettingValue: secondaryTextSetting?.get() ?? "",
       secondaryTextSettingInputKind: secondaryTextSetting?.inputKind ?? "text",
-      activeTextEditorToggleLabel: this.activeTextEditorToggle?.label ?? "",
+      activeTextEditorToggleLabel: tr(this.activeTextEditorToggle?.label ?? ""),
       activeTextEditorToggleValue: this.activeTextEditorToggle?.setting.get() ?? false,
       activeTextEditorToggleVisible: this.activeTextEditorToggle !== null,
       keyboardInputActive: this.keyboardInput !== null,
-      evenAppConflictMessage: this.evenAppConflictMessage,
+      evenAppConflictMessage: tr(this.evenAppConflictMessage),
       evenAppConflictWarningVisible: this.evenAppConflictMessage.length > 0,
       firmwareWarningMessage: this.firmwareWarningMessage,
       firmwareWarningVisible: this.firmwareWarningMessage.length > 0,
@@ -1236,7 +1241,7 @@ class DashboardController {
    */
   private displayPreviewMessage(): string {
     if (this.phase === "charging") {
-      return chargingPreviewMessage(this.glassesDisplayState());
+      return chargingPreviewMessage(this.glassesDisplayState(), WORDING);
     }
     if (this.silentMode && this.phase === "connected") {
       // Say how to leave it. Silent mode is entered and exited only by the
@@ -1245,7 +1250,7 @@ class DashboardController {
       // is no setter, only onSilentMode. So a user who triggered it by
       // accident sees a connected pair of glasses that answers nothing, with
       // no way to find out why. The instruction belongs where they are looking.
-      return "Connected (Silent mode — long-press both touchpads on the glasses to exit)";
+      return tr("Connected (Silent mode — long-press both touchpads on the glasses to exit)");
     }
     // The preview compositor keeps the mirror live (including as a black
     // frame while the simulated screen is off), so never cover it.
@@ -1258,7 +1263,7 @@ class DashboardController {
       this.lastHeadsetBattery !== null &&
       this.lastHeadsetBattery < LOW_BATTERY_PERCENT
     ) {
-      return "Disconnected (low battery)";
+      return tr("Disconnected (low battery)");
     }
     return "";
   }
@@ -1269,7 +1274,7 @@ class DashboardController {
    * the smaller line under it (the case level while charging).
    */
   glassesPadStatus(): GlassesPadStatus {
-    return glassesPadStatus(this.glassesDisplayState());
+    return glassesPadStatus(this.glassesDisplayState(), WORDING);
   }
 
   private glassesDisplayState(): GlassesDisplayState {
@@ -1534,7 +1539,7 @@ class DashboardController {
     if (!addresses.right || !addresses.left) {
       const message = "Configure both left and right arm MAC addresses before connecting.";
       this.setPhase("disconnected");
-      this.setStatus(`Failed: ${message}`);
+      this.setStatus(`Failed: ${tr(message)}`);
       this.appendLog(`error: ${message}`);
       throw new Error(message);
     }
@@ -1576,7 +1581,7 @@ class DashboardController {
 
     try {
       await ensureBlePermissions();
-      startForegroundNotification("Connecting to the glasses");
+      startForegroundNotification(tr("Connecting to the glasses"));
       communicator = new FaceclawCommunicatorBridge({
         right: addresses.right,
         left: addresses.left,
@@ -1752,7 +1757,7 @@ class DashboardController {
           `firmware: L=${info.leftVersion || "?"} R=${info.rightVersion || "?"}` +
             (info.extension ? ` ext="${info.extension}"` : " (no firmware extension string)"),
         );
-        const warning = firmwareIncompatibilityMessage(info) ?? "";
+        const warning = firmwareIncompatibilityMessage(info, WORDING) ?? "";
         // The firmware contract is all-or-nothing: a compatible revision has
         // every extension (wake lease, wear notifications, ...) we use.
         const customFirmwareConfirmed = !warning && hasCompatibleFirmware(info);
@@ -2146,7 +2151,7 @@ class DashboardController {
       this.appendLog("no app handles shared text");
       return;
     }
-    handler.openSharedText(this.buildAppContext(handler), "Shared text", text);
+    handler.openSharedText(this.buildAppContext(handler), tr("Shared text"), text);
   }
 
   private startTextSettingEdit(setting: ConfigSettingString): void {

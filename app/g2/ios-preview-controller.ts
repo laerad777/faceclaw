@@ -65,7 +65,11 @@ import { resolveSpeechLanguage } from '../ui/speech-language'
 import { transcriptionKey, type VoiceProviderSelection } from '../native/cloud-stt-provider'
 import type { PhoneGesture } from '../phone-ui/phone-gestures'
 import { claimGlassesOnboardingAutoLaunch, ONBOARDING_APP_ID } from '../apps/onboarding/onboarding-progress'
-import { tr } from '../i18n/ko'
+import { tr, trFormat } from '../i18n/ko'
+import type { Wording } from './wording'
+
+/** The Korean table, for the modules that take their wording from their caller. */
+const WORDING: Wording = { tr, trFormat }
 
 const SHELL_SURFACE_ID = 'shell'
 // voiceActivity holder for continuous capture (Transcribe), as on Android.
@@ -198,9 +202,10 @@ export class IosPreviewController {
     startTextSettingsEdit: async (settings, title, finished, toggle, cancelled) => {
       for (const setting of settings) if (!await this.editSetting(setting)) { cancelled?.(); return }
       if (toggle) {
-        const choice = await Dialogs.action({ title, cancelButtonText: 'Cancel', actions: [toggle.label, 'This session only'] })
-        if (choice === 'Cancel') { cancelled?.(); return }
-        toggle.setting.set(choice === toggle.label)
+        const keep = tr(toggle.label), cancel = tr('Cancel')
+        const choice = await Dialogs.action({ title: tr(title), cancelButtonText: cancel, actions: [keep, tr('This session only')] })
+        if (choice === cancel) { cancelled?.(); return }
+        toggle.setting.set(choice === keep)
       }
       finished?.()
     },
@@ -521,8 +526,8 @@ export class IosPreviewController {
     if (locked) {
       this.glance.dismiss()
       if (iosVoiceInput.continuousSource === 'glasses') this.continuousPending = true
-      iosVoiceInput.handleSessionEnded('Glasses locked. Unlock your phone to start voice input again.',
-        'Glasses locked. Transcription resumes when you unlock your phone.')
+      iosVoiceInput.handleSessionEnded(tr('Glasses locked. Unlock your phone to start voice input again.'),
+        tr('Glasses locked. Transcription resumes when you unlock your phone.'))
     } else this.syncContinuousCapture()
     this.syncRawMicSession()
     void (async () => {
@@ -655,7 +660,7 @@ export class IosPreviewController {
       foregroundTitle: shell.getForegroundApp()?.title ?? null,
       // The headless preview has a live (simulated) screen with no glasses connected.
       previewMode: !this.communicator && this.previewTarget !== null,
-    })
+    }, WORDING)
   }
   private fail(error: unknown): void {
     const message = error instanceof Error ? error.stack ?? error.message : String(error)
@@ -884,7 +889,11 @@ export class IosPreviewController {
   get connectionState(): SessionState | null { return this.sessionCreated ? this.state : null }
   get connectionDetails(): string {
     const state = this.connectionState
-    return state ? `${state.status}\nL: ${state.leftVersion || 'unknown'}\nR: ${state.rightVersion || 'unknown'}\nBattery: ${state.battery ?? '?'}%\nRing: ${state.ring ? 'connected' : 'disconnected'}\nFrames acknowledged: ${state.frames}\n${state.capabilities}\n\n${this.logLines.slice(-12).join('\n')}` : 'Preview only. Configure devices, then connect.'
+    return state
+      ? trFormat('{0}\nL: {1}\nR: {2}\nBattery: {3}%\nRing: {4}\nFrames acknowledged: {5}\n{6}\n\n{7}', tr(state.status),
+        state.leftVersion || tr('unknown'), state.rightVersion || tr('unknown'), state.battery ?? '?',
+        tr(state.ring ? 'connected' : 'disconnected'), state.frames, state.capabilities, this.logLines.slice(-12).join('\n'))
+      : 'Preview only. Configure devices, then connect.'
   }
   private update(phase: SessionPhase, status: string): void {
     this.state = { ...this.state, phase, status }
@@ -1022,7 +1031,7 @@ export class IosPreviewController {
           (info.extension ? ` ext="${info.extension}"` : ' (no firmware extension string)'))
         // The shared session halts on incompatible firmware by itself ("incompatible-firmware"
         // phase, handled in handleSessionState); this only records why, for the warning.
-        const firmwareWarning = firmwareIncompatibilityMessage(info) ?? ''
+        const firmwareWarning = firmwareIncompatibilityMessage(info, WORDING) ?? ''
         if (firmwareWarning && firmwareWarning !== this.state.firmwareWarning) this.logBluetooth(`Firmware compatibility warning: ${firmwareWarning}`)
         this.firmwareCompatible = !firmwareWarning && hasCompatibleFirmware(info)
         this.syncKeyboardLink()

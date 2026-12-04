@@ -2,6 +2,7 @@ import { GrayImage } from "../graphics/image";
 import { screenHeight, screenWidth } from "../graphics/screen-size";
 import { getDefaultMediumFont } from "../graphics/ui-fonts";
 import { wrapText } from "../graphics/textwrap";
+import { tr } from "../i18n/ko";
 
 export const LOCK_SCREEN_SURFACE_ID = "lock-screen";
 const LOCK_SCREEN_MESSAGE = "Glasses locked; unlock the phone to unlock the glasses.";
@@ -16,7 +17,7 @@ export function createLockScreenImage(): GrayImage {
   const boxX = Math.round((width - boxWidth) / 2);
   const boxY = Math.round((height - boxHeight) / 2);
   image.drawRoundedRect(boxX, boxY, boxWidth, boxHeight, 150, 12);
-  const lines = wrapText(font, LOCK_SCREEN_MESSAGE, boxWidth - 64);
+  const lines = wrapText(font, tr(LOCK_SCREEN_MESSAGE), boxWidth - 64);
   const textHeight = lines.length * font.lineHeight;
   const firstY = boxY + Math.round((boxHeight - textHeight) / 2);
   lines.forEach((line, index) => {

@@ -38,7 +38,6 @@
   ["app/apps/files/video-window.ts","Audio (none in file)"],
   ["app/apps/files/video-window.ts","Monochrome"],
   ["app/apps/files/video-window.ts","Paused {0} / {1}"],
-  ["app/apps/files/video-window.ts","Play"],
   ["app/apps/files/video-window.ts","Play from start"],
   ["app/apps/files/video-window.ts","Play the video's sound on the phone's current audio output."],
   ["app/apps/files/video-window.ts","Resume from {0}"],
