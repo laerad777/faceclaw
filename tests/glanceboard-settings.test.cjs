@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 const layout = require('../.test-build/app/apps/glanceboard/layout.js');
+const { englishCopy } = require('./helpers/i18n.cjs');
 
 function load(file, dependencies) {
   const context = { exports: {}, console, require: (name) => {
@@ -46,6 +47,7 @@ function harness() {
   };
   const settings = load('app/apps/glanceboard/glanceboard-settings.ts', {
     '../../graphics/screen-size': { isRayNeoIoConfigured: () => glasses.rayNeoIo },
+    '../../i18n/ko': englishCopy,
     '../../ui/dashboard-settings': config, './layout': layout, './widgets': widgets,
   });
   class GrayImage {

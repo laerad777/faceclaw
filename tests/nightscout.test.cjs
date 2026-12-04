@@ -223,7 +223,8 @@ test('tray keeps every pixel row when a TTF font measures the reading fractional
 function loadMainPage(f) {
   return load('app/apps/nightscout/nightscout.ts', {
     ...f.deps,
-    '../../graphics/textwrap': { truncateText: (font, text) => text },
+    '../../graphics/textwrap': { truncateText: (font, text) => text, wrapText: (font, text) => [text] },
+    '../../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     '../../ui/gestures': {}, '../../ui/layers': {}, '../../ui/menu': {},
     '../../ui/dashboard/settings-panel': {}, '../../ui/metrics': { lineStep: () => 16 },
     '~/util/date-util': { formatAgeShortFromTimestamp: () => '1m', formatTimestamp: () => '12:00' },

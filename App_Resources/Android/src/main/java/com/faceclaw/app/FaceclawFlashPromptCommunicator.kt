@@ -8,14 +8,15 @@ import android.os.Looper
  * Android host for the shared [FlashPromptFlow] (the stock-firmware pre-flash Yes/No prompt
  * plus battery read): owns the GATT link (AndroidStockLink) and the worker thread, and
  * delivers listener callbacks on the main thread. It expects the main app to be disconnected
- * while it runs (onboarding, before flashing). Public API unchanged for
- * app/native/flash-prompt-communicator.ts.
+ * while it runs (onboarding, before flashing).
  */
 class FaceclawFlashPromptCommunicator(
     context: Context,
     rightAddress: String?,
     leftAddress: String?,
     warningText: String?,
+    declineLabel: String,
+    approveLabel: String,
     skipPrompt: Boolean,
 ) {
     private val link = AndroidStockLink(context.applicationContext)
@@ -47,6 +48,7 @@ class FaceclawFlashPromptCommunicator(
 
                 override fun onResult(approved: Boolean) = post { it.onResult(approved) }
             },
+            items = arrayOf(declineLabel, approveLabel),
         )
 
     fun setListener(listener: FaceclawFlashPromptListener?) {

@@ -5,6 +5,7 @@
 // clock) come out in Korean, and in the original English with ui.language "en".
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
@@ -12,6 +13,13 @@ const { loader } = require('./helpers/load-typescript.cjs');
 const { i18n } = require('./helpers/i18n.cjs');
 
 const ROOT = path.join(__dirname, '..');
+
+// PR #12 is the branch point. PR CI also tests GitHub's merge with main, where
+// PR #13 replaces "New notifications" with the "No events" and "No
+// notifications" empty states. Both rename Glanceboard 대시보드 in Korean (#13
+// first, this branch to match, so the merge takes either). Pin each full baseline.
+const PR12 = { count: 609, hash: '9dfed2fc7dc55c1c184d97f693abbebd8c5062ef6e583987a7cee7ecef6c9cbe' };
+const PR13 = { count: 610, hash: 'fd7168c87a97a035a482ae1729fed1fdd5c6ff2408d24ee1371969384adb02b6' };
 
 /** TABLE's entries, read from the source (the module keeps the table private). */
 function tableEntries() {
@@ -66,39 +74,139 @@ function appStrings() {
     }
   };
   walk(path.join(ROOT, 'app'));
+  // These flow details are passed by Kotlin to the firmware view models verbatim.
+  for (const file of [
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/FlashPromptFlow.kt",
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/OtaFlashFlow.kt",
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/rayneo/RayNeoIoFlashFlow.kt",
+    // Voice capture statuses, shown by the voice dialog through tr().
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/audio/VoiceCaptureSession.kt",
+  ]) {
+    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    for (const match of source.matchAll(/"[^"\n]*"(?:\s*\+\s*"[^"\n]*")*/g)) {
+      literals.add([...match[0].matchAll(/"([^"\n]*)"/g)].map(part => part[1]).join(''));
+    }
+  }
   return { literals, templates };
 }
 
+const { literals, templates } = appStrings();
+const inherited = literals.has('No events') ? PR13 : PR12;
+
 test('every key of the Korean table is a string the app draws, character for character', () => {
   const entries = tableEntries();
-  assert.ok(entries.length > 600, `${entries.length} entries`);
-  const { literals, templates } = appStrings();
+  const baseline = entries.slice(0, inherited.count);
+  assert.equal(createHash('sha256').update(JSON.stringify(baseline)).digest('hex'),
+    inherited.hash, 'the inherited Korean table is unchanged');
+  const extra = entries.slice(inherited.count);
+  assert.ok(extra.length > 0);
+  assert.equal(new Set(entries.map(([key]) => key)).size, entries.length, 'no duplicate keys');
   // A rendered template (e.g. "Below 50%") counts when the template's fixed text is most of the key.
-  const unknown = entries.map(([key]) => key).filter((key) => !literals.has(key)
+  const unknown = baseline.map(([key]) => key).filter((key) => !literals.has(key)
     && !templates.some((template) => template.fixed >= key.length * 0.4 && template.pattern.test(key)));
-  assert.deepEqual(unknown, ['Yes'].filter((key) => unknown.includes(key)), 'keys not found in app/');
+  // Inherited keys the app no longer draws, each once matched only by a template now through trFormat()
+  // (table order): "Open all settings" by the dashboard's `${widget.label} settings` (now "{0} settings"),
+  // and "Ring battery" by the Configure Devices card's `Ring ${name}` (now "Ring {0}").
+  assert.deepEqual(unknown, ['Yes', 'Open all settings', 'Ring battery'].filter((key) => unknown.includes(key)), 'keys not found in app/');
+  assert.deepEqual(extra.map(([key]) => key).filter(key => !literals.has(key)), [], 'new keys must match source literals exactly');
 });
 
 test('Korean values keep the slots of their keys and only the characters the glasses font draws', () => {
-  for (const [key, value] of tableEntries()) {
-    const slots = (text) => [...new Set(text.match(/\{\d\}/g) ?? [])].sort().join();
-    // The disclaimer's {2} is the English possessive ("Even's"), which Korean does without.
-    assert.equal(slots(value), slots(key).replace(',{2}', ''), `slots of ${key}`);
-    assert.match(value, /^[\x20-\x7e\uac00-\ud7a3]+$/, `characters of ${key}`);
+  for (const [index, [key, value]] of tableEntries().entries()) {
+    const ordered = (text) => text.match(/\{\d+\}/g) ?? [];
+    if (index >= inherited.count) {
+      assert.deepEqual(ordered(value), ordered(key), `slots of ${key}`);
+    } else {
+      const slots = (text) => [...new Set(ordered(text))].sort().join();
+      // The old disclaimer drops its English possessive, and some old strings reorder their slots.
+      assert.equal(slots(value), slots(key).replace(',{2}', ''), `slots of ${key}`);
+    }
+    assert.match(value, /^[\n\x20-\x7e\uac00-\ud7a3]+$/, `characters of ${key}`);
   }
 });
 
 test('the Korean table keeps one glossary', () => {
   const values = tableEntries().map(([, value]) => value);
   const offenders = (pattern) => values.filter((value) => pattern.test(value));
-  // phone = 휴대폰, watch = 워치, assistant = 어시스턴트, Bluetooth stays Latin, swipe = 밀기, calendar = 캘린더.
+  // phone = 휴대폰, watch = 워치, assistant = 어시스턴트, Bluetooth stays Latin, swipe = 밀기, calendar = 캘린더,
+  // Glanceboard = 대시보드.
   assert.deepEqual(offenders(/(^|[^대])폰/), []);
   assert.deepEqual(offenders(/시계 (리모컨|앱|입력)|시계에|시계로/), []);
   assert.deepEqual(offenders(/비서/), []);
-  assert.deepEqual(offenders(/블루투스|스와이프|달력|연결 끊/), []);
+  assert.deepEqual(offenders(/블루투스|스와이프|달력|연결 끊|한눈보드/), []);
   // Product names stay as written.
   const { tr } = i18n('ko');
   for (const name of ['EvenHub', 'Faceclaw', 'Apple Watch']) assert.equal(tr(name), name);
+  assert.equal(tr('Glanceboard'), '대시보드');
+});
+
+test('every Korean value, run through tr()/trFormat(), is whole Korean the lens font draws; English reads as the key', () => {
+  const ko = i18n('ko'), en = i18n('en');
+  const lvgl = require('./helpers/lvgl-font.cjs');
+  const lvglFont = path.join(ROOT, 'app/fonts/source-han-sans/SourceHanSansSC-Light-20.lvgl.bin');
+  const euckr = new TextDecoder('euc-kr');
+  const ksx = new Set();
+  for (let lead = 0xb0; lead <= 0xc8; lead++) {
+    for (let trail = 0xa1; trail <= 0xfe; trail++) ksx.add(euckr.decode(new Uint8Array([lead, trail])));
+  }
+  const banned = [/(^|[^대])폰/, /시계 (리모컨|앱|입력)|시계에|시계로/, /비서/, /블루투스|스와이프|달력|연결 끊|한눈보드/];
+  const edges = (text) => [text.match(/^\s*/)[0], text.match(/\s*$/)[0]];
+  for (const [index, [key, value]] of tableEntries().entries()) {
+    assert.notEqual(value.trim(), '', `value of ${key}`);
+    assert.equal(ko.tr(key), value, `tr(${key})`);
+    assert.equal(en.tr(key), key, `English tr(${key})`);
+    const slotCount = Math.max(0, ...(key.match(/\{\d+\}/g) ?? []).map((slot) => Number(slot.slice(1, -1)) + 1));
+    const filler = Array.from({ length: slotCount }, (_, slot) => `<slot ${slot}>`);
+    const fill = (text) => text.replace(/\{(\d+)\}/g, (slot, at) => filler[at] ?? slot);
+    assert.equal(en.trFormat(key, ...filler), fill(key), `English trFormat(${key})`);
+    const korean = ko.trFormat(key, ...filler);
+    assert.doesNotMatch(korean, /\{\d+\}/, `unfilled slot in ${key}`);
+    if (index >= inherited.count) assert.deepEqual(edges(value), edges(key), `leading/trailing whitespace of ${key}`);
+    for (const pattern of banned) assert.doesNotMatch(value, pattern, `glossary of ${key}`);
+    for (const ch of value.replace(/[\n\x20-\x7e]/g, '')) {
+      assert.ok(ksx.has(ch), `${ch} of ${key} is outside KS X 1001`);
+      assert.ok(lvgl.lvglGlyph(lvglFont, ch.codePointAt(0)).length > 0, `${ch} of ${key} has no lens glyph`);
+    }
+  }
+});
+
+test('no tr()/trFormat() result has English source text concatenated to it', () => {
+  // trFormat("... Tap Install Firmware to update it.", ...) + "Tap Install Firmware to update it." said the
+  // sentence twice in English and left it English on the Korean screen: whole sentences go through the table.
+  const isTr = (node) => ts.isCallExpression(node) && ['tr', 'trFormat', 'trHints'].includes(node.expression.getText());
+  const isLiteral = (node) => ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
+  const edge = (node, side) => {
+    while (ts.isParenthesizedExpression(node) || (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken)) {
+      node = ts.isParenthesizedExpression(node) ? node.expression : node[side];
+    }
+    return node;
+  };
+  const offenders = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (!['i18n', 'firmware', 'fonts'].includes(entry.name)) walk(file);
+        continue;
+      }
+      if (!entry.name.endsWith('.ts')) continue;
+      const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+      const visit = (node) => {
+        if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.PlusToken) {
+          const left = edge(node.left, 'right'), right = edge(node.right, 'left');
+          for (const [call, text] of [[left, right], [right, left]]) {
+            if (isTr(call) && isLiteral(text) && /[A-Za-z]{2}/.test(text.text)) {
+              offenders.push(`${path.relative(ROOT, file)}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${JSON.stringify(text.text)}`);
+            }
+          }
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(source);
+    }
+  };
+  walk(path.join(ROOT, 'app'));
+  assert.deepEqual(offenders, []);
 });
 
 test('trFormat fills numbered slots in the active language, and English reads as the source', () => {
@@ -230,4 +338,467 @@ test('the glasses edit screens and Settings values read in Korean', () => {
   assert.equal(settings.assistantHermesUrlSetting.glassesEditTitle, 'Edit Hermes URL');
   assert.equal(settings.autoBrightnessCurveSetting.glassesEditTitle, 'Edit Auto light curve');
   assert.equal(settings.uiDepthSetting.displayValue('48'), '+48 (nearer)');
+});
+
+test('composed settings keep their Korean help and exact English, including the threshold units', () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const settings = env.load('app/ui/dashboard-settings.ts');
+  const privacy = settings.dataCollectionSetting;
+  const bridge = settings.assistantBridgeHostSetting;
+  assert.match(privacy.description, /^Google ML Kit 번역.*API 키 종류 추가\(키 제외\)/);
+  assert.match(bridge.description, /TLS 없이 연결합니다.*wss:\/\/ 또는 ws:\/\//);
+  const samples = [
+    [settings.nightscoutMaxCannulaAgeSetting, '캐뉼라 사용 시간 한도 (시간; 0 = 꺼짐)', 'Max cannula age (h; 0 = off)', '2 시간', '2 h'],
+    [settings.nightscoutCartridgeLowSetting, '카트리지 잔량 기준 (U; 0 = 꺼짐)', 'Cartridge low threshold (U; 0 = off)', '2 U', '2 U'],
+    [settings.nightscoutBatteryLowSetting, '배터리 전압 기준 (V; 0 = 꺼짐)', 'Battery voltage threshold (V; 0 = off)', '2 V', '2 V'],
+    [settings.nightscoutMaxLoopAgeSetting, '루프 실행 간격 한도 (분; 0 = 꺼짐)', 'Max time since last loop (min; 0 = off)', '2 분', '2 min'],
+  ];
+  for (const [setting, title, , value] of samples) {
+    assert.equal(setting.editorTitle, title);
+    assert.equal(setting.displayValue('2'), value);
+    assert.equal(setting.displayValue('0'), '꺼짐');
+    assert.match(setting.description, /경고합니다\. 끄려면 0을 입력하세요\.$/);
+  }
+  env.store.set('ui.language', 'en');
+  for (const [setting, , title, , value] of samples) {
+    assert.equal(setting.editorTitle, title);
+    assert.equal(setting.displayValue('2'), value);
+    assert.equal(setting.displayValue('0'), 'Off');
+    assert.match(setting.description, /\. Enter 0 to disable\.$/);
+  }
+  assert.equal(bridge.description, 'Hostname or IP address (e.g. a Tailscale address) of the machine running the agent bridge, dialed without TLS on the Bridge port. A full wss:// (or ws://) address is used as written instead, for a bridge behind a TLS proxy such as `tailscale serve`.');
+});
+
+test('Korean settings help and pairing/token menu paint fit the HUD with the bundled Hangul advances', async () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const snapshot = { state: 'pairing', pairing: { kind: 'entry' }, scanResults: [], busy: false, saved: null };
+  const env = preview.createEnv(preview.REPO_ROOT, { overrides: {
+    'g2/keyboard/service': { keyboardService: { snapshot: () => snapshot, subscribe: () => () => {}, bridge: {} } },
+    'remote/service': { remoteTokens: { list: () => [] }, remoteInputStatus: () => '토큰이 없어 수신을 중지했습니다.' },
+  } });
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const { SettingsPanelLayer } = env.load('app/ui/dashboard/settings-panel.ts');
+  const { dataCollectionSetting, assistantBridgeHostSetting, enumSettingMenuItem, textSettingMenuItem } = env.load('app/ui/dashboard-settings.ts');
+  const { keyboardSettingsMenuItem } = env.load('app/ui/keyboard-settings.ts');
+  const { remoteInputMenuItem } = env.load('app/ui/dashboard/remote-input-menu.ts');
+  const push = [];
+  const view = { width: 476, height: 192, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push: layer => push.push(layer) }, actions: { requestRender() {} } };
+  const text = [];
+  const drawText = GrayImage.prototype.drawText;
+  GrayImage.prototype.drawText = function(font, x, y, value, level) {
+    if (value) text.push({ value, x, y, right: x + font.measureText(value), bottom: y + font.lineHeight });
+    return drawText.call(this, font, x, y, value, level);
+  };
+  const click = { type: 'click', timestampMs: 0 };
+  for (const [item, suffix] of [[enumSettingMenuItem(dataCollectionSetting), '키 제외).'],
+    [textSettingMenuItem(assistantBridgeHostSetting), '주소를 그대로 사용합니다.']]) {
+    const panel = new SettingsPanelLayer([{ label: 'Settings', items: [item] }]);
+    await panel.handleInput(click, ctx);
+    const overlay = new GrayImage(view.width, view.height);
+    panel.paintDescriptionOverlay(overlay, ctx);
+    assert.ok(text.map(({value}) => value).join(' ').endsWith(suffix), text.map(({value}) => value).join('|'));
+    for (const row of text.splice(0)) assert.ok(row.right <= view.width - view.padding.right && row.bottom <= view.height - view.padding.bottom, row.value);
+    assert.ok(panel.paint(ctx).withDrawsBaked().pixels.some(pixel => pixel > 1));
+    text.length = 0;
+  }
+  for (const [item, expected] of [[keyboardSettingsMenuItem(), '이 코드로 페어링'], [remoteInputMenuItem(), '토큰 만들기']]) {
+    item.onSelect(ctx);
+    const layer = push.pop();
+    const image = layer.paint(ctx, () => new GrayImage(view.width, view.height));
+    assert.ok(text.some(row => row.value === expected));
+    for (const row of text.splice(0)) assert.ok(row.right <= (view.width + 320) / 2 && row.bottom <= view.height, row.value);
+    assert.ok(image.withDrawsBaked().pixels.some(pixel => pixel > 1));
+  }
+});
+
+test('Korean speaker actions still dispatch rename and color selection; English button text is unchanged', async () => {
+  for (const language of ['ko', 'en']) {
+    const profile = { id: 3, name: 'Alice', tag: '', segmentCount: 1 };
+    const dialogs = [];
+    const select = [];
+    const change = [];
+    const load = loader({ global: { isAndroid: true } }, {
+      '@nativescript/core': {
+        Observable: class { notifyPropertyChange() {} },
+        action: async options => { dialogs.push(options); return options.actions[select.shift()]; },
+        prompt: async options => { dialogs.push(options); return { result: true, text: 'Alice Kim' }; },
+      },
+      '../i18n/ko': i18n(language), './conversation-format': {},
+      '../apps/microphones/speakers': { speakerRegistry: {
+        reload() {}, all: () => [profile], byId: () => profile,
+        rename: (id, name) => change.push([id, name]), setColor: (id, color) => change.push([id, color]),
+      } },
+    });
+    const vm = new (load('app/phone-ui/speakers-view-model.ts').SpeakersViewModel)();
+    select.push(1);
+    await vm.onSpeakerTap(profile.id);
+    assert.equal(dialogs[0].actions[1], language === 'ko' ? '이름 변경' : 'Rename');
+    assert.equal(dialogs[1].title, language === 'ko' ? '화자 이름 변경' : 'Rename speaker');
+    assert.deepEqual(change, [[3, 'Alice Kim']]);
+    select.push(3, 0);
+    await vm.onSpeakerTap(profile.id);
+    assert.equal(dialogs[3].actions[0], language === 'ko' ? '하늘색 (#4FC3F7)' : 'Sky (#4FC3F7)');
+    assert.deepEqual(change.at(-1), [3, '#4FC3F7']);
+  }
+});
+
+test('the onboarding firmware check says each sentence once: the original English, or Korean only', () => {
+  const statuses = (language) => {
+    const load = loader({ global: { isAndroid: false, isIOS: false } }, {
+      '@nativescript/core': { Observable: class { notifyPropertyChange() {} }, Frame: { topmost: () => null } },
+      '../i18n/ko': i18n(language),
+      '../g2/reconnect-policy': { resumeAutoReconnect() {} },
+      './onboarding-navigation': { finishOnboardingNavigation() {} },
+      '../native/ble-permissions': { ensureBlePermissions: async () => {} },
+      '../g2/device-addresses': { isValidMacAddress: () => true, loadDeviceAddresses: () => ({}), loadPairedGlassesIdentity: () => null },
+      '../g2/firmware-builder': { downloadAndExtractEvenHubFonts: async () => {}, hasExtractedEvenHubFonts: () => true },
+      '../native/device-info-probe': { DeviceInfoProbe: class {} },
+      '../native/g1-flasher': { G1Flasher: class {} },
+      '../g1/addresses': { saveG1Pair() {} },
+      '../g1/arm-scanner': { G1ArmScanner: class {} },
+      '../g1/firmware/g1v0-image': { G1V0_IMAGE: { version: '0.5.70' } },
+      '../native/rayneo-flasher': { RayNeoFlasher: class {} },
+      '../rayneo/firmware/cfw-patches': { RAYNEO_FIRMWARE: { stockVersion: '1.0.4.12', cfwRevision: 7 } },
+      '../ui/dashboard-settings': { glassesTypeSetting: { get: () => 'g2' } },
+      './onboarding-state': { setOnboardingCompleted() {}, setPreviewOnlyMode() {} },
+    });
+    const model = new (load('app/phone-ui/onboarding-firmware-check-view-model.ts').OnboardingFirmwareCheckViewModel)();
+    return [
+      ['older-faceclaw', '2.0.1.14', { kind: 'faceclaw', version: 3 }],
+      ['older-faceclaw', '', { kind: 'faceclaw', version: 3 }],
+      ['other-custom', '2.0.1.14', { kind: 'other', text: 'OtherCFW/3' }],
+      ['flashable-stock', '2.0.1.14', { kind: 'stock' }],
+    ].map(([kind, version, extension]) => {
+      model.applyClassification(kind, version, extension);
+      return model.status;
+    });
+  };
+  const required = loader({}, {})('app/g2/firmware-compat.ts').REQUIRED_FACECLAW_FIRMWARE_VERSION;
+  const en = statuses('en'), ko = statuses('ko');
+  assert.deepEqual(en, [
+    `Your glasses run Faceclaw firmware revision 3, based on stock 2.0.1.14. This version of Faceclaw needs revision ${required}. Tap Install Firmware to update it.`,
+    `Your glasses run Faceclaw firmware revision 3. This version of Faceclaw needs revision ${required}. Tap Install Firmware to update it.`,
+    `Your glasses run custom firmware from a different source (reported "OtherCFW/3"), based on stock 2.0.1.14. Faceclaw needs its own custom firmware (revision ${required}). Tap Install Firmware to replace the current firmware with it.`,
+    "Your glasses run stock firmware 2.0.1.14. This is compatible \u2014 tap Install Firmware to flash Faceclaw's custom firmware.",
+  ]);
+  assert.deepEqual(ko, [
+    `안경의 현재 펌웨어: Faceclaw 펌웨어 리비전 3, 기본 펌웨어 2.0.1.14 기반. 이 Faceclaw 버전에 필요한 리비전은 ${required}입니다. 업데이트하려면 펌웨어 설치를 탭하세요.`,
+    `안경의 현재 펌웨어: Faceclaw 펌웨어 리비전 3. 이 Faceclaw 버전에 필요한 리비전은 ${required}입니다. 업데이트하려면 펌웨어 설치를 탭하세요.`,
+    `안경의 현재 펌웨어: 다른 곳에서 만든 맞춤 펌웨어(보고된 이름: "OtherCFW/3"), 기본 펌웨어 2.0.1.14 기반. Faceclaw 맞춤 펌웨어(리비전 ${required})가 필요합니다. 현재 펌웨어를 교체하려면 펌웨어 설치를 탭하세요.`,
+    '안경의 기본 펌웨어 2.0.1.14 버전은 호환됩니다. Faceclaw 맞춤 펌웨어를 설치하려면 펌웨어 설치를 탭하세요.',
+  ]);
+  for (const status of [...en, ...ko]) {
+    const sentences = status.split(/(?<=[.?])\s*(?=\S)/);
+    assert.equal(new Set(sentences).size, sentences.length, status);
+    assert.equal(status.split(/Tap Install Firmware|tap Install Firmware|펌웨어 설치를 탭/).length, 2, `one install instruction: ${status}`);
+  }
+  for (const status of ko) assert.doesNotMatch(status.replace(/Faceclaw|OtherCFW/g, ''), /[A-Za-z]/, status);
+});
+
+test('Settings > Keyboard paints the scan results and the code check in Korean, and the original English with "en"', () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const cases = [
+    [{ state: 'idle', scanResults: [{ hid: false, name: 'Speaker', address: 'AA:BB:CC:DD:EE:FF', addressType: 0 }], busy: false, saved: null },
+      ['Bluetooth 키보드', '키보드를 찾지 못했습니다.', '키보드를 페어링 모드로 전환하세요.', '기타 기기 1개 보기', '다시 검색'],
+      ['Bluetooth keyboard', 'No keyboards found.', 'Put it in pairing mode.', 'Show 1 other device', 'Scan again']],
+    [{ state: 'pairing', pairing: { kind: 'compare', value: 123456 }, scanResults: [], busy: false, saved: null },
+      ['Bluetooth 키보드', '키보드 페어링 중...', '키보드에 123 456 코드가 표시되나요?', '예, 페어링', '아니요'],
+      ['Bluetooth keyboard', 'Pairing with keyboard...', 'Does the keyboard show 123 456?', 'Yes, pair', 'No']],
+  ];
+  for (const [snapshot, korean, english] of cases) {
+    for (const [language, expected] of [['ko', korean], ['en', english]]) {
+      const env = preview.createEnv(preview.REPO_ROOT, { overrides: {
+        'g2/keyboard/service': { keyboardService: { snapshot: () => snapshot, subscribe: () => () => {}, bridge: {} } },
+      } });
+      env.store.set('ui.language', language);
+      const { GrayImage } = env.load('app/graphics/image.ts');
+      const { keyboardSettingsMenuItem } = env.load('app/ui/keyboard-settings.ts');
+      const view = { width: 476, height: 192, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+      const push = [];
+      const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push: (layer) => push.push(layer) }, actions: { requestRender() {} } };
+      const rows = [];
+      const drawText = GrayImage.prototype.drawText;
+      GrayImage.prototype.drawText = function(font, x, y, value, level) {
+        if (value) rows.push({ value, right: x + font.measureText(value), bottom: y + font.lineHeight });
+        return drawText.call(this, font, x, y, value, level);
+      };
+      keyboardSettingsMenuItem().onSelect(ctx);
+      push.pop().paint(ctx, () => new GrayImage(view.width, view.height));
+      assert.deepEqual(rows.map(({ value }) => value), expected);
+      for (const row of rows) assert.ok(row.right <= (view.width + 320) / 2 && row.bottom <= view.height, row.value);
+    }
+  }
+});
+
+/** What a screen's paint draws, through the real fonts: each piece of text and its right edge. */
+function captureText(env, paint) {
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const rows = [];
+  const drawText = GrayImage.prototype.drawText;
+  GrayImage.prototype.drawText = function(font, x, y, value, level) {
+    if (value) rows.push({ value, right: x + font.measureText(value) });
+    return drawText.call(this, font, x, y, value, level);
+  };
+  try { paint(GrayImage); } finally { GrayImage.prototype.drawText = drawText; }
+  return rows;
+}
+
+test('the dashboard (Glanceboard), Nightscout and text-edit screens paint in Korean, and the original English with "en"', () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const view = { width: 576, height: 288, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push() {} }, actions: { requestRender() {} } };
+  const screens = (language) => {
+    const env = preview.createEnv(preview.REPO_ROOT, { language, overrides: {
+      'native/nightscout-bridge': { nightscoutBridge: { snapshot: () => ({ configurationMissing: true }) } },
+    } });
+    const { GlanceboardHomeLayer } = env.load('app/apps/glanceboard/glanceboard-app.ts');
+    const { MenuLayer, menuHeadingItem } = env.load('app/ui/menu.ts');
+    const { NightscoutLayer } = env.load('app/apps/nightscout/nightscout.ts');
+    const settings = env.load('app/ui/dashboard-settings.ts');
+    const glance = env.load('app/apps/glanceboard/glanceboard-settings.ts');
+    const paint = (layer) => captureText(env, (GrayImage) => layer.paint(ctx, () => new GrayImage(view.width, view.height)));
+    return {
+      home: paint(new GlanceboardHomeLayer(() => {})),
+      settings: paint(new MenuLayer('Glanceboard settings', [menuHeadingItem('Layout'), menuHeadingItem('Trigger'),
+        settings.toggleSettingMenuItem(glance.glanceShowOnLongPressSetting)], { page: true })),
+      nightscout: paint(new NightscoutLayer()),
+      edit: paint(new settings.EditTextSettingLayer(settings.nightscoutMissedBolusCooldownSetting)),
+      values: [glance.glanceTapDurationSetting.displayValue('5s'), glance.glanceTapDurationSetting.displayValue('1min'),
+        glance.glanceTiltTimeoutSetting.displayValue('60s'), glance.glanceDepthSetting.displayValue('16'),
+        settings.nightscoutMissedBolusCooldownSetting.displayValue('120')],
+    };
+  };
+  const ko = screens('ko'), en = screens('en');
+  const text = (rows) => rows.map(({ value }) => value);
+  const korean = /^[^A-Za-z]*$/;
+
+  // The entry page: the intro paragraph and the menu, inside the left half, in Korean.
+  const home = text(ko.home);
+  assert.ok(home.includes('내용 선택') && home.includes('대시보드 사용'), home.join('|'));
+  assert.equal(home.slice(1, home.indexOf('대시보드 사용')).join(' '), '대시보드는 빠르게 확인할 정보를 모아 보여 주는 화면입니다. 화면이 꺼진 상태에서 탭하거나 길게 누르고 있으면 대시보드가 나타나고, 잠시 뒤 자동으로 닫힙니다.');
+  for (const row of ko.home.slice(0, home.indexOf('설정') + 1)) {
+    assert.match(row.value, korean);
+    assert.ok(row.right <= view.width / 2, row.value);
+  }
+  const english = text(en.home);
+  assert.equal(english.slice(1, english.indexOf('Enable Glanceboard')).join(' '), "Your Glanceboard is a display for things you want to look at quickly. Starting from the screen being off, you can show the glanceboard with a tap or long-press-and-hold. It will close automatically.");
+  assert.ok(english.includes('Select Contents'));
+
+  // Settings: the title, the section headings (capitals only in English) and a row.
+  assert.deepEqual(text(ko.settings).slice(0, 4), ['대시보드 설정', '배치', '표시 방법', '길게 누르면 표시']);
+  assert.deepEqual(text(en.settings).slice(0, 4), ['Glanceboard settings', 'LAYOUT', 'TRIGGER', 'Show on long press']);
+  assert.deepEqual(ko.values, ['5초', '1분', '60초', '+16(가깝게)', '120 분']);
+  assert.deepEqual(en.values, ['5 s', '1 min', '60 s', '+16 (nearer)', '120 min']);
+
+  // Nightscout before it is set up: Korean help wrapped inside the window; the same English sentences.
+  assert.deepEqual(text(ko.nightscout), ['Nightscout', 'Nightscout 설정이 필요합니다.', '길게 눌러 메뉴를 열고 설정을 골라 사이트 URL과 API 토큰을 입력하세요.']);
+  for (const row of ko.nightscout) assert.ok(row.right <= view.width - view.padding.right, row.value);
+  assert.equal(text(en.nightscout).slice(1).join(' '), 'Nightscout needs configuration. Long-press for the menu, then pick Settings to set the site URL and API token.');
+
+  // The glasses' text-edit page ends on its back hint.
+  assert.equal(text(ko.edit).at(-1), '더블탭 뒤로');
+  assert.equal(text(en.edit).at(-1), '\u25cf\u25cf back');
+});
+
+test('the dashboard slot picker, the font picker and the voice dialog paint in Korean, and the original English with "en"', async () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const view = { width: 576, height: 288, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const screens = async (language) => {
+    let status = null;
+    const env = preview.createEnv(preview.REPO_ROOT, { language, overrides: {
+      'graphics/installed-fonts': { listInstalledFonts: () => [] },
+      'native/anthropic': { refineDictation() { return { cancel() {} }; } },
+      'native/voice-control': { voiceControlBridge: {
+        onTranscript: () => () => {}, onSpeechEnd: () => () => {}, cancelPushToTalk() {},
+        onStatus(listener) { status = listener; return () => {}; },
+      } },
+    } });
+    const pushed = [];
+    const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push: (layer) => pushed.push(layer) }, actions: { requestRender() {} } };
+    const paint = (layer) => captureText(env, (GrayImage) => layer.paint(ctx, () => new GrayImage(view.width, view.height)));
+
+    // A tap on the first slot of Select Contents opens its picker.
+    const { GlanceboardHomeLayer } = env.load('app/apps/glanceboard/glanceboard-app.ts');
+    const home = new GlanceboardHomeLayer(() => {});
+    home.focus = 'preview';
+    await home.handleInput({ type: 'click' }, ctx);
+    const slotPicker = paint(pushed.pop());
+
+    // The dashboard's font row, as Settings opens it (glanceboard-app.ts).
+    const { uiFontOverridePickerMenuItem } = env.load('app/ui/font-picker.ts');
+    uiFontOverridePickerMenuItem({ getSelection: () => null, setSelection() {} }, { title: 'Glanceboard font', description: '' }).onSelect(ctx);
+    const fontPicker = paint(pushed.pop());
+
+    // The voice dialog: starting, listening, then the menu once the button is released.
+    const { VoiceInputLayer } = env.load('app/ui/shell/voice-input.ts');
+    const voice = new VoiceInputLayer({ onClosed() {}, dismiss() {},
+      actions: { requestRender() {}, startVoiceCapture() {}, stopVoiceCapture() {} },
+      sendTargets: [{ id: 'assistant', label: 'Send to Assistant', onSend() {} }] });
+    voice.startCapture();
+    status({ status: 'Starting microphone...', listening: false, detail: 'Allow microphone access in the prompt on your phone.' });
+    const starting = paint(voice);
+    status({ status: 'Listening...', listening: true, detail: '' });
+    const listening = paint(voice);
+    voice.endCapture();
+    const menu = paint(voice);
+    return { slotPicker, fontPicker, starting, listening, menu };
+  };
+  const ko = await screens('ko'), en = await screens('en');
+  const text = (rows) => rows.map(({ value }) => value);
+
+  assert.deepEqual(text(ko.slotPicker).slice(0, 3), ['왼쪽 위', '비어 있음', '시스템 카드 *']);
+  assert.deepEqual(text(en.slotPicker).slice(0, 3), ['Top left', 'Empty', 'System card *']);
+
+  assert.deepEqual(text(ko.fontPicker).slice(0, 3), ['대시보드 글꼴', '글꼴', 'UI 글꼴과 같음']);
+  assert.deepEqual(text(en.fontPicker).slice(0, 3), ['Glanceboard font', 'Font', 'Same as UI font']);
+
+  assert.deepEqual(text(ko.starting), ['음성', '마이크를 켜는 중...', '휴대폰에 뜬 요청에서 마이크 접근을 허용하세요.', '더블탭 닫기']);
+  assert.deepEqual(text(en.starting), ['Voice', 'Starting microphone...', 'Allow microphone access in the prompt on your phone.', '\u25cf\u25cf close']);
+  assert.deepEqual(text(ko.listening).slice(0, 3), ['음성 \u25cf', '듣는 중...', '듣는 중...']);
+  assert.deepEqual(text(en.listening).slice(0, 3), ['Voice \u25cf', 'Listening...', 'Listening...']);
+  assert.deepEqual(text(ko.menu), ['음성', '보내기, 계속, 버리기 중 선택', '(인식된 말 없음)', '어시스턴트에게 보내기', '계속(LLM API 키 필요)', '버리기']);
+  assert.deepEqual(text(en.menu), ['Voice', 'Send, continue, or discard?', '(no speech detected)', 'Send to Assistant', 'Continue (Needs LLM API key)', 'Discard']);
+  for (const screen of [ko.slotPicker, ko.fontPicker, ko.starting, ko.listening, ko.menu]) {
+    for (const row of screen) assert.ok(row.right <= view.width, row.value);
+  }
+});
+
+test('Disconnect Other Apps reads in Korean with the Korean button names; English is the original copy', () => {
+  const page = (language, { ios = false, glasses = 'g2', ring = false } = {}) => {
+    const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
+      '@nativescript/core': { Frame: { topmost: () => null }, Observable: class { notifyPropertyChange() {} }, Screen: { mainScreen: { widthDIPs: 400 } } },
+      '../i18n/ko': i18n(language),
+      '../native/even-app-conflict': { openEvenAppSettings() {} },
+      '../ui/dashboard-settings': { glassesTypeSetting: { get: () => glasses } },
+      './onboarding-state': { hasCompletedOnboarding: () => false, ownsRing: () => ring },
+    });
+    const model = new (load('app/phone-ui/onboarding-unpair-view-model.ts').OnboardingUnpairViewModel)();
+    return [model.otherAppsInstructions, model.evenAppInstructions];
+  };
+  const cases = [{ ios: true, ring: true }, { glasses: 'rayneo-io', ring: true }, {}];
+  assert.deepEqual(cases.map((options) => page('en', options)), [
+    ["Your glasses can only be connected to one app or phone at a time. If they're connected to another app (such as Even Realities or MentraOS) or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.",
+      'If you use the Even Realities app, go to Home, select your glasses, open the Connection submenu, and press Disconnect. Then go back to Home and disconnect your R1 ring the same way.'],
+    ["Your glasses can only be connected to one app or phone at a time. If they're connected to another app or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.",
+      'If your R1 ring is connected to the Even Realities app, go to Home, select the ring, open the Connection submenu, and press Disconnect (or disable the Even app\'s "nearby devices" permission).'],
+    ["Your glasses can only be connected to one app or phone at a time. If they're connected to another app (such as Even Realities or MentraOS) or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.",
+      'If you use the Even Realities app, go to Home, select your glasses, open the Connection submenu, and press Disconnect (or disable the Even app\'s "nearby devices" permission).'],
+  ]);
+  const { tr } = i18n('ko');
+  const korean = cases.map((options) => page('ko', options));
+  assert.deepEqual(korean[0], [
+    '안경은 한 번에 하나의 앱이나 휴대폰에만 연결할 수 있습니다. 다른 앱(Even Realities, MentraOS 등)이나 다른 휴대폰에 연결되어 있다면 계속하기 전에 그곳에서 연결을 해제하세요. 다른 곳에 연결되어 있지 않다면 계속할 수 있습니다.',
+    'Even Realities 앱을 사용한다면 홈에서 안경을 선택하고 연결 하위 메뉴를 열어 연결 해제를 누르세요. 그런 다음 홈으로 돌아가 같은 방법으로 R1 링의 연결도 해제하세요.',
+  ]);
+  for (const text of korean.flat()) {
+    assert.doesNotMatch(text.replace(/Even Realities|MentraOS|Even|R1/g, ''), /[A-Za-z]/, text);
+    if (text.includes('누르세요')) assert.ok(text.includes(`${tr('Disconnect')}를 누르세요`), text);
+  }
+});
+
+test('Configure Devices status, identity card and errors read in Korean; English is the original copy', () => {
+  const screen = (language, { ios = false, onboarding = true } = {}) => {
+    const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
+      '@nativescript/core': { Frame: { topmost: () => null }, Observable: class { notifyPropertyChange() {} } },
+      '../i18n/ko': i18n(language),
+      './onboarding-navigation': { finishOnboardingNavigation() {} },
+      '../native/ble-permissions': { ensureBlePermissions: async () => {} },
+      '../g2/device-addresses': {
+        isValidMacAddress: () => false, normalizeMacAddress: (address) => address, saveDeviceAddresses() {},
+        loadDeviceAddresses: () => ({ right: '', left: '', ring: '' }),
+        loadPairedGlassesIdentityForAddresses: () => ({ serial: 'S1', leftName: 'L1', rightName: 'R1', ringName: 'Ring1' }),
+      },
+      '../g2/glasses-artwork': { glassesImagePath: () => '' },
+      '../g2/glasses-hardware-identity': { GlassesHardwareIdentity: { decode: () => null } },
+      '../native/device-discovery': { buildAddressSet: () => ({}), DeviceDiscoveryBridge: class {} },
+    });
+    const model = new (load('app/phone-ui/config-view-model.ts').ConfigViewModel)({ onboarding });
+    const shown = [model.status, model.saveLabel, model.identitySerial, model.identityDetail];
+    model.onSaveTap();
+    return [...shown, model.status];
+  };
+  assert.deepEqual(screen('en', { ios: true }), [
+    'Scan for glasses to pick yours by model and serial, or enter the addresses by hand, then Continue.',
+    'Continue', 'Serial S1', 'Left L1 \u00b7 Right R1 \u00b7 Ring Ring1', 'Right arm MAC address is invalid.',
+  ]);
+  assert.equal(screen('en', { onboarding: false })[0], 'Edit addresses manually, scan for glasses, or load them from paired devices.');
+  assert.deepEqual(screen('ko', { ios: true }), [
+    '안경 찾기로 모델과 일련번호를 보고 내 안경을 고르거나 주소를 직접 입력한 다음 계속을 탭하세요.',
+    '계속', '일련번호 S1', '왼쪽 L1 \u00b7 오른쪽 R1 \u00b7 링 Ring1', '오른쪽 안경다리 MAC 주소가 올바르지 않습니다.',
+  ]);
+  // The buttons the instructions name are the page's own Korean labels.
+  const { tr } = i18n('ko');
+  const android = screen('ko')[0];
+  for (const button of ['Scan for glasses', 'Load paired devices', 'Continue']) assert.ok(android.includes(tr(button)), `${tr(button)} in ${android}`);
+});
+
+test('the phone touchpad names what the next gesture lands on in Korean, and the original English with "en"', () => {
+  const pad = (language) => new (loader({}, {
+    '@nativescript/core': { Observable: class { notifyPropertyChange() {} } },
+    '../ui/dashboard-settings': { phoneInputStyleSetting: { get: () => 'watch' } },
+    '../i18n/ko': i18n(language),
+  })('app/phone-ui/remote-controls-view-model.ts').RemoteControlsViewModel)();
+  for (const [language, expected] of [['ko', ['설정', '화면 꺼짐', '안경 연결 안 됨']], ['en', ['Settings', 'Display off', 'Glasses disconnected']]]) {
+    const model = pad(language);
+    assert.deepEqual(['Settings', 'Display off', 'Glasses disconnected'].map((label) => {
+      model.setPadStatus({ label, asleep: false, detail: '' });
+      return model.padFocusLine;
+    }), expected);
+  }
+});
+
+test('the native iOS sentences have Korean for every FaceclawLocalized() source, with the same format specifiers and the same glossary', () => {
+  const src = path.join(ROOT, 'App_Resources/iOS/src');
+  const unescape = (text) => text.replace(/\\(.)/g, '$1');
+  const sources = new Set();
+  for (const file of fs.readdirSync(src).filter((name) => name.endsWith('.m'))) {
+    for (const match of fs.readFileSync(path.join(src, file), 'utf8').matchAll(/FaceclawLocalized\(@"((?:[^"\\]|\\.)*)"\)/g)) sources.add(unescape(match[1]));
+  }
+  // Swift looks up the same table through faceclawLocalized(); its user-facing messages
+  // (statuses and errors, not "log" events) all go through it.
+  for (const file of fs.readdirSync(src).filter((name) => name.endsWith('.swift'))) {
+    const swift = fs.readFileSync(path.join(src, file), 'utf8');
+    for (const match of swift.matchAll(/faceclawLocalized\("((?:[^"\\]|\\.)*)"\)/g)) sources.add(unescape(match[1]));
+    const raw = swift.split('\n').filter((line) => /\bfail\("|\bfailure\("\w+", "|"message": "/.test(line) && !line.includes('"kind": "log"'));
+    assert.deepEqual(raw, [], `${file}: messages outside faceclawLocalized()`);
+  }
+  const strings = fs.readFileSync(path.join(ROOT, 'App_Resources/iOS/ko.lproj/FaceclawNative.strings'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const entries = [...strings.matchAll(/^"((?:[^"\\]|\\.)*)" = "((?:[^"\\]|\\.)*)";$/gm)].map((match) => [unescape(match[1]), unescape(match[2])]);
+  assert.equal(entries.length, strings.split('\n').filter((line) => line.trim()).length, 'every line is one "key" = "value"; entry');
+  assert.equal(new Set(entries.map(([key]) => key)).size, entries.length, 'no duplicate keys');
+  assert.deepEqual(entries.map(([key]) => key).sort(), [...sources].sort(), 'one entry per FaceclawLocalized() source');
+
+  const euckr = new TextDecoder('euc-kr');
+  const ksx = new Set();
+  for (let lead = 0xb0; lead <= 0xc8; lead++) {
+    for (let trail = 0xa1; trail <= 0xfe; trail++) ksx.add(euckr.decode(new Uint8Array([lead, trail])));
+  }
+  const lvgl = require('./helpers/lvgl-font.cjs');
+  const lvglFont = path.join(ROOT, 'app/fonts/source-han-sans/SourceHanSansSC-Light-20.lvgl.bin');
+  const specifiers = (text) => text.match(/%(?:\d+\$)?(?:l{0,2}[dux]|@)/g) ?? [];
+  const edges = (text) => [text.match(/^\s*/)[0], text.match(/\s*$/)[0]];
+  for (const [key, value] of entries) {
+    assert.deepEqual(specifiers(value), specifiers(key), `format specifiers of ${key}`);
+    assert.deepEqual(edges(value), edges(key), `leading/trailing whitespace of ${key}`);
+    assert.match(value, /^[\x20-\x7e\uac00-\ud7a3]+$/, `characters of ${key}`);
+    assert.match(value, /[\uac00-\ud7a3]/, `${key} is translated`);
+    for (const pattern of [/(^|[^대])폰/, /시계 (리모컨|앱|입력)|시계에|시계로/, /비서/, /블루투스|스와이프|달력|연결 끊|한눈보드/]) {
+      assert.doesNotMatch(value, pattern, `glossary of ${key}`);
+    }
+    // The speech statuses reach the glasses, so every syllable must be one the lens font draws.
+    for (const ch of value.replace(/[\x20-\x7e]/g, '')) {
+      assert.ok(ksx.has(ch), `${ch} of ${key} is outside KS X 1001`);
+      assert.ok(lvgl.lvglGlyph(lvglFont, ch.codePointAt(0)).length > 0, `${ch} of ${key} has no lens glyph`);
+    }
+  }
+  // The native lookups follow the same setting as tr(), so a language switch reaches all three.
+  const native = fs.readFileSync(path.join(src, 'FaceclawLocalization.m'), 'utf8');
+  const swift = fs.readFileSync(path.join(src, 'FaceclawLocalization.swift'), 'utf8');
+  assert.equal(native.match(/FaceclawUiLanguageKey = @"([^"]+)"/)[1], i18n('en').UI_LANGUAGE_KEY);
+  assert.equal(swift.match(/faceclawUiLanguageKey = "([^"]+)"/)[1], i18n('en').UI_LANGUAGE_KEY);
+  for (const [objc, swiftName] of [['FaceclawEnglish', 'faceclawEnglish'], ['FaceclawNativeTable', 'faceclawNativeTable'], ['FaceclawKoreanLocalization', 'faceclawKoreanLocalization']]) {
+    assert.equal(swift.match(new RegExp(`${swiftName} = "([^"]+)"`))[1], native.match(new RegExp(`${objc} = @"([^"]+)"`))[1], swiftName);
+  }
 });

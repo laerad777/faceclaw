@@ -3,6 +3,7 @@ import { Utils } from "@nativescript/core";
 import { toUint8Array } from "../../util/array-util";
 import { micModelPath } from "./mic-models";
 import { SPEAKER_KNOWN_THRESHOLD, encodeEmbedding, speakerRegistry } from "./speakers";
+import { trFormat } from "../../i18n/ko";
 
 declare const com: any;
 declare const android: any;
@@ -63,7 +64,7 @@ export function rediarizeSession(
         const turns = JSON.parse(String(turnsJson)) as Turn[];
         callbacks.onDone(applyTurns(sessionId, turns));
       } catch (error) {
-        callbacks.onError(`Applying diarization failed: ${String(error)}`);
+        callbacks.onError(trFormat("Applying diarization failed: {0}", String(error)));
       }
     },
     onError: (message: string) => {
@@ -84,7 +85,7 @@ export function rediarizeSession(
     diarizer.start();
   } catch (error) {
     activeListeners.delete(listener);
-    callbacks.onError(`Re-diarization failed to start: ${String(error)}`);
+    callbacks.onError(trFormat("Re-diarization failed to start: {0}", String(error)));
   }
 }
 

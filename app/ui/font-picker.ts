@@ -26,6 +26,7 @@ import {
   type UiFontOverride,
   type UiFontSelection,
 } from "../graphics/ui-fonts";
+import { tr, trFormat } from "../i18n/ko";
 import { type InputEvent } from "./gestures";
 import { drawRightValueMenuItem, openModalMenu, type MenuItem } from "./menu";
 import { Menu, type MenuDrawArgs } from "./menu-core";
@@ -145,14 +146,14 @@ export class FontPickerLayer implements Layer {
     const rowX = padding.left + ROW_TEXT_INSET;
     const rowWidth = width - padding.left - padding.right - 2 * ROW_TEXT_INSET;
     const titleY = padding.top + TITLE_OFFSET_Y;
-    image.drawText(font, rowX, titleY, this.options.title, 220);
+    image.drawText(font, rowX, titleY, tr(this.options.title), 220);
 
     const rowHeight = listRowHeight(font);
     const rowsTop = titleY + font.lineHeight + TITLE_GAP;
     const rowsHeight = ROWS.length * rowHeight;
     const bottom = height - padding.bottom;
     const preview = this.previewFont();
-    const info = `Line height: ${preview.lineHeight}px`;
+    const info = trFormat("Line height: {0}px", preview.lineHeight);
 
     // Preview under the rows, where its sample line and the info line fit
     // (the G2's window): a separator, then the sample line in the draft font.
@@ -192,13 +193,13 @@ export class FontPickerLayer implements Layer {
     const textX = x + ROW_TEXT_INSET;
     const textWidth = width - 2 * ROW_TEXT_INSET;
     if (row === "save") {
-      image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, "Save", selected ? 255 : 200);
+      image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, tr("Save"), selected ? 255 : 200);
       return;
     }
     const label = row === "face" ? "Font" : row === "weight" ? "Weight" : "Size";
     const value = this.rowValue(row);
     if (this.rowDisabled(row)) {
-      image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, label, 70);
+      image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, tr(label), 70);
       image.drawText(font, textX + textWidth - font.measureText(value) - 2, y + LIST_ROW_TEXT_INSET, value, 70);
     } else {
       drawRightValueMenuItem(image, font, textX, y, textWidth, label, value);

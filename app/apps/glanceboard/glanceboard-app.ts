@@ -38,6 +38,7 @@ import { QUADRANT_LAYOUT, resolveGlanceRegions, slotDividers } from "./layout";
 import { type GlanceWidgetDefinition } from "./widget";
 import { findGlanceWidget, glanceWidgetSpans } from "./widgets";
 import { setHudScreenShowing } from "../../ui/fork-hud/hud-mode";
+import { tr, trFormat } from "../../i18n/ko";
 
 export const GLANCEBOARD_WINDOW_ID = "glanceboard";
 export const GLANCEBOARD_SURFACE_ID = "window:glanceboard";
@@ -82,7 +83,7 @@ const PAGE_MENU_LAYOUT = { page: true } as const;
  * suggested for the window's edges (viewport.ts). The menu scrolls, so it
  * runs to the bottom edge itself, with that edge's padding after its last row.
  */
-class GlanceboardHomeLayer implements Layer {
+export class GlanceboardHomeLayer implements Layer {
   private readonly menu: Menu<MenuItem>;
   private focus: "menu" | "preview" = "menu";
   private selectedSlot = 0;
@@ -128,11 +129,11 @@ class GlanceboardHomeLayer implements Layer {
             height: height - 2,
             selected,
             disabled,
-            text: item.label,
+            text: tr(item.label),
             ctx: this.paintCtx!,
           });
         } else {
-          image.drawText(getDefaultSmallFont(), x + HOME_ROW_TEXT_X, y + LIST_ROW_TEXT_INSET, item.label,
+          image.drawText(getDefaultSmallFont(), x + HOME_ROW_TEXT_X, y + LIST_ROW_TEXT_INSET, tr(item.label),
             disabled ? 70 : selected ? 255 : 200);
         }
       },
@@ -170,11 +171,11 @@ class GlanceboardHomeLayer implements Layer {
     const menuX = padding.left;
     const titleX = menuX + HOME_ROW_TEXT_X;
     const titleY = padding.top + TITLE_OFFSET_Y;
-    image.drawText(font, titleX, titleY, "Glanceboard", 220);
+    image.drawText(font, titleX, titleY, tr("Glanceboard"), 220);
     const step = lineStep(font);
     const paragraphX = titleX + PARAGRAPH_INDENT;
     let y = titleY + step + 6;
-    for (const line of wrapText(font, INTRO, half - PARAGRAPH_RIGHT_GAP - paragraphX)) {
+    for (const line of wrapText(font, tr(INTRO), half - PARAGRAPH_RIGHT_GAP - paragraphX)) {
       image.drawText(font, paragraphX, y, line, 160);
       y += step;
     }
@@ -290,10 +291,10 @@ function drawSlotPreview(
   };
   for (const region of regions) {
     for (const index of region.slots) covered.add(index);
-    label(scaled(region.rect), glanceSlotChoiceLabel(region.choice as GlanceSlotChoice), 210);
+    label(scaled(region.rect), tr(glanceSlotChoiceLabel(region.choice as GlanceSlotChoice)), 210);
   }
   layout.slots.forEach((slot, index) => {
-    if (!covered.has(index)) label(scaled(slot.rect), "Empty", 90);
+    if (!covered.has(index)) label(scaled(slot.rect), tr("Empty"), 90);
   });
 }
 
@@ -320,7 +321,7 @@ function openSlotPicker(ctx: LayerContext, slotIndex: number): void {
       menuCtx.stack.pop();
     },
     render: ({ image, x, y }) => {
-      image.drawText(getDefaultSmallFont(), x, y + LIST_ROW_TEXT_INSET, `${setting.displayValue(value)}${setting.get() === value ? " *" : ""}`, 200);
+      image.drawText(getDefaultSmallFont(), x, y + LIST_ROW_TEXT_INSET, `${tr(setting.displayValue(value))}${setting.get() === value ? " *" : ""}`, 200);
     },
   }));
   openModalMenu(ctx, setting.label, items, Math.max(0, setting.values.indexOf(current)));
@@ -391,7 +392,7 @@ function widgetSettingsMenuItems(): MenuItem[] {
       return { label: widget.label, description: `${widget.label} has no settings.`, disabled: true, onSelect: () => {} };
     }
     return submenuItem(widget.label, (ctx) => {
-      ctx.stack.push(new MenuLayer(`${widget.label} settings`, settingsMenuItems(), PAGE_MENU_LAYOUT));
+      ctx.stack.push(new MenuLayer(trFormat("{0} settings", tr(widget.label)), settingsMenuItems(), PAGE_MENU_LAYOUT));
     }, { description: `Settings for the ${widget.label} widget.` });
   });
 }

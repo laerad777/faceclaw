@@ -1,4 +1,5 @@
 #import "FaceclawCalendar.h"
+#import "FaceclawLocalization.h"
 #import <EventKit/EventKit.h>
 #import <UIKit/UIKit.h>
 #import <math.h>
@@ -108,7 +109,7 @@
             NSString *json = data ? [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] : @"[]";
             dispatch_async(dispatch_get_main_queue(), ^{ completion(json, error.localizedDescription); });
         } @catch (NSException *exception) {
-            dispatch_async(dispatch_get_main_queue(), ^{ completion(@"[]", exception.reason ?: @"Calendar unavailable"); });
+            dispatch_async(dispatch_get_main_queue(), ^{ completion(@"[]", exception.reason ?: FaceclawLocalized(@"Calendar unavailable")); });
         }
     });
 }

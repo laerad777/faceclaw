@@ -16,6 +16,8 @@ export type FlashPromptState =
 /** Per-arm battery percent; null when that arm didn't answer. */
 export type FlashPromptBattery = { right: number | null; left: number | null };
 
+export type FlashPromptCopy = { warning: string; decline: string; approve: string };
+
 function normalizePercent(value: number): number | null {
   const n = Number(value);
   return Number.isFinite(n) && n >= 0 ? n : null;
@@ -43,7 +45,7 @@ export class FlashPromptCommunicator {
 
   constructor(
     addresses: { right: string; left: string },
-    warningText: string,
+    copy: FlashPromptCopy,
     options?: { skipPrompt?: boolean },
   ) {
     const context = Utils.android.getApplicationContext();
@@ -53,7 +55,9 @@ export class FlashPromptCommunicator {
       context,
       addresses.right,
       addresses.left,
-      warningText,
+      copy.warning,
+      copy.decline,
+      copy.approve,
       Boolean(options?.skipPrompt),
     );
     this.listenerProxy = new com.faceclaw.app.FaceclawFlashPromptListener({

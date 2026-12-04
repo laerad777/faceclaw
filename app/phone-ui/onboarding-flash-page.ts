@@ -4,6 +4,7 @@ import { glassesTypeSetting } from "../ui/dashboard-settings";
 import { G1FlashViewModel } from "./g1-flash-view-model";
 import { RayNeoFlashViewModel } from "./rayneo-flash-view-model";
 import { FlashMode, OnboardingFlashViewModel } from "./onboarding-flash-view-model";
+import { localizePage } from "../i18n/phone-localize";
 
 export function navigatingTo(args: NavigatedData): void {
   const page = args.object as Page;
@@ -20,6 +21,7 @@ export function navigatingTo(args: NavigatedData): void {
       : glasses === "rayneo-io" ? new RayNeoFlashViewModel(options)
       : new OnboardingFlashViewModel(options);
   }
+  localizePage(page);
 }
 
 export function navigatingFrom(args: NavigatedData): void {

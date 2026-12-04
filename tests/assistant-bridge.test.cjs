@@ -164,6 +164,7 @@ function realSettings({ ios }) {
       getStringSetting: (key, fallback) => store.get(key) ?? fallback, setStringSetting: (key, value) => store.set(key, value),
       getBooleanSetting: (key, fallback) => store.get(key) ?? fallback, setBooleanSetting: (key, value) => store.set(key, value) }
       : id.includes('whisper-server-stt') ? { normalizeWhisperServerUrl: value => (/^https?:\/\/\S+$/.test(value.trim()) ? value.trim() : '') }
+      : id.endsWith('/i18n/ko') ? require('./helpers/i18n.cjs').englishCopy
       : { Layer: class {}, ASSISTANT_MODEL_CHOICES: [] } };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname, '..', 'app/ui/dashboard-settings.ts'), 'utf8'),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, sandbox);

@@ -2,13 +2,15 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 
 const settle = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve)); };
 
 /** A native bridge whose listeners the test fires by name: `fire.onProgress({...})`. */
 function bridge(created) {
   return class {
-    constructor() {
+    constructor(...args) {
+      this.args = args;
       this.fire = {};
       created.push(this);
       return new Proxy(this, { get: (target, name) => name in target ? target[name]
@@ -17,11 +19,12 @@ function bridge(created) {
   };
 }
 
-function harness() {
+function harness(language = 'en') {
   const prompts = [], flashers = [];
   class Observable { notifyPropertyChange() {} set(name, value) { this[name] = value; } }
   const load = loader({ global: { isAndroid: true, isIOS: false } }, {
     '@nativescript/core': { Observable, Frame: { topmost: () => null } },
+    '../i18n/ko': i18n(language), './ko': i18n(language),
     './onboarding-navigation': { finishOnboardingNavigation() {} },
     './onboarding-state': { setOnboardingCompleted() {}, setPreviewOnlyMode() {} },
     '../native/ble-permissions': { ensureBlePermissions: async () => {} },
@@ -92,6 +95,62 @@ test('the flash page keeps its block counter and log behind Show Details', async
   model.onToggleDetailsTap();
   assert.equal(model.detailsVisibility, 'collapse');
   assert.equal(model.detailsToggleVisibility, 'visible');
+});
+
+test('the Korean G2 prompt fits the stock lens container, and the native progress and success are Korean', async () => {
+  const h = harness('ko');
+  const { OnboardingFlashViewModel } = h.load('app/phone-ui/onboarding-flash-view-model.ts');
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const { large: font } = preview.createEnv(preview.REPO_ROOT);
+  // Stock BleProtocol.buildCreatePromptPage gives the warning 280x130. Use the 24px face as a conservative glyph budget.
+  for (const mode of ['install', 'uninstall']) {
+    const intro = new OnboardingFlashViewModel({ mode });
+    assert.equal(intro.headline, mode === 'uninstall' ? '맞춤 펌웨어 제거' : '맞춤 펌웨어 설치');
+    intro.dispose();
+    const model = new OnboardingFlashViewModel({ mode, autoStart: true });
+    await settle();
+    assert.match(model.status, /안경에 연결하는 중/);
+    const [, copy] = h.prompts.at(-1).args;
+    assert.equal(copy.approve, '예, 설치');
+    assert.equal(copy.decline, '아니요, 취소');
+    const lines = copy.warning.split('\n');
+    assert.ok(lines.length * font.lineHeight <= 130);
+    for (const line of lines) assert.ok(font.measureText(line) <= 280, line);
+    h.prompts.at(-1).fire.onResult(true);
+    await settle();
+    const flasher = h.flashers.at(-1).fire;
+    flasher.onStateChange('flashing', 'left');
+    assert.equal(model.status, '왼쪽 렌즈에 설치 중입니다. 안경을 켜고 가까이에 두세요.');
+    flasher.onComplete(true, 'Both lenses flashed. The glasses are rebooting into the custom firmware.');
+    assert.equal(model.status, '양쪽 렌즈에 설치했습니다. 안경이 맞춤 펌웨어로 재시작하는 중입니다.');
+    model.dispose();
+  }
+});
+
+test('RayNeo low-battery errors keep the actual and minimum percentages in both languages', async () => {
+  const source = "The glasses' battery is at 23%. Charge them to at least 50% first.";
+  for (const language of ['ko', 'en']) {
+    class Observable { notifyPropertyChange() {} set(name, value) { this[name] = value; } }
+    const load = loader({ global: { isAndroid: false } }, {
+      '@nativescript/core': { Observable }, '../i18n/ko': i18n(language),
+      '../g2/device-addresses': { isValidMacAddress: () => true, loadDeviceAddresses: () => ({ right: 'R' }) },
+      '../g2/firmware-builder': { hasExtractedEvenHubFonts: () => true },
+      '../g2/reconnect-policy': { suppressAutoReconnect() {} },
+      '../native/ble-permissions': { ensureBlePermissions: async () => {} },
+      '../native/rayneo-flasher': { RayNeoFlasher: class {
+        onLog() {} onState() {} onProgress() {} close() {}
+        run() { return Promise.reject(new Error(source)); }
+      } },
+      '../rayneo/firmware/cfw-patches': {},
+      '../rayneo/firmware-builder': { buildRayNeoFirmware: async () => ({ bytes: 0 }), removeRayNeoPackage() {} },
+      './onboarding-navigation': {}, './onboarding-state': {},
+    });
+    const { RayNeoFlashViewModel } = load('app/phone-ui/rayneo-flash-view-model.ts');
+    const model = new RayNeoFlashViewModel({ autoStart: true });
+    await settle();
+    assert.equal(model.status, language === 'en' ? source : '안경 배터리가 23%입니다. 먼저 50% 이상 충전하세요.');
+    model.dispose();
+  }
 });
 
 test('a failed flash keeps where it stopped behind Show Details', async () => {

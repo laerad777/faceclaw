@@ -1,4 +1,5 @@
 import { Observable } from "@nativescript/core";
+import { tr } from "../i18n/ko";
 
 type Visibility = "visible" | "collapse";
 
@@ -15,7 +16,7 @@ export abstract class FlashDetailsViewModel extends Observable {
   private detailsExpanded = false;
 
   get detailsToggleLabel(): string {
-    return this.detailsExpanded ? "Hide Details" : "Show Details";
+    return this.detailsExpanded ? tr("Hide Details") : tr("Show Details");
   }
 
   get detailsToggleVisibility(): Visibility {

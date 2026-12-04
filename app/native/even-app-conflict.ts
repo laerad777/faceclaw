@@ -1,5 +1,7 @@
 import { Dialogs, Utils } from "@nativescript/core";
 
+import { tr } from "../i18n/ko";
+
 declare const com: any;
 
 export type EvenAppNotificationState = {
@@ -30,11 +32,11 @@ export function openEvenAppSettings(): void {
   if (result === "opened") return;
   const notInstalled = result === "not-installed";
   void Dialogs.alert({
-    title: notInstalled ? "Even app not installed" : "Unable to open Even app settings",
-    message: notInstalled
+    title: tr(notInstalled ? "Even app not installed" : "Unable to open Even app settings"),
+    message: tr(notInstalled
       ? "The official Even Realities app isn't installed on this phone. If your glasses are connected to another app or phone, disconnect them there. Otherwise, you can continue."
-      : "Open your phone's settings manually to manage the Even app, or disconnect your glasses from within the app that's connected to them.",
-    okButtonText: "OK",
+      : "Open your phone's settings manually to manage the Even app, or disconnect your glasses from within the app that's connected to them."),
+    okButtonText: tr("OK"),
   });
 }
 

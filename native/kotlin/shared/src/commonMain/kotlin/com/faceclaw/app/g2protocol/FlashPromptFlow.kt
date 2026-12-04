@@ -31,15 +31,16 @@ class FlashPromptFlow(
     private val listener: FaceclawFlashPromptListener,
     private val timings: StockFlowTimings = StockFlowTimings(),
     platform: ProtocolPlatform = protocolPlatform(),
+    private val items: Array<String>,
 ) {
     companion object {
         const val TAG = "FaceclawFlashPrompt"
         const val TEXT_NAME = "flashwarn"
         const val LIST_NAME = "flashmenu"
         const val TEXT_CONTAINER_ID = 1
+        // Keep this index in sync with app/phone-ui/onboarding-flash-view-model.ts and both native hosts.
+        private const val APPROVE_INDEX = 1
         const val LIST_CONTAINER_ID = 2
-        // Index 0 = decline, index 1 = approve. Kept short for the ~50-col grid.
-        val ITEMS = arrayOf("No, cancel", "Yes, flash")
 
         /**
          * Shown instead of a bare "prompt page not acked" error. Silent mode is entered and left
@@ -229,7 +230,7 @@ class FlashPromptFlow(
         var attempt = 0
         while (attempt < 2 && pageAck == null && !cancelled) {
             val magic = session.allocMagic()
-            val page = BleProtocol.buildCreatePromptPage(magic, TEXT_NAME, TEXT_CONTAINER_ID, warningText, LIST_NAME, LIST_CONTAINER_ID, ITEMS)
+            val page = BleProtocol.buildCreatePromptPage(magic, TEXT_NAME, TEXT_CONTAINER_ID, warningText, LIST_NAME, LIST_CONTAINER_ID, items)
             pageAck = session.writeAndAwaitAck(address, BleProtocol.SID_EVENHUB, BleProtocol.FLAG_REQUEST, magic, page, timings.createAckTimeoutMs)
             if (pageAck == null) {
                 emitLog("prompt page attempt " + (attempt + 1) + " unacked: " + address)
@@ -356,7 +357,7 @@ class FlashPromptFlow(
             return
         }
         val itemName = selection.itemName
-        val yes = selection.itemIndex == 1 || (itemName != null && itemName.lowercase().startsWith("yes"))
+        val yes = selection.itemIndex == APPROVE_INDEX || items[APPROVE_INDEX].equals(itemName, ignoreCase = true)
         lock.withLock {
             if (finished) {
                 return

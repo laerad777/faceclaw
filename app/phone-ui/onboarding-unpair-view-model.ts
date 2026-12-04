@@ -1,5 +1,6 @@
 import { Frame, Observable, Screen } from "@nativescript/core";
 
+import { tr } from "../i18n/ko";
 import { openEvenAppSettings } from "../native/even-app-conflict";
 import { glassesTypeSetting } from "../ui/dashboard-settings";
 import { hasCompletedOnboarding, ownsRing } from "./onboarding-state";
@@ -13,8 +14,9 @@ export class OnboardingUnpairViewModel extends Observable {
   private readonly settingUpIo = !hasCompletedOnboarding() && glassesTypeSetting.get() === "rayneo-io";
 
   get otherAppsInstructions(): string {
-    const apps = this.settingUpIo ? "another app" : "another app (such as Even Realities or MentraOS)";
-    return `Your glasses can only be connected to one app or phone at a time. If they're connected to ${apps} or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.`;
+    return tr(this.settingUpIo
+      ? "Your glasses can only be connected to one app or phone at a time. If they're connected to another app or another phone, disconnect them there before continuing. If nothing else is connected, you can continue."
+      : "Your glasses can only be connected to one app or phone at a time. If they're connected to another app (such as Even Realities or MentraOS) or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.");
   }
 
   /**
@@ -37,10 +39,10 @@ export class OnboardingUnpairViewModel extends Observable {
 
   get evenAppInstructions(): string {
     const steps = this.settingUpIo
-      ? "If your R1 ring is connected to the Even Realities app, go to Home, select the ring, open the Connection submenu, and press Disconnect"
-      : "If you use the Even Realities app, go to Home, select your glasses, open the Connection submenu, and press Disconnect" +
-        (this.hasRing ? ". Then go back to Home and disconnect your R1 ring the same way" : "");
-    return steps + (global.isIOS ? "." : " (or disable the Even app's \"nearby devices\" permission).");
+      ? tr("If your R1 ring is connected to the Even Realities app, go to Home, select the ring, open the Connection submenu, and press Disconnect")
+      : tr("If you use the Even Realities app, go to Home, select your glasses, open the Connection submenu, and press Disconnect") +
+        (this.hasRing ? tr(". Then go back to Home and disconnect your R1 ring the same way") : "");
+    return steps + (global.isIOS ? "." : tr(" (or disable the Even app's \"nearby devices\" permission)."));
   }
 
   onOpenEvenAppSettingsTap(): void {

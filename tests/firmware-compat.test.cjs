@@ -53,7 +53,6 @@ test("custom firmware from another source is flashable with its own messaging", 
   assert.match(compat.firmwareIncompatibilityMessage(other), /different source/);
   assert.match(compat.firmwareIncompatibilityMessage(other), /OtherCFW\/3/);
   assert.equal(compat.classifyOnboardingFirmware(other).kind, "other-custom");
-  assert.match(compat.describeFirmwareExtension({ kind: "other", text: "OtherCFW/3" }), /different source/);
 });
 
 test("stock firmware classifies by base version and warns on the main screen", () => {

@@ -24,6 +24,7 @@ import { bytesToHex, hexToBytes as hexToBytesLenient } from "../util/hex-util";
 import { EvenHubFont } from "../graphics/evenhub-font";
 
 import { firmwareSha256, writeFirmwareFile } from "../native/firmware-files";
+import { trFormat } from "../i18n/ko";
 
 // The CDN names firmware files by MD5. This must be the image whose SHA-256 is
 // CFW_PATCH_SET.baseSha256 — keep it in sync with FW_URL in g2flash/build_cfw.sh
@@ -112,7 +113,7 @@ export async function buildCustomFirmware(
   const outSha = sha256Hex(outBuffer);
   if (outSha !== CFW_PATCH_SET.outputSha256) {
     throw new FirmwareBuildError(
-      `Patched firmware failed verification.\nexpected ${CFW_PATCH_SET.outputSha256}\ngot      ${outSha}`,
+      trFormat("Patched firmware failed verification.\nexpected {0}\ngot      {1}", CFW_PATCH_SET.outputSha256, outSha),
     );
   }
 
@@ -158,7 +159,7 @@ async function downloadAndVerifyBase(report: (progress: FirmwareProgress) => voi
   const baseSha = sha256Hex(base);
   if (baseSha !== CFW_PATCH_SET.baseSha256) {
     throw new FirmwareBuildError(
-      `Downloaded stock firmware failed verification.\nexpected ${CFW_PATCH_SET.baseSha256}\ngot      ${baseSha}`,
+      trFormat("Downloaded stock firmware failed verification.\nexpected {0}\ngot      {1}", CFW_PATCH_SET.baseSha256, baseSha),
     );
   }
   return base;
@@ -169,10 +170,10 @@ async function downloadFirmware(): Promise<ArrayBuffer> {
   try {
     response = await fetchWithUserAgent(FIRMWARE_URL);
   } catch (error) {
-    throw new FirmwareBuildError(`Could not reach Even's firmware CDN: ${(error as Error)?.message ?? error}`);
+    throw new FirmwareBuildError(trFormat("Could not reach Even's firmware CDN: {0}", String((error as Error)?.message ?? error)));
   }
   if (!response.ok) {
-    throw new FirmwareBuildError(`Firmware download failed (HTTP ${response.status}).`);
+    throw new FirmwareBuildError(trFormat("Firmware download failed (HTTP {0}).", response.status));
   }
   return response.arrayBuffer();
 }
@@ -194,7 +195,7 @@ function persistEvenHubFonts(base: ArrayBuffer): void {
     EvenHubFont.invalidate();
   } catch (error) {
     throw new FirmwareBuildError(
-      `The firmware was verified, but its EvenHub fonts could not be extracted: ${(error as Error)?.message ?? error}`,
+      trFormat("The firmware was verified, but its EvenHub fonts could not be extracted: {0}", String((error as Error)?.message ?? error)),
     );
   }
 }

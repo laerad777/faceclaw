@@ -1,6 +1,7 @@
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { wrapText, truncateText } from "../../graphics/textwrap";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trHints } from "../../i18n/ko";
 import { Menu, type MenuDrawArgs } from "../menu-core";
 import { listRowHeight, textInkBounds } from "../metrics";
 import { minWindowHeight, minWindowTop, screenWidth } from "./geometry";
@@ -9,8 +10,12 @@ import { minWindowHeight, minWindowTop, screenWidth } from "./geometry";
  * The shared look of the shell's text dialogs (voice input, phone keyboard
  * input, and the assistant's reply): a solid box over whatever is on screen with a header
  * line (title, then status), the message so far, and either a menu of
- * destinations at the bottom or a gesture hint.
+ * destinations at the bottom or a gesture hint. Callers pass the English
+ * copy; the dialog draws it in the UI language (app/i18n/ko.ts).
  */
+
+/** Drawn after the title while the dialog is live (the mic on, a reply streaming). */
+const ACTIVE_MARK = " \u25cf";
 
 const DIALOG_X = 40;
 /** The screen less DIALOG_X on each side. */
@@ -53,11 +58,15 @@ export type InputDialogRow = {
 
 export type InputDialogContent<T extends InputDialogRow = InputDialogRow> = {
   title: string;
+  /** Live: the mic is on, or a reply is streaming (a mark after the title). */
+  active?: boolean;
   status: string;
   /** Gray level of the status line. Default 130. */
   statusValue?: number;
-  /** The message body (a placeholder when nothing has been captured yet). */
+  /** The message body, drawn as it is. */
   text: string;
+  /** Drawn in place of an empty message (e.g. before anything has been captured). */
+  placeholder?: string;
   /**
    * Menu along the bottom edge (see createInputDialogMenu), or null for none.
    * Height is reserved for every item.
@@ -87,7 +96,7 @@ export function createInputDialogMenu<T extends InputDialogRow>(items: readonly 
 
 function drawMenuRow({ image, item, x, y, selected }: MenuDrawArgs<InputDialogRow>): void {
   const value = item.dim ? 90 : selected ? 255 : 200;
-  image.drawText(getDefaultSmallFont(), x + MENU_LABEL_INSET_X, y + MENU_LABEL_INSET_Y, item.label, value);
+  image.drawText(getDefaultSmallFont(), x + MENU_LABEL_INSET_X, y + MENU_LABEL_INSET_Y, tr(item.label), value);
 }
 
 /** Paint the dialog onto `image` (an already-painted canvas of the layers below). */
@@ -104,10 +113,11 @@ export function paintInputDialog<T extends InputDialogRow>(image: GrayImage, con
   // Title and status share one header line, the status in the space after the title.
   const left = TEXT_LEFT;
   const headerY = top + 12;
-  image.drawText(font, left, headerY, content.title, 220);
-  const statusLeft = left + Math.ceil(font.measureText(content.title)) + HEADER_STATUS_GAP;
+  const title = `${tr(content.title)}${content.active ? ACTIVE_MARK : ""}`;
+  image.drawText(font, left, headerY, title, 220);
+  const statusLeft = left + Math.ceil(font.measureText(title)) + HEADER_STATUS_GAP;
   const statusWidth = TEXT_LEFT + textMaxWidth() - statusLeft;
-  image.drawText(font, statusLeft, headerY, truncateText(font, content.status, statusWidth), content.statusValue ?? 130);
+  image.drawText(font, statusLeft, headerY, truncateText(font, tr(content.status), statusWidth), content.statusValue ?? 130);
 
   const menu = content.menu;
   const rowCount = menu?.items.length ?? 0;
@@ -119,7 +129,7 @@ export function paintInputDialog<T extends InputDialogRow>(image: GrayImage, con
 
   // The tail of a long message stays in view: it is what was said last (or
   // where the phone keyboard is typing).
-  const wrapped = wrapText(font, content.text, textMaxWidth());
+  const wrapped = wrapText(font, content.text || tr(content.placeholder ?? ""), textMaxWidth());
   const firstLine = Math.max(0, wrapped.length - maxLines);
   for (let index = firstLine; index < wrapped.length; index++) {
     image.drawText(font, left, textTop + (index - firstLine) * 16, wrapped[index]!, 235);
@@ -131,7 +141,7 @@ export function paintInputDialog<T extends InputDialogRow>(image: GrayImage, con
     menu.paint(image, { x: MENU_X, y: menuTop, width: menuW(), height: rowCount * menuRowH - MENU_ROW_GAP }, true);
   } else if (content.hint) {
     // On the line the last menu row's label would occupy, floating in front of the dialog.
-    drawDepthText(image, font, truncateText(font, content.hint, textMaxWidth()), left, top + dialogH() - menuRowH, HINT_VALUE, HINT_DEPTH);
+    drawDepthText(image, font, truncateText(font, trHints(content.hint), textMaxWidth()), left, top + dialogH() - menuRowH, HINT_VALUE, HINT_DEPTH);
   }
 }
 

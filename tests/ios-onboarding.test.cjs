@@ -93,18 +93,19 @@ test('backgrounding during iOS OTA stops the transfer and directs retry of both 
 
 test('iOS firmware prompt maps addresses to identifiers, forwards the Kotlin flow events and surfaces its errors', async () => {
   const instances = [];
-  const FaceclawKitIosFlashPrompt = { alloc: () => ({ initWithRightAddressLeftAddressWarningTextSkipPrompt(right, left, warning, skip) {
-    const prompt = { args: [right, left, warning, skip], listener: null, closed: false, started: 0,
+  const FaceclawKitIosFlashPrompt = { alloc: () => ({ initWithRightAddressLeftAddressWarningTextDeclineLabelApproveLabelSkipPrompt(right, left, warning, decline, approve, skip) {
+    const prompt = { args: [right, left, warning, decline, approve, skip], listener: null, closed: false, started: 0,
       setListenerListener(listener) { this.listener = listener; }, start() { this.started++; }, cancel() {}, close() { this.closed = true; } };
     instances.push(prompt); return prompt;
   } }) };
   const { FlashPromptCommunicator } = load('app/native/flash-prompt-communicator.ios.ts', {
     './ios-bluetooth': bluetooth(), './kotlin-listener.ios': listenerModule,
   }, { FaceclawKitIosFlashPrompt, FaceclawKitFaceclawFlashPromptListener: {} });
-  const prompt = new FlashPromptCommunicator({ right: 'r', left: 'l' }, 'warning', { skipPrompt: true }), states = [], results = [], batteries = [];
+  const copy = { warning: '경고', decline: '아니요, 취소', approve: '예, 설치' };
+  const prompt = new FlashPromptCommunicator({ right: 'r', left: 'l' }, copy, { skipPrompt: true }), states = [], results = [], batteries = [];
   prompt.onStateChange((state, detail) => states.push(`${state}:${detail}`)); prompt.onResult(approved => results.push(approved)); prompt.onBattery(b => batteries.push(b));
   prompt.start(); prompt.start(); await settle();
-  assert.equal(instances.length, 1); assert.deepEqual(instances[0].args, ['R-ID', 'L-ID', 'warning', true]); assert.equal(instances[0].started, 1);
+  assert.equal(instances.length, 1); assert.deepEqual(instances[0].args, ['R-ID', 'L-ID', '경고', '아니요, 취소', '예, 설치', true]); assert.equal(instances[0].started, 1);
   const listener = instances[0].listener;
   listener.onStateStateDetail('connected', ''); listener.onBatteryRightPercentLeftPercent(88, -1); listener.onResultApproved(true);
   listener.onStateStateDetail('error', 'Lost connection to the right lens.'); await settle();
@@ -114,7 +115,7 @@ test('iOS firmware prompt maps addresses to identifiers, forwards the Kotlin flo
   const unresolved = load('app/native/flash-prompt-communicator.ios.ts', {
     './ios-bluetooth': bluetooth({}, 'Wake the glasses.'), './kotlin-listener.ios': listenerModule,
   }, { FaceclawKitIosFlashPrompt, FaceclawKitFaceclawFlashPromptListener: {} });
-  const failed = new unresolved.FlashPromptCommunicator({ right: 'r', left: 'l' }, 'warning'), errors = [];
+  const failed = new unresolved.FlashPromptCommunicator({ right: 'r', left: 'l' }, copy), errors = [];
   failed.onStateChange((state, detail) => { if (state === 'error') errors.push(detail); });
   failed.start(); await settle(); assert.deepEqual(errors, ['Wake the glasses.']); assert.equal(instances.length, 1);
 });
@@ -140,6 +141,7 @@ test('pinned stock firmware reproduces the custom image, extracts fonts, and pas
   const builder = load('app/g2/firmware-builder.ts', {
     '@nativescript/core': { File: { exists: fs.existsSync, fromPath: file => ({ readTextSync: () => fs.readFileSync(file, 'utf8') }) },
       knownFolders: { documents: () => ({ path: temp, getFile: name => ({ writeTextSync: text => fs.writeFileSync(path.join(temp, name), text) }) }) } },
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     './firmware/cfw-patches': patches, './firmware-fonts': fonts,
     '../util/http': { fetchWithUserAgent: async (url) => {
       const md5 = crypto.createHash('md5').update(base).digest('hex');
@@ -188,6 +190,7 @@ test('iOS discovery stops pending scans on cancellation and ignores a late permi
   };
   const { DeviceDiscoveryBridge } = load('app/native/device-discovery.ios.ts', {
     './ios-bluetooth': { iosBluetooth: () => ble }, './device-discovery-common': {},
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   });
   const discovery = new DeviceDiscoveryBridge();
   const pending = discovery.scanCandidates(60_000); await flush(); discovery.stopScan();

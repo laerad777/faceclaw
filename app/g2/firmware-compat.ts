@@ -61,19 +61,6 @@ export function parseFirmwareExtension(extension: string): FirmwareExtension {
   return { kind: "other", text };
 }
 
-/** Short user-facing description of what the extension slot reported. */
-export function describeFirmwareExtension(extension: FirmwareExtension): string {
-  switch (extension.kind) {
-    case "faceclaw":
-      return `Faceclaw firmware revision ${extension.version}`;
-    case "legacy-faceclaw":
-      return `an older Faceclaw firmware (reported "${extension.text}")`;
-    case "other":
-      return `custom firmware from a different source (reported "${extension.text}")`;
-    default:
-      return "stock firmware";
-  }
-}
 
 function parseDottedVersion(version: string): number[] {
   return version

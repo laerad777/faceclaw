@@ -1,4 +1,5 @@
 import { isRayNeoIoConfigured } from "../../graphics/screen-size";
+import { trFormat } from "../../i18n/ko";
 import { ConfigSettingBoolean, ConfigSettingEnum, glassesHaveCompass } from "../../ui/dashboard-settings";
 import {
   glanceLayoutFor,
@@ -96,7 +97,7 @@ const DEFAULT_TAP_DURATION: GlanceTapDurationTimed = "5s";
 function formatTapDuration(value: GlanceTapDuration): string {
   if (value === "off") return "Disabled";
   const seconds = TAP_DURATION_SECONDS[value];
-  return seconds % 60 === 0 ? `${seconds / 60} min` : `${seconds} s`;
+  return seconds % 60 === 0 ? trFormat("{0} min", seconds / 60) : trFormat("{0} s", seconds);
 }
 
 /**
@@ -157,7 +158,7 @@ export const glanceTiltTimeoutSetting = new ConfigSettingEnum<GlanceTiltTimeout>
   storageKey: "glanceboard.headTiltTimeout",
   defaultValue: "60s",
   values: ["60s", "30s", "15s", "10s", "never"],
-  formatValue: (value) => (value === "never" ? "Never" : value.replace("s", " s")),
+  formatValue: (value) => (value === "never" ? "Never" : trFormat("{0} s", Number.parseInt(value, 10))),
   description:
     "The longest a head-tilt keeps the Glanceboard up when looking back down is not detected. Never: it stays until you look down or double-tap. " +
     "When looking down is unlikely to register (a low Head tilt angle, or the display was suspended), the tap duration applies if shorter.",
@@ -216,7 +217,7 @@ export const glanceDepthSetting = new ConfigSettingEnum<GlanceDepth>({
   values: DEPTH_VALUES,
   formatValue: (value) => {
     const depth = Number(value);
-    return depth === 0 ? "0" : depth > 0 ? `+${depth} (nearer)` : `${depth} (farther)`;
+    return depth === 0 ? "0" : depth > 0 ? trFormat("+{0} (nearer)", depth) : trFormat("{0} (farther)", depth);
   },
   description:
     "Moves the Glanceboard nearer (positive) or farther away (negative) by shifting it in opposite directions on the two lenses.",

@@ -20,6 +20,7 @@ import {
 import { glassesTypeSetting, type GlassesType } from "../ui/dashboard-settings";
 import { DeviceDiscoveryBridge } from "../native/device-discovery";
 import { hasCompletedOnboarding, ownsRing, setPreviewOnlyMode } from "./onboarding-state";
+import { tr, trFormat } from "../i18n/ko";
 
 /** One Repeater row: the presentation plus the display-only fields the XML binds. */
 export type PairingRowItem = PairingRowPresentation & {
@@ -44,6 +45,8 @@ export type PairingRowItem = PairingRowPresentation & {
 
 const REFRESH_INTERVAL_MS = 500;
 const NO_RESULTS_HINT_AFTER_MS = 10_000;
+
+const PAIRING_COPY = { tr, trFormat };
 
 const SETUP_GLASSES_NAME: Record<GlassesType, string> = {
   g1: "G1 glasses",
@@ -137,7 +140,7 @@ export class PairingViewModel extends Observable {
     Application.on(Application.resumeEvent, this.onAppResume);
     const generation = ++this.scanGeneration;
     if (!global.isAndroid && !global.isIOS) {
-      this.status = "Pairing is only available on Android.";
+      this.status = tr("Pairing is only available on Android.");
       return;
     }
     try {
@@ -154,7 +157,7 @@ export class PairingViewModel extends Observable {
       return;
     }
     if (!this.discovery.bluetoothEnabled) {
-      this.status = "Bluetooth is off. Turn it on, then tap Scan.";
+      this.status = tr("Bluetooth is off. Turn it on, then tap Scan.");
       return;
     }
     this.scanFailure = "";
@@ -170,7 +173,7 @@ export class PairingViewModel extends Observable {
       },
     });
     if (!started) {
-      this.status = "Could not start the Bluetooth scan. Check that Bluetooth is on.";
+      this.status = tr("Could not start the Bluetooth scan. Check that Bluetooth is on.");
       return;
     }
     // Bonded arms show up immediately (no signal) and gain a serial once heard.
@@ -198,22 +201,19 @@ export class PairingViewModel extends Observable {
   }
 
   get headline(): string {
-    return this.onboarding ? "Pair Your Glasses" : "Pair Glasses";
+    return this.onboarding ? tr("Pair Your Glasses") : tr("Pair Glasses");
   }
 
   get instructions(): string {
     if (this.setupGlasses) {
-      const name = SETUP_GLASSES_NAME[this.setupGlasses];
+      const name = tr(SETUP_GLASSES_NAME[this.setupGlasses]);
       const ready = this.setupGlasses === "g1"
-        ? "Put the glasses in their case with the lid open"
-        : "Wear the glasses or take them out of the case";
-      return `Select your ${name}${this.showRings ? " and your R1 ring" : ""} below. ${ready}, and keep them near your phone. ` +
-        "If they are not detected, make sure no other apps are connected.";
+        ? tr("Put the glasses in their case with the lid open")
+        : tr("Wear the glasses or take them out of the case");
+      return trFormat("Select your {0}{1} below. {2}, and keep them near your phone. If they are not detected, make sure no other apps are connected.", name, this.showRings ? tr(" and your R1 ring") : "", ready);
     }
     return (
-      "Select your G2 or G1 glasses or RayNeo iO, and your R1 ring if you have one, below. Wear the glasses or take them out of the case " +
-      "(a G1 pairs only in its case, with the lid open), and keep the glasses and phone nearby. If your glasses are not detected, " +
-      "make sure no other apps are connected."
+      tr("Select your G2 or G1 glasses or RayNeo iO, and your R1 ring if you have one, below. Wear the glasses or take them out of the case (a G1 pairs only in its case, with the lid open), and keep the glasses and phone nearby. If your glasses are not detected, make sure no other apps are connected.")
     );
   }
 
@@ -234,7 +234,7 @@ export class PairingViewModel extends Observable {
   }
 
   get scanToggleLabel(): string {
-    return this._scanning ? "Pause scan" : "Scan again";
+    return this._scanning ? tr("Pause scan") : tr("Scan again");
   }
 
   get status(): string {
@@ -260,13 +260,12 @@ export class PairingViewModel extends Observable {
   }
 
   get emptyGlassesMessage(): string {
-    if (this.scanFailure) return `Scan failed: ${this.scanFailure}`;
-    if (!this._scanning) return "Scan paused. Tap Scan again to look for glasses.";
+    if (this.scanFailure) return trFormat("Scan failed: {0}", tr(this.scanFailure));
+    if (!this._scanning) return tr("Scan paused. Tap Scan again to look for glasses.");
     const elapsed = Date.now() - this.startedAtMs;
-    if (elapsed < NO_RESULTS_HINT_AFTER_MS) return "Listening for glasses…";
+    if (elapsed < NO_RESULTS_HINT_AFTER_MS) return tr("Listening for glasses\u2026");
     return (
-      `No glasses heard yet. Make sure they are ${this.setupGlasses === "g1" ? "in their case with the lid open" : "out of the case"} and not connected to another app. ` +
-      "On Android 11 and older, Location must also be switched on for Bluetooth scanning to return results."
+      trFormat("No glasses heard yet. Make sure they are {0} and not connected to another app. On Android 11 and older, Location must also be switched on for Bluetooth scanning to return results.", this.setupGlasses === "g1" ? tr("in their case with the lid open") : tr("out of the case"))
     );
   }
 
@@ -279,7 +278,7 @@ export class PairingViewModel extends Observable {
   }
 
   get emptyRingMessage(): string {
-    return this._scanning ? "No ring heard yet. Tap the ring to wake it if you have one." : "";
+    return this._scanning ? tr("No ring heard yet. Tap the ring to wake it if you have one.") : "";
   }
 
   get selectionVisibility(): "visible" | "collapse" {
@@ -289,24 +288,25 @@ export class PairingViewModel extends Observable {
   get selectionSummary(): string {
     const parts: string[] = [];
     if (this.selectedIo) {
-      parts.push(`RayNeo iO · ${this.selectedIo.advertisement.name} · ${this.selectedIo.advertisement.address}`);
+      parts.push(trFormat("RayNeo iO \u00b7 {0} \u00b7 {1}", this.selectedIo.advertisement.name, this.selectedIo.advertisement.address));
     }
     if (this.selectedPair) {
       const identity = this.selectedPair.identity;
-      const label = identity ? identity.displayName : this.selectedPair.g1Firmware ? "Even Realities G1" : "Even Realities G2";
+      const label = identity ? identity.productName + (identity.colorway
+        ? trFormat(" \u00b7 {0}", tr(colorwayLabel(identity.colorway))) : "")
+        : this.selectedPair.g1Firmware ? "Even Realities G1" : "Even Realities G2";
       parts.push(
-        `${label} · serial ${this.selectedPair.serial ?? "unknown"}\n` +
-          `Left ${this.selectedPair.left?.address ?? "?"} · Right ${this.selectedPair.right?.address ?? "?"}`,
+        trFormat("{0} \u00b7 serial {1}\nLeft {2} \u00b7 Right {3}", label, this.selectedPair.serial ?? tr("unknown"), this.selectedPair.left?.address ?? "?", this.selectedPair.right?.address ?? "?"),
       );
     }
     if (this.selectedRing) {
-      parts.push(`Ring ${this.selectedRing.advertisement.name} · ${this.selectedRing.advertisement.address}`);
+      parts.push(trFormat("Ring {0} \u00b7 {1}", this.selectedRing.advertisement.name, this.selectedRing.advertisement.address));
     }
     return parts.join("\n");
   }
 
   get primaryLabel(): string {
-    return this.onboarding ? "Continue" : "Save";
+    return this.onboarding ? tr("Continue") : tr("Save");
   }
 
   get primaryEnabled(): boolean {
@@ -314,7 +314,7 @@ export class PairingViewModel extends Observable {
   }
 
   get secondaryLabel(): string {
-    return this.onboarding ? "Back" : "Cancel";
+    return this.onboarding ? tr("Back") : tr("Cancel");
   }
 
   // --- actions ---------------------------------------------------------------
@@ -332,7 +332,7 @@ export class PairingViewModel extends Observable {
       const pair = this.aggregator.pairs().find((candidate) => candidate.id === row.id) ?? null;
       if (!pair) return;
       if (!row.canSelect) {
-        this.status = row.warning || `${row.modelTitle}: ${row.armsSummary}. Both arms must be heard before pairing.`;
+        this.status = row.warning || trFormat("{0}: {1}. Both arms must be heard before pairing.", row.modelTitle, row.armsSummary);
         return;
       }
       this.selectedPair = this.selectedPair?.id === pair.id ? null : pair;
@@ -461,7 +461,7 @@ export class PairingViewModel extends Observable {
 
   private refresh(): void {
     this.aggregator.prune(Date.now(), DEFAULT_STALE_AFTER_MS);
-    const pairs = this.aggregator.pairs();
+    const pairs = this.aggregator.pairs(PAIRING_COPY);
     const rings = this.showRings ? this.aggregator.rings() : [];
     const rayneos = this.aggregator.rayneos();
     if (this.selectedIo) {
@@ -487,14 +487,14 @@ export class PairingViewModel extends Observable {
     this._glassesRows = [
       ...rayneos.map((candidate) =>
         toRowItem(
-          rayneoRow(candidate, { pairedAddress, nearestId: nearestIo }),
+          rayneoRow(candidate, { pairedAddress, nearestId: nearestIo }, PAIRING_COPY),
           this.selectedIo?.id === candidate.id,
           this.onRowTap,
         ),
       ),
       ...pairs.map((pair) =>
         toRowItem(
-          glassesRow(pair, { pairedSerial: this.previouslyPairedSerial, nearestId: nearestPair }),
+          glassesRow(pair, { pairedSerial: this.previouslyPairedSerial, nearestId: nearestPair }, PAIRING_COPY),
           this.selectedPair?.id === pair.id,
           this.onRowTap,
         ),
@@ -502,18 +502,18 @@ export class PairingViewModel extends Observable {
     ];
     this._ringRows = rings.map((ring) =>
       toRowItem(
-        ringRow(ring, { pairedRingAddress: this.previouslyPairedRing, nearestId: nearestRing }),
+        ringRow(ring, { pairedRingAddress: this.previouslyPairedRing, nearestId: nearestRing }, PAIRING_COPY),
         this.selectedRing?.id === ring.id,
         this.onRowTap,
       ),
     );
 
     if (this.scanFailure) {
-      this.status = `Scan failed: ${this.scanFailure}`;
+      this.status = trFormat("Scan failed: {0}", tr(this.scanFailure));
     } else if (!this._scanning) {
-      this.status = "Scan paused.";
+      this.status = tr("Scan paused.");
     } else {
-      this.status = "Scanning…";
+      this.status = tr("Scanning\u2026");
     }
 
     for (const property of [
@@ -532,7 +532,7 @@ export class PairingViewModel extends Observable {
   }
 
   private formatError(error: unknown): string {
-    return formatErrorMessage(error);
+    return tr(formatErrorMessage(error));
   }
 }
 
@@ -545,7 +545,7 @@ function toRowItem(row: PairingRowPresentation, selected: boolean, onRowTap: (ar
     rowClass: classes.join(" "),
     // The swatch is redundant when the variant photo already shows the finish.
     swatchVisibility: row.swatchHex && !row.hasVariantImage ? "visible" : "collapse",
-    colorwayLabel: colorwayLabel(row.colorway),
+    colorwayLabel: tr(colorwayLabel(row.colorway)),
     badgeVisibility: row.badge ? "visible" : "collapse",
     variantVisibility: row.variantSummary ? "visible" : "collapse",
     proximityLine: row.proximityGlyph,

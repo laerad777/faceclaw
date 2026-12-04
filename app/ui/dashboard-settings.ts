@@ -1,5 +1,5 @@
 import { normalizeNightscoutThreshold, type NightscoutThresholds } from "../apps/nightscout/nightscout-alerts";
-import { GESTURE_DOUBLE_CLICK, InputEvent } from "./gestures";
+import { GESTURE_DOUBLE_CLICK, gestureHints, InputEvent } from "./gestures";
 import { DEFAULT_BRIGHTNESS_CURVE, G1_BRIGHTNESS_CURVE, RAYNEO_IO_BRIGHTNESS_CURVE, normalizeBrightnessCurve, brightnessCurveError } from "../g2/brightness-curve";
 import {
   getBooleanSetting,
@@ -23,7 +23,7 @@ import { normalizeWhisperServerUrl } from "../native/whisper-server-stt";
 import { normalizeOpenAiCompatibleUrl } from "../native/openai-chat";
 import { isValidSpotifyClientId, SPOTIFY_CLIENT_ID_KEY } from "../native/spotify-auth";
 import { drawRightValueMenuItem, drawToggleMenuItem, MenuItem, openModalMenu } from "./menu";
-import { tr, trFormat } from "../i18n/ko";
+import { tr, trFormat, trHints } from "../i18n/ko";
 import { ANIMATION_SPEEDS, animationSpeedLabel, scaleAnimationDuration, type AnimationSpeed } from "./animation-speed";
 import { MENU_ANIMATION_KEY } from "./menu-animation-pref";
 import { LIST_ROW_TEXT_INSET, lineStep } from "./metrics";
@@ -58,7 +58,7 @@ type ConfigSettingOptions<TValue, TId extends string> = {
   defaultValue: TValue;
   formatValue?: (value: TValue) => string;
   /** Extended description shown in the Settings panel when the row is selected. */
-  description?: string;
+  description?: string | (() => string);
   /**
    * Boolean and enum settings only take fixed values, so Full analytics
    * reports them (fixedChoiceSettingValues); false keeps this one out.
@@ -109,7 +109,7 @@ export function fixedChoiceSettingValues(): Record<string, boolean | string> {
 export abstract class ConfigSetting<TValue, TId extends string = string> {
   readonly id: TId;
   readonly label: string;
-  readonly description?: string;
+  private readonly descriptionSource?: string | (() => string);
   protected readonly storageKey: string;
   protected readonly defaultValue: TValue;
   private readonly valueFormatter: (value: TValue) => string;
@@ -117,10 +117,15 @@ export abstract class ConfigSetting<TValue, TId extends string = string> {
   protected constructor(options: ConfigSettingOptions<TValue, TId>) {
     this.id = options.id;
     this.label = options.label;
-    this.description = options.description;
+    this.descriptionSource = options.description;
     this.storageKey = options.storageKey;
     this.defaultValue = options.defaultValue;
     this.valueFormatter = options.formatValue ?? ((value) => String(value));
+  }
+
+  get description(): string | undefined {
+    const source = this.descriptionSource;
+    return typeof source === "function" ? source() : source;
   }
 
   abstract get(): TValue;
@@ -219,8 +224,8 @@ export class ConfigSettingEnum<TValue extends string, TId extends string = strin
 }
 
 type ConfigSettingStringOptions<TId extends string> = ConfigSettingOptions<string, TId> & {
-  editorTitle?: string;
-  glassesEditTitle?: string;
+  editorTitle?: string | (() => string);
+  glassesEditTitle?: string | (() => string);
   inputKind?: "text" | "email" | "password";
   normalize?: (value: string | null | undefined) => string;
   validate?: (value: string) => string | null;
@@ -238,8 +243,8 @@ export function getStringSettingById(id: string): ConfigSettingString | null {
 }
 
 export class ConfigSettingString<TId extends string = string> extends ConfigSetting<string, TId> {
-  private readonly editorTitleSource: string;
-  private readonly glassesEditTitleSource: string | undefined;
+  private readonly editorTitleSource: string | (() => string);
+  private readonly glassesEditTitleSource: string | (() => string) | undefined;
   readonly inputKind: "text" | "email" | "password";
   private readonly normalizer: (value: string | null | undefined) => string;
   private readonly validator?: (value: string) => string | null;
@@ -258,12 +263,15 @@ export class ConfigSettingString<TId extends string = string> extends ConfigSett
 
   /** The phone's editor title, in the UI language. */
   get editorTitle(): string {
-    return tr(this.editorTitleSource);
+    const source = this.editorTitleSource;
+    return typeof source === "function" ? source() : tr(source);
   }
 
   /** The glasses' edit-screen title, in the UI language: the given one, or "Edit <label>". */
   get glassesEditTitle(): string {
-    return this.glassesEditTitleSource === undefined ? trFormat("Edit {0}", tr(this.label)) : tr(this.glassesEditTitleSource);
+    const source = this.glassesEditTitleSource;
+    if (typeof source === "function") return source();
+    return source === undefined ? trFormat("Edit {0}", tr(this.label)) : tr(source);
   }
 
   private currentDefault(): string {
@@ -965,7 +973,7 @@ const DATA_COLLECTION_SUMMARIES: Record<DataCollectionLevel, string> = {
 
 /** One-line summary of what a data-collection level sends (onboarding, settings). */
 export function dataCollectionSummary(level: DataCollectionLevel): string {
-  return DATA_COLLECTION_SUMMARIES[level];
+  return tr(DATA_COLLECTION_SUMMARIES[level]);
 }
 
 /** Chosen in the on-glasses onboarding; changeable in Settings > Privacy. */
@@ -976,12 +984,7 @@ export const dataCollectionSetting = new ConfigSettingEnum<DataCollectionLevel>(
   defaultValue: "none",
   values: ["none", "minimal", "full"],
   formatValue: (value) => DATA_COLLECTION_LABELS[value],
-  description:
-    (global.isIOS ? IOS_PRIVACY_SUMMARY : ANDROID_PRIVACY_SUMMARY) + " " +
-    "Optional statistics Faceclaw may send its developers once a day, to help fix problems and improve the " +
-    "app. None: no Faceclaw statistics are stored or sent. Minimal: the app version, which devices are " +
-    "paired and in use, and how reliable the connection to them is. Full: also settings chosen from fixed " +
-    "options, and which kinds of API key are set (never the keys themselves).",
+  description: () => trFormat("{0} Optional statistics Faceclaw may send its developers once a day, to help fix problems and improve the app. None: no Faceclaw statistics are stored or sent. Minimal: the app version, which devices are paired and in use, and how reliable the connection to them is. Full: also settings chosen from fixed options, and which kinds of API key are set (never the keys themselves).", tr(global.isIOS ? IOS_PRIVACY_SUMMARY : ANDROID_PRIVACY_SUMMARY)),
 });
 
 export const voiceControlEnabledSetting = new ConfigSettingBoolean({
@@ -1190,9 +1193,7 @@ export const assistantBridgeHostSetting = new ConfigSettingString({
   defaultValue: "",
   editorTitle: "Agent bridge host (tailscale IP, or a wss:// URL)",
   glassesEditTitle: "Edit bridge host",
-  description:
-    "Hostname or IP address (e.g. a Tailscale address) of the machine running the agent bridge, dialed without TLS on the Bridge port. A full wss:// (or ws://) address is used as written instead, for a bridge behind a TLS proxy such as `tailscale serve`." +
-    (global.isIOS ? " On iOS, App Transport Security blocks connections without TLS to most addresses, so use a wss:// address unless the app was built with an exception for your host." : ""),
+  description: () => trFormat("Hostname or IP address (e.g. a Tailscale address) of the machine running the agent bridge, dialed without TLS on the Bridge port. A full wss:// (or ws://) address is used as written instead, for a bridge behind a TLS proxy such as `tailscale serve`.{0}", global.isIOS ? tr(" On iOS, App Transport Security blocks connections without TLS to most addresses, so use a wss:// address unless the app was built with an exception for your host.") : ""),
 });
 
 export const assistantBridgePortSetting = new ConfigSettingString({
@@ -1564,10 +1565,10 @@ function nightscoutThresholdSetting(id: string, label: string, unit: string, des
     label,
     storageKey: `integrations.nightscout.${id}`,
     defaultValue: "0",
-    editorTitle: `${label} (${unit}; 0 = off)`,
+    editorTitle: () => trFormat("{0} ({1}; 0 = off)", tr(label), tr(unit)),
     normalize: normalizeNightscoutThreshold,
-    formatValue: (value) => Number(value) > 0 ? `${value} ${unit}` : "Off",
-    description: `${description} Enter 0 to disable.`,
+    formatValue: (value) => Number(value) > 0 ? `${value} ${tr(unit)}` : tr("Off"),
+    description: () => trFormat("{0} Enter 0 to disable.", tr(description)),
   });
 }
 
@@ -1604,7 +1605,7 @@ export const nightscoutMissedBolusCooldownSetting = new ConfigSettingString({
   defaultValue: "120",
   editorTitle: "Missed-bolus alert cooldown (min)",
   normalize: normalizeNightscoutThreshold,
-  formatValue: (value) => `${value} min`,
+  formatValue: (value) => `${value} ${tr("min")}`,
   description: "After a missed-bolus alert, wait at least this many minutes before showing another.",
 });
 
@@ -1939,7 +1940,7 @@ export class EditTextSettingLayer implements Layer {
     // leaves it no room under the value and error.
     const contentBottom = errorLines.length ? messageTop + (message.length + 4 + errorLines.length) * step : valueY + step;
     const hintY = height - padding.bottom - font.lineHeight;
-    if (hintY >= contentBottom) image.drawText(font, x, hintY, `${GESTURE_DOUBLE_CLICK} back`, 110);
+    if (hintY >= contentBottom) image.drawText(font, x, hintY, trHints(gestureHints([[GESTURE_DOUBLE_CLICK, "back"]])), 110);
     return image;
   }
 
