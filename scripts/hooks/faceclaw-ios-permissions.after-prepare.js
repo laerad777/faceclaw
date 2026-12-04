@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const path = require('node:path');
 
 module.exports = function ($iOSProjectService, hookArgs) {
@@ -7,33 +8,55 @@ module.exports = function ($iOSProjectService, hookArgs) {
   const { projectRoot } = $iOSProjectService.getPlatformData(projectData);
   const resources = $iOSProjectService.getAppResourcesDestinationDirectoryPath(projectData);
   const project = $iOSProjectService.createPbxProj(projectData);
-  const name = 'InfoPlist.strings';
-  // The runtime template already copies this variant group. Use it instead of
-  // NativeScript's generic directory references, which don't register locales.
-  const groupKey = project.findPBXVariantGroupKey({ name });
-  const group = project.getPBXVariantGroupByKey(groupKey);
   const references = project.pbxFileReferenceSection();
+  const groups = new Map();
   let changed = false;
 
   for (const locale of ['en', 'ko']) {
-    const directory = path.relative(projectRoot, path.join(resources, `${locale}.lproj`));
-    const stringsPath = path.join(directory, name);
-    if (project.hasFile(directory)) {
-      project.removeResourceFile(directory);
-      changed = true;
-    }
-
-    const child = group.children.find(({ comment }) => comment === locale);
-    if (!child) {
-      project.addResourceFile(stringsPath, { basename: locale, sourceTree: 'SOURCE_ROOT', variantGroup: true }, groupKey);
-      changed = true;
-    } else {
-      const ref = references[child.value];
-      if ((ref.path !== stringsPath && ref.path !== `"${stringsPath}"`) || ref.sourceTree !== 'SOURCE_ROOT') {
-        ref.path = stringsPath;
-        ref.sourceTree = 'SOURCE_ROOT';
-        changed = true;
+    // NativeScript's prepareAppResources copies App_Resources/iOS recursively
+    // into <project>/Resources, but prepareProject registers only top-level entries.
+    const directory = path.join(resources, `${locale}.lproj`);
+    const relativeDirectory = path.relative(projectRoot, directory);
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const { name } = entry;
+      let groupKey = groups.get(name);
+      if (!groupKey) {
+        groupKey = project.findPBXVariantGroupKey({ name });
+        if (!groupKey) {
+          // This adds the whole variant group to Copy Bundle Resources. Keep it
+          // out of the Resources PBXGroup: NativeScript assumes those children
+          // are PBXFileReferences when it prepares the project again.
+          groupKey = project.addLocalizationVariantGroup(name, { skipAddToResourcesGroup: true }).fileRef;
+          project.addToPbxGroup(groupKey, project.getFirstProject().firstProject.mainGroup);
+          changed = true;
+        }
+        groups.set(name, groupKey);
       }
+
+      const resourcePath = path.join(relativeDirectory, name);
+      const child = project.getPBXVariantGroupByKey(groupKey).children.find(({ comment }) => comment === locale);
+      if (!child) {
+        project.addResourceFile(resourcePath, {
+          basename: locale,
+          sourceTree: 'SOURCE_ROOT',
+          variantGroup: true,
+          lastKnownFileType: entry.isDirectory() ? 'folder' : undefined,
+        }, groupKey);
+        changed = true;
+      } else {
+        // The template's English InfoPlist.strings starts outside Resources.
+        const ref = references[child.value];
+        if ((ref.path !== resourcePath && ref.path !== `"${resourcePath}"`) || ref.sourceTree !== 'SOURCE_ROOT') {
+          ref.path = `"${resourcePath}"`;
+          ref.sourceTree = 'SOURCE_ROOT';
+          changed = true;
+        }
+      }
+    }
+    // Remove the generic directory entry only after registering every child.
+    if (project.hasFile(relativeDirectory)) {
+      project.removeResourceFile(relativeDirectory);
+      changed = true;
     }
     if (!project.hasKnownRegion(locale)) {
       project.addKnownRegion(locale);
