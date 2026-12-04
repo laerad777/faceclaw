@@ -37,7 +37,8 @@ const PARENT: Partial<Record<ShellMode, ShellMode>> = { glasses: "home", apps: "
 
 const TITLES: Record<Exclude<ShellMode, "glasses">, string> = {
   home: "Home",
-  ring: "Ring controls",
+  // Not "Ring controls": the tab under it and the Ring/Watch choice already say 링 (owner, item 712).
+  ring: "Controls",
   // The tab's word: "AI 비서" over a tab reading "비서" said the same thing twice (item 712).
   assistant: "Assist",
   settings: "Settings",
@@ -135,7 +136,7 @@ export function installForkShell(parts: MainPageParts): Page {
     batteries.removeChildren();
     shown.forEach(([iconName, level, size], index) => {
       batteries.addChild(icon(iconName, size, "a-battery-icon", TOP_ICON_STROKE_PT));
-      batteries.addChild(text(String(level), index === shown.length - 1 ? "a-battery-level a-battery-last" : "a-battery-level"));
+      batteries.addChild(text(`${level}%`, index === shown.length - 1 ? "a-battery-level a-battery-last" : "a-battery-level"));
     });
     batteries.accessibilityLabel = shown.map(([, level, , label]) => `${tr(label)} ${level}%`).join(", ");
   }
