@@ -703,9 +703,9 @@ function bundledDocMenuItem(fileName: string, label: string): MenuItem {
 function readBundledDoc(fileName: string): string {
   try {
     const text = knownFolders.currentApp().getFile(`about/${fileName}`).readTextSync();
-    return text || `(${fileName} is missing from this build)`;
+    return text || trFormat("({0} is missing from this build)", fileName);
   } catch {
-    return `(${fileName} is missing from this build)`;
+    return trFormat("({0} is missing from this build)", fileName);
   }
 }
 
@@ -766,7 +766,7 @@ function renderAbout(args: { image: GrayImage; x: number; y: number; width: numb
   const textX = logo ? x + logo.width + 12 : x;
   image.drawText(font, textX, y + 8, "Faceclaw", 220);
   image.drawText(font, textX, y + 24, `v${FACECLAW_VERSION}`, 170);
-  const blurb = "By James Babcock and other contributors. Distributed under the GNU General Public License, version 3.";
+  const blurb = tr("By James Babcock and other contributors. Distributed under the GNU General Public License, version 3.");
   const blurbY = y + Math.max(64, logo ? logo.height + 12 : 0);
   const blurbLines = wrapText(font, blurb, width);
   for (let i = 0; i < blurbLines.length; i++) {

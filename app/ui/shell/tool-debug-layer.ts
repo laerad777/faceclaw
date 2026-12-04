@@ -8,6 +8,7 @@ import { Layer, LayerContext, PaintBelow } from "../layers";
 import { MenuLayer, drawListScrollbar, type MenuItem } from "../menu";
 import { appViewportRect } from "./geometry";
 import { lineStep } from "../metrics";
+import { tr, trFormat } from "../../i18n/ko";
 
 /**
  * Shell-overlay debug dialog (escape menu > Debug): lists the voice assistant
@@ -39,7 +40,7 @@ const DETAIL_PADDING = 14;
 
 export class ToolDebugMenuLayer extends MenuLayer {
   constructor(appId: string | null, entries: ToolDebugEntry[], private readonly onClosed: () => void) {
-    super(appId ? `Assistant tools: ${appId}` : "Assistant tools", buildItems(appId, entries), {
+    super(appId ? trFormat("Assistant tools: {0}", appId) : "Assistant tools", buildItems(appId, entries), {
       x: dialogX(),
       y: dialogY(),
       width: DIALOG_WIDTH,
@@ -70,7 +71,7 @@ function buildItems(appId: string | null, entries: ToolDebugEntry[]): MenuItem[]
       render: ({ image, x, y, width, selected }) => {
         const font = getDefaultSmallFont();
         const nameValue = selected ? 255 : entry.live ? 200 : 110;
-        const status = entry.live ? entry.spec.availability : `${entry.spec.availability} (off)`;
+        const status = entry.live ? entry.spec.availability : trFormat("{0} (off)", entry.spec.availability);
         const statusValue = entry.live ? (selected ? 200 : 150) : 100;
         image.drawText(font, x, y + 3, name, nameValue);
         image.drawText(font, x + width - font.measureText(status) - 2, y + 3, status, statusValue);
@@ -129,11 +130,11 @@ class ToolDetailLayer implements Layer {
       lines.push({ text, value: 235 });
     }
     lines.push({
-      text: `${spec.availability}${this.entry.live ? ", live" : ", not live"}${spec.proactive ? ", proactive" : ""}`,
+      text: spec.availability + tr(this.entry.live ? ", live" : ", not live") + (spec.proactive ? tr(", proactive") : ""),
       value: 160,
     });
     if (this.entry.windowId) {
-      lines.push({ text: `window: ${this.entry.windowId}`, value: 160 });
+      lines.push({ text: trFormat("window: {0}", this.entry.windowId), value: 160 });
     }
     lines.push({ text: "", value: 0 });
     for (const text of wrapText(font, spec.description, width)) {

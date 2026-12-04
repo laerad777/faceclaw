@@ -11,6 +11,7 @@ const path = require('node:path');
 const ts = require('typescript');
 const { loader } = require('./helpers/load-typescript.cjs');
 const { i18n } = require('./helpers/i18n.cjs');
+const { koreanTableEntries } = require('../scripts/english-copy-scan.cjs');
 
 const ROOT = path.join(__dirname, '..');
 
@@ -21,20 +22,8 @@ const ROOT = path.join(__dirname, '..');
 const PR12 = { count: 609, hash: '9dfed2fc7dc55c1c184d97f693abbebd8c5062ef6e583987a7cee7ecef6c9cbe' };
 const PR13 = { count: 610, hash: 'fd7168c87a97a035a482ae1729fed1fdd5c6ff2408d24ee1371969384adb02b6' };
 
-/** TABLE's entries, read from the source (the module keeps the table private). */
-function tableEntries() {
-  const file = path.join(ROOT, 'app/i18n/ko.ts');
-  const source = ts.createSourceFile(file, fs.readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
-  let entries = null;
-  const visit = (node) => {
-    if (ts.isVariableDeclaration(node) && node.name.getText() === 'TABLE') {
-      entries = node.initializer.properties.map((property) => [property.name.text, property.initializer.text]);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(source);
-  return entries;
-}
+/** TABLE's entries, read from the source (the module keeps the table private): ko.ts's own, then its ko-parts/ files'. */
+const tableEntries = () => koreanTableEntries();
 
 /** Every string the app's TypeScript and XML spell out: literals, literal concatenations, and template literals as patterns. */
 function appStrings() {

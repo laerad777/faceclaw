@@ -1,4 +1,5 @@
 import { formatMb, kbToMb, type ResourceSample } from "./resource-usage-types";
+import { tr, trFormat } from "../i18n/ko";
 
 export * from "./resource-usage-types";
 
@@ -28,10 +29,10 @@ export function sampleResourceUsage(): ResourceSample {
     status: [
       // Footprint plus the remaining headroom is the jetsam limit. No headroom
       // means no limit applies (the simulator) or it was just exceeded.
-      availableMb > 0 ? `limit ${formatMb(footprintMb + availableMb)}` : "",
-      peakMb > 0 ? `peak ${formatMb(peakMb)}` : "",
-      thermal ? `thermal ${thermal}` : "",
-      raw.lowPower === true ? "Low Power Mode" : "",
+      availableMb > 0 ? trFormat("limit {0}", formatMb(footprintMb + availableMb)) : "",
+      peakMb > 0 ? trFormat("peak {0}", formatMb(peakMb)) : "",
+      thermal ? trFormat("thermal {0}", tr(thermal)) : "",
+      raw.lowPower === true ? tr("Low Power Mode") : "",
     ].filter(Boolean).join(" · "),
   };
 }

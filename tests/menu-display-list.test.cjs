@@ -148,6 +148,7 @@ test('unselected sidebar icons retain -2 depth through shell cropping, including
     '../../native/notification-icons':{},'../../native/notification-icon-size':{notificationIconSize:()=>25},'../../native/phone-battery':{},'../../util/render-freshness':{},
     '../../graphics/icons':{},'../dashboard-settings':{},'../clock-format':{},'../../graphics/bdffont':{},
     '../layers':{LayerStack},'../menu':{scrollToKeepSelectionVisible:()=>0},'../metrics':{},
+    '../../i18n/ko':require('./helpers/i18n.cjs').englishCopy,
     './geometry':{MIN_WINDOW_HEIGHT:280,minWindowHeight:()=>280,screenWidth:()=>640,screenHeight:()=>480,minWindowTop:()=>0,windowTop:()=>0,SHELL_OPAQUE_BLACK:1,SIDEBAR_WIDTH:64,TOP_BAR_HEIGHT:24,
       switcherSingleRowHeight:()=>36,switcherPosition:()=>'left',switcherRect:()=>({x:0,y:0,width:64,height:280})},
   });

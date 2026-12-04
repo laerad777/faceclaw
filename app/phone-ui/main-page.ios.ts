@@ -1,5 +1,5 @@
 import { KeyboardInputViewModel } from './keyboard-input-view-model'
-import { tr } from '../i18n/ko'
+import { tr, trFormat } from '../i18n/ko'
 import { localizePage } from '../i18n/phone-localize'
 import { Application, Builder, Button, Color, Dialogs, Frame, GridLayout, Image, Label, Page, TextView, type PropertyChangeData, type TouchGestureEventData, type View } from '@nativescript/core'
 import { isPreviewOnlyMode } from './onboarding-state'
@@ -198,7 +198,7 @@ export function createMainPage(): Page {
   bandwidth.horizontalAlignment = 'center'; bandwidth.verticalAlignment = 'bottom'
   bandwidth.visibility = 'collapse'
   GridLayout.setRow(bandwidth, 1); root.addChild(bandwidth)
-  const bandwidthMeter = new BleBandwidthMeter()
+  const bandwidthMeter = new BleBandwidthMeter(trFormat)
   let bandwidthTimer: ReturnType<typeof setInterval> | null = null
   let foreground = false
   function stopBandwidth(): void {

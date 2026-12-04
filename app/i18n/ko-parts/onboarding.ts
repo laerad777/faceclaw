@@ -1,0 +1,20 @@
+/** Korean for app/apps/onboarding/: part of the table in ../ko.ts, whose header has the glossary and the rules. */
+export const ko: Record<string, string> = {
+  "Swipe to move the display nearer or farther away, then tap to continue. Change later in Settings > Customization.": "밀어서 화면을 더 가깝게 또는 더 멀게 옮긴 다음 탭하여 계속하세요. 나중에 설정 > 맞춤 설정에서 바꿀 수 있습니다.",
+  "The stock 288px band, at this height in your view, leaving the rest of it clear.": "기본 288px 띠를 시야의 이 높이에 두고 나머지 시야는 비워 둡니다.",
+  "Windows use the display's full height.": "창이 화면 높이 전체를 씁니다.",
+  "Full height, and the display's whole width. Depth is turned off, since windows reach its edges.": "화면 높이와 너비 전체를 씁니다. 창이 가장자리까지 닿으므로 깊이는 꺼집니다.",
+  "Swipe to choose how much of the display windows use; it changes as you go. Tap to continue.": "밀어서 창이 화면을 얼마나 쓸지 고르세요. 고르는 대로 바로 바뀝니다. 탭하여 계속하세요.",
+  "Customizable Depth": "깊이 조절 가능",
+  "Swipe to choose where the app switcher goes, then tap to continue.": "밀어서 앱 전환 막대의 위치를 고른 다음 탭하여 계속하세요.",
+  "{0} (Recommended)": "{0}(권장)",
+  "Text size": "글자 크기",
+  "Your UI font, {0}, comes in one size. To choose a size, pick a different font in Settings > Customization. Tap to continue.": "지금 UI 글꼴인 {0}는 크기가 하나뿐입니다. 크기를 고르려면 설정 > 맞춤 설정에서 다른 글꼴을 고르세요. 탭하여 계속하세요.",
+  "Swipe to choose a size, then tap to continue. The typeface and weight can be changed in Settings.": "밀어서 크기를 고른 다음 탭하여 계속하세요. 글꼴 종류와 굵기는 설정에서 바꿀 수 있습니다.",
+  "Recommended": "권장",
+  "This is how text will look on your glasses.": "안경에서 글자는 이렇게 보입니다.",
+  "Smaller sizes fit more words on the display at once, while larger sizes are easier to read at a glance or on the move. Most people find the recommended size a good balance between the two.": "작은 크기는 화면에 더 많은 글자를 한 번에 담고, 큰 크기는 흘끗 보거나 움직이면서 읽기 쉽습니다. 대부분은 권장 크기가 둘 사이에서 알맞다고 느낍니다.",
+  "Onboarding": "시작하기",
+  "Version {0}": "버전 {0}",
+  "Tap the ring or touchpad to continue": "계속하려면 링이나 터치패드를 탭하세요",
+};

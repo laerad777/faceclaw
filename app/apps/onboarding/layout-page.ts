@@ -8,6 +8,7 @@ import type { Edges } from "../../ui/viewport";
 import { AREA_OUTLINE, Diagram, diagramBandHeight, drawLayout, layoutAreaHeight } from "./layout-diagram";
 import { onboardingFont } from "./onboarding-fonts";
 import { centredX, drawPageHeading, PAGE_TEXT_INSET, type OnboardingNav, type OnboardingPage } from "./onboarding-page";
+import { tr, trFormat } from "../../i18n/ko";
 
 const CONTENT_GAP = 10;
 /** Diagram width as a fraction of the display's: the most a grid's diagram is drawn at. */
@@ -76,8 +77,8 @@ export class LayoutPage implements OnboardingPage {
     const top = drawPageHeading(
       image,
       padding,
-      "Layout",
-      "Swipe to choose where the app switcher goes, then tap to continue.",
+      tr("Layout"),
+      tr("Swipe to choose where the app switcher goes, then tap to continue."),
     ) + CONTENT_GAP;
     const title = onboardingFont("body");
     const subtitle = onboardingFont("detail");
@@ -115,7 +116,7 @@ export class LayoutPage implements OnboardingPage {
       const captionTop = y + CELL_PADDING + diagramHeight + CAPTION_GAP;
       centre(layoutCaption(position), title, captionTop, selected ? 255 : 190);
       if (layoutHasDepth(position)) {
-        centre(DEPTH_SUBTITLE, subtitle, captionTop + title.lineHeight, selected ? 210 : 150);
+        centre(tr(DEPTH_SUBTITLE), subtitle, captionTop + title.lineHeight, selected ? 210 : 150);
       }
     });
   }
@@ -145,7 +146,8 @@ export class LayoutPage implements OnboardingPage {
     const x = left + Math.floor((availableWidth - diagramWidth) / 2);
     drawLayoutDiagram(new Diagram(image, x, top, scale), position);
     if (layoutHasDepth(position)) {
-      image.drawText(detail, x + Math.round((diagramWidth - detail.measureText(DEPTH_SUBTITLE)) / 2), top + diagramHeight + CAPTION_GAP, DEPTH_SUBTITLE, 170);
+      const depthSubtitle = tr(DEPTH_SUBTITLE);
+      image.drawText(detail, x + Math.round((diagramWidth - detail.measureText(depthSubtitle)) / 2), top + diagramHeight + CAPTION_GAP, depthSubtitle, 170);
     }
   }
 
@@ -172,8 +174,8 @@ export class LayoutPage implements OnboardingPage {
 
 /** A layout's name, marked where it is the recommended one. */
 function layoutCaption(position: AppSwitcherPosition): string {
-  const name = appSwitcherPositionSetting.displayValue(position);
-  return position === recommendedLayout() ? `${name} (Recommended)` : name;
+  const name = tr(appSwitcherPositionSetting.displayValue(position));
+  return position === recommendedLayout() ? trFormat("{0} (Recommended)", name) : name;
 }
 
 /**

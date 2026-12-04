@@ -3,6 +3,7 @@ import { GrayImage } from "../../graphics/image";
 import { type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { shell } from "../../ui/shell/shell";
+import { tr, trFormat } from "../../i18n/ko";
 import { MenuLayer, type MenuItem } from "../../ui/menu";
 import { effectiveRingConnectionMode, ringConnectionModeSetting } from "../../ui/dashboard-settings";
 import { loadDeviceAddresses } from "../../g2/device-addresses";
@@ -114,14 +115,14 @@ export class RingStatusLayer implements Layer {
     const left = padding.left;
     const buttonTop = height - padding.bottom - buttonHeight;
 
-    image.drawText(font, left + TITLE_INDENT, padding.top, "Ring status", 230);
+    image.drawText(font, left + TITLE_INDENT, padding.top, tr("Ring status"), 230);
     let y = padding.top + lineStep + 4;
     const rows = this.rows();
     if (this.notice) rows.push({ label: "", value: this.notice });
     for (const row of rows) {
       if (y + font.lineHeight > buttonTop - 4) break;
-      image.drawText(font, left, y, row.label, row.dim ? 100 : 150);
-      image.drawText(font, left + VALUE_OFFSET_X, y, row.value, row.dim ? 120 : 220);
+      image.drawText(font, left, y, tr(row.label), row.dim ? 100 : 150);
+      image.drawText(font, left + VALUE_OFFSET_X, y, tr(row.value), row.dim ? 120 : 220);
       y += lineStep;
     }
 
@@ -156,54 +157,54 @@ export class RingStatusLayer implements Layer {
       const pending = effectiveRingConnectionMode() !== "glasses";
       rows.push({ label: "Direct link", value: pending ? "on after glasses reconnect" : "off (only via glasses)", dim: true });
     } else {
-      const state = s.directNotificationsReady ? "subscribed"
+      const state = tr(s.directNotificationsReady ? "subscribed"
         : s.directConnected ? "connected, subscribing"
-        : "not connected";
+        : "not connected");
       const since = s.directStateAgeMs >= 0 ? ` ${formatAge(s.directStateAgeMs)}` : "";
       const battery = s.directBattery >= 0 ? `, ${s.directBattery}%` : "";
       rows.push({
         label: "Direct link",
-        value: `${state}${since}, role ${s.directRole}, ${s.directConnectCount} connects${battery}`,
+        value: trFormat("{0}{1}, role {2}, {3} connects{4}", state, since, s.directRole, s.directConnectCount, battery),
       });
     }
     if (s.directEnabled && s.directRole === "glasses") {
       rows.push({
         label: "Direct auth",
-        value: s.directGlassesAuth ? `${s.directGlassesAuth} ${formatAge(s.directGlassesAuthAgeMs)} ago` : "not sent yet",
+        value: s.directGlassesAuth ? trFormat("{0} {1} ago", s.directGlassesAuth, formatAge(s.directGlassesAuthAgeMs)) : "not sent yet",
       });
     }
     if (s.directEnabled) {
-      const pull = s.healthWindowActive ? "pulling now (phone role)"
-        : s.lastHealthPull ? `${s.lastHealthPull} ${formatAge(s.lastHealthPullAgeMs)} ago`
-        : "no pull yet";
-      const held = s.heldHealthRecords > 0 ? `, ${s.heldHealthRecords} records unstored` : "";
+      const pull = s.healthWindowActive ? tr("pulling now (phone role)")
+        : s.lastHealthPull ? trFormat("{0} {1} ago", s.lastHealthPull, formatAge(s.lastHealthPullAgeMs))
+        : tr("no pull yet");
+      const held = s.heldHealthRecords > 0 ? trFormat(", {0} records unstored", s.heldHealthRecords) : "";
       rows.push({ label: "Health sync", value: pull + held });
     }
     rows.push({ label: "Direct input", value: describeInput(s.lastDirectInputAgeMs, s.lastDirectInput) });
     if (s.directEnabled) {
       rows.push({ label: "Direct pkts", value: describeAge(s.lastDirectNotifyAgeMs) });
       if (s.lastDirectRaw) {
-        rows.push({ label: "Direct raw", value: `${formatAge(s.lastDirectRawAgeMs)} ago: ${s.lastDirectRaw}` });
+        rows.push({ label: "Direct raw", value: trFormat("{0} ago: {1}", formatAge(s.lastDirectRawAgeMs), s.lastDirectRaw) });
       }
     }
     rows.push({ label: "Glasses input", value: describeInput(s.lastGlassesInputAgeMs, s.lastGlassesInput) });
     rows.push({
       label: "Glasses ring",
-      value: (s.glassesRingBatteryAgeMs < 0 ? "battery not reported"
-        : `${s.glassesRingBattery >= 0 ? `battery ${s.glassesRingBattery}%` : "no battery"} ${formatAge(s.glassesRingBatteryAgeMs)} ago`)
+      value: (s.glassesRingBatteryAgeMs < 0 ? tr("battery not reported")
+        : trFormat("{0} {1} ago", s.glassesRingBattery >= 0 ? trFormat("battery {0}%", s.glassesRingBattery) : tr("no battery"), formatAge(s.glassesRingBatteryAgeMs)))
         + (s.glassesRingMac ? `, mac ${s.glassesRingMac}` : ""),
     });
     if (s.lastGlassesReport) {
-      rows.push({ label: "Glasses said", value: `${s.lastGlassesReport} (${formatAge(s.lastGlassesReportAgeMs)} ago)` });
+      rows.push({ label: "Glasses said", value: trFormat("{0} ({1} ago)", s.lastGlassesReport, formatAge(s.lastGlassesReportAgeMs)) });
     }
     if (s.lastRingCommand) {
       rows.push({
         label: "Ring cmd",
-        value: `${s.lastRingCommand} ${formatAge(s.lastRingCommandAgeMs)} ago: ${s.lastRingCommandResult}`,
+        value: trFormat("{0} {1} ago: {2}", s.lastRingCommand, formatAge(s.lastRingCommandAgeMs), s.lastRingCommandResult),
       });
     }
     if (s.lastCommand) {
-      rows.push({ label: "Glasses cmd", value: `${s.lastCommand} ${formatAge(s.lastCommandAgeMs)} ago` });
+      rows.push({ label: "Glasses cmd", value: trFormat("{0} {1} ago", s.lastCommand, formatAge(s.lastCommandAgeMs)) });
       rows.push({ label: "Glasses ack", value: `R ${s.lastCommandResultR}; L ${s.lastCommandResultL}` });
     }
     if (s.lastDirectError) rows.push({ label: "Direct error", value: s.lastDirectError, dim: true });
@@ -225,7 +226,7 @@ export class RingStatusLayer implements Layer {
         ctx.stack.push(this.actionMenu("Ring binding", RING_ACTIONS.map(({ label, action }) => ({
           label,
           onSelect: (menuCtx) => {
-            this.notice = `${label}: ${sendRingConfigCommand(action, this.ringAddress(), this.system?.name ?? "")}`;
+            this.notice = `${tr(label)}: ${sendRingConfigCommand(action, this.ringAddress(), this.system?.name ?? "")}`;
             this.poll();
             menuCtx.stack.pop();
           },
@@ -233,7 +234,7 @@ export class RingStatusLayer implements Layer {
         return;
       case "mode": {
         const next = ringConnectionModeSetting.set(ringConnectionModeSetting.next());
-        this.notice = `Ring connection set to ${ringConnectionModeSetting.displayValue(next)}; applies on next glasses connection`;
+        this.notice = trFormat("Ring connection set to {0}; applies on next glasses connection", tr(ringConnectionModeSetting.displayValue(next)));
         return;
       }
     }
@@ -244,9 +245,9 @@ export class RingStatusLayer implements Layer {
   }
 
   private runGlassesAction(label: string, action: GlassesRingLinkAction): void {
-    this.notice = setGlassesRingLink(action, this.ringAddress(), this.system?.name ?? "")
-      ? `${label} sent (experimental)`
-      : `${label} not sent (no session or no ring address)`;
+    this.notice = trFormat(setGlassesRingLink(action, this.ringAddress(), this.system?.name ?? "")
+      ? "{0} sent (experimental)"
+      : "{0} not sent (no session or no ring address)", tr(label));
     this.poll();
   }
 
@@ -273,31 +274,31 @@ export class RingStatusLayer implements Layer {
 function buttonLabel(button: Button): string {
   switch (button) {
     case "glasses":
-      return "Glasses...";
+      return tr("Glasses...");
     case "ring":
-      return "Ring...";
+      return tr("Ring...");
     case "mode":
-      return `Mode: ${ringConnectionModeSetting.get()}`;
+      return trFormat("Mode: {0}", tr(ringConnectionModeSetting.get()));
   }
 }
 
 function describeSystem(sys: RingSystemBluetoothState | null): string {
   if (!sys) return "unknown";
-  if (sys.error) return `error: ${sys.error}`;
+  if (sys.error) return trFormat("error: {0}", sys.error);
   if (sys.bonded === undefined) return "unknown";
   const parts = [sys.bonded ? "bonded" : "not bonded"];
   if (sys.gattConnected !== undefined) parts.push(sys.gattConnected ? "GATT up" : "no GATT");
   if (sys.aclConnected !== undefined) parts.push(sys.aclConnected ? "link up" : "no link");
-  return parts.join(", ");
+  return parts.map((part) => tr(part)).join(", ");
 }
 
 function describeInput(ageMs: number, label: string): string {
   if (ageMs < 0) return "never";
-  return label ? `${formatAge(ageMs)} ago: ${label}` : `${formatAge(ageMs)} ago`;
+  return label ? trFormat("{0} ago: {1}", formatAge(ageMs), label) : trFormat("{0} ago", formatAge(ageMs));
 }
 
 function describeAge(ageMs: number): string {
-  return ageMs < 0 ? "never" : `${formatAge(ageMs)} ago`;
+  return ageMs < 0 ? "never" : trFormat("{0} ago", formatAge(ageMs));
 }
 
 function formatAge(ageMs: number): string {

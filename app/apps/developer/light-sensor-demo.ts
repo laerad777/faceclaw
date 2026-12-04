@@ -10,6 +10,7 @@ import {
 import { GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { shell } from "../../ui/shell/shell";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 
 // Passive poll period requested from the firmware (it clamps to 100..5000 ms).
 const POLL_INTERVAL_MS = 250;
@@ -116,23 +117,23 @@ export class LightSensorDemoLayer implements Layer {
     const bodyX = left + BODY_INDENT;
     const footerY = height - padding.bottom - small.lineHeight;
 
-    image.drawText(small, left, top, "Light sensor", 220);
-    const status = this.enabled ? "polling" : "paused";
+    image.drawText(small, left, top, tr("Light sensor"), 220);
+    const status = tr(this.enabled ? "polling" : "paused");
     image.drawText(small, right - small.measureText(status), top, status, 150);
 
     const report = this.report;
     if (!report) {
       const message = this.enabled ? "Waiting for a report…" : "Paused (page not visible).";
-      image.drawText(small, bodyX, top + 36, message, 190);
-      image.drawText(small, bodyX, top + 58, "Needs Faceclaw's custom firmware.", 120);
-      image.drawText(small, left, footerY, `${GESTURE_DOUBLE_CLICK} back`, 110);
+      image.drawText(small, bodyX, top + 36, tr(message), 190);
+      image.drawText(small, bodyX, top + 58, tr("Needs Faceclaw's custom firmware."), 120);
+      image.drawText(small, left, footerY, trHints(`${GESTURE_DOUBLE_CLICK} back`), 110);
       return image;
     }
 
     // Headline reading. The stock driver's unit is roughly a tenth of a lux.
     const lux = (report.alsValue / 10).toFixed(1);
     image.drawText(medium, bodyX, top + 22, `${lux} lux`, 245);
-    const peakText = `peak ${(report.peak / 10).toFixed(1)}`;
+    const peakText = trFormat("peak {0}", (report.peak / 10).toFixed(1));
     image.drawText(small, bodyX + medium.measureText(`${lux} lux`) + 14, top + 28, peakText, 170);
 
     const flags: string[] = [];
@@ -140,14 +141,14 @@ export class LightSensorDemoLayer implements Layer {
     if (report.passive) flags.push("passive");
     if (report.autoBrightness) flags.push("auto on");
     if (report.passive && !report.readOk) flags.push("read failed");
-    image.drawText(small, bodyX, top + 50, flags.join("  ") || "stock polling", 150);
+    image.drawText(small, bodyX, top + 50, flags.map((flag) => tr(flag)).join("  ") || tr("stock polling"), 150);
 
     const statsY = top + 68;
     image.drawText(
       small,
       bodyX,
       statsY,
-      `brightness ${report.brightness}   stock target ${report.stockTarget}   gear ${report.gear}   scale ${(report.scaleQ10 / 1024).toFixed(2)}`,
+      trFormat("brightness {0}   stock target {1}   gear {2}   scale {3}", report.brightness, report.stockTarget, report.gear, (report.scaleQ10 / 1024).toFixed(2)),
       170,
     );
 
@@ -158,12 +159,12 @@ export class LightSensorDemoLayer implements Layer {
     const bounds = { x: left, y: chartTop, width: right - left, height: footerY - CHART_FOOTER_GAP - chartTop };
     const maxValue = Math.max(...this.samples.map((sample) => Math.max(sample.value, sample.peak)), 10);
     const scale = roundUpScale(maxValue * 1.08);
-    image.drawText(small, bounds.x, bounds.y - small.lineHeight - 2, `0–${(scale / 10).toFixed(0)} lux, last 30 s`, 120);
+    image.drawText(small, bounds.x, bounds.y - small.lineHeight - 2, trFormat("0–{0} lux, last 30 s", (scale / 10).toFixed(0)), 120);
     // A window too short for the trace (a large font on the RayNeo iO) goes without.
     if (bounds.width > 1 && bounds.height > 1) drawTrace(image, this.samples, Date.now(), bounds, scale);
 
-    image.drawText(small, left, footerY, `reports: ${this.reportCount}`, 110);
-    const back = `${GESTURE_DOUBLE_CLICK} back`;
+    image.drawText(small, left, footerY, trFormat("reports: {0}", this.reportCount), 110);
+    const back = trHints(`${GESTURE_DOUBLE_CLICK} back`);
     image.drawText(small, right - small.measureText(back), footerY, back, 110);
     return image;
   }

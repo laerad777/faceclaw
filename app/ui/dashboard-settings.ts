@@ -293,7 +293,10 @@ export class ConfigSettingString<TId extends string = string> extends ConfigSett
     return normalized;
   }
 
-  validationError(value = this.get()): string | null { return this.validator?.(value) ?? null; }
+  validationError(value = this.get()): string | null {
+    const error = this.validator?.(value);
+    return error ? tr(error) : null;
+  }
 
   getValidValue(): string {
     const value = this.get();
@@ -788,9 +791,9 @@ export const lockScreenEnabledSetting = new ConfigSettingBoolean({
   label: "Enable lock screen",
   storageKey: "display.lockScreenEnabled",
   defaultValue: true,
-  description:
-    "Lock the glasses after they are taken off while the phone is locked. Unlocking the phone unlocks the glasses." +
-    (global.isIOS ? " On iPhone, this requires a device passcode and follows iOS data-protection notifications, which may be delayed after the screen locks." : ""),
+  description: () =>
+    tr("Lock the glasses after they are taken off while the phone is locked. Unlocking the phone unlocks the glasses.") +
+    (global.isIOS ? tr(" On iPhone, this requires a device passcode and follows iOS data-protection notifications, which may be delayed after the screen locks.") : ""),
 });
 
 // Phone display: the phone app's mirror of the glasses screen and the

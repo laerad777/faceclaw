@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -169,6 +170,7 @@ function screenFixture() {
   const eventDays = load('app/apps/calendar/event-days.ts', { '../../util/date-util': dateUtil });
   const calendar = load('app/apps/calendar/calendar.ts', { ...modules('../../'), './event-days': eventDays }, f.clock);
   const widget = load('app/apps/glanceboard/widgets/calendar-widget.ts', {
+    '../../../i18n/ko': englishCopy,
     ...modules('../../../'), '../../calendar/calendar': calendar, '../../calendar/event-days': eventDays,
     '../glance-font': { glanceFont: { small: () => font, medium: () => font } },
   }, { ...f.clock, setInterval: fn => { timers.set(++nextTimer, fn); return nextTimer; }, clearInterval: id => timers.delete(id) });

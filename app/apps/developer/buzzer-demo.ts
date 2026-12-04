@@ -2,6 +2,7 @@ import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
 import { Layer, type LayerActions, type LayerContext } from "../../ui/layers";
 import { GESTURE_CLICK, type InputEvent } from "../../ui/gestures";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 import { Menu, type MenuDrawArgs } from "../../ui/menu-core";
 import { centeredTextY, tightRowHeight } from "../../ui/metrics";
 import {
@@ -45,8 +46,8 @@ export class BuzzerDemoLayer implements Layer {
     const { width, height, padding } = ctx.stack.getBaseSize();
     const image = new GrayImage(width, height, 0);
 
-    image.drawText(font, padding.left + ROW_TEXT_INSET, padding.top, "Buzzer demo", 220);
-    const status = this.playing ? `Playing: ${this.playing}` : `${GESTURE_CLICK} play`;
+    image.drawText(font, padding.left + ROW_TEXT_INSET, padding.top, tr("Buzzer demo"), 220);
+    const status = this.playing ? trFormat("Playing: {0}", this.playing) : trHints(`${GESTURE_CLICK} play`);
     image.drawText(font, width - padding.right - STATUS_INSET - font.measureText(status), padding.top, status, 140);
 
     // The title line stays put, so the list starts right under it with no
@@ -115,5 +116,5 @@ function drawEffectRow({ image, item: effect, x, y, height, selected }: MenuDraw
   const font = getDefaultSmallFont();
   const textY = centeredTextY(font, y, height);
   image.drawText(font, x + ROW_TEXT_INSET, textY, effect.name, selected ? 255 : 200);
-  image.drawText(font, x + ROW_TEXT_INSET + 110, textY, effect.desc, selected ? 180 : 120);
+  image.drawText(font, x + ROW_TEXT_INSET + 110, textY, tr(effect.desc), selected ? 180 : 120);
 }

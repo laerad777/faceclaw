@@ -7,6 +7,7 @@ import { glanceSummary, T3_GLANCE_STATE_KEY, type T3GlanceRow, type T3GlanceSnap
 import { formatAge, threadMarker } from "../../t3code/t3-model";
 import { glanceFont } from "../glance-font";
 import { type GlanceCard, type GlanceWidget } from "../widget";
+import { tr, trFormat } from "../../../i18n/ko";
 
 /** A row fits while its glyph line clears this margin above the bottom edge. */
 const BOTTOM_MARGIN = 2;
@@ -66,7 +67,7 @@ export class T3CodeWidget implements GlanceWidget {
         ? "Pair a computer in the T3 Code app"
         : snapshot.status || (!snapshot.rows.length ? "No active threads" : "");
     if (message) {
-      image.drawText(font, pad, y, truncateText(font, message, textWidth), 120);
+      image.drawText(font, pad, y, truncateText(font, tr(message), textWidth), 120);
       return;
     }
 
@@ -82,7 +83,7 @@ export class T3CodeWidget implements GlanceWidget {
       y += step;
     }
     if (hidden > 0) {
-      image.drawText(font, pad + markerWidth, y, `+${rows.length + snapshot!.more - shown.length} more`, 110);
+      image.drawText(font, pad + markerWidth, y, trFormat("+{0} more", rows.length + snapshot!.more - shown.length), 110);
     }
   }
 }
@@ -90,14 +91,14 @@ export class T3CodeWidget implements GlanceWidget {
 /** Before the T3 worker publishes anything (or after it stopped for lack of anything to connect to). */
 function noWorkerMessage(): string {
   const environments = loadEnvironments();
-  if (!environments.length) return "Pair a computer in the T3 Code app";
-  if (!environments.some((environment) => environment.enabled)) return "Disconnected in the T3 Code app";
-  return "Connecting…";
+  if (!environments.length) return tr("Pair a computer in the T3 Code app");
+  if (!environments.some((environment) => environment.enabled)) return tr("Disconnected in the T3 Code app");
+  return tr("Connecting…");
 }
 
 function rowRightText(row: T3GlanceRow, nowMs: number): string {
-  if (row.status === "approval") return row.requestKind === "file-change" ? "approve edit" : "approve";
-  if (row.status === "input") return "question";
+  if (row.status === "approval") return tr(row.requestKind === "file-change" ? "approve edit" : "approve");
+  if (row.status === "input") return tr("question");
   return formatAge(row.activityMs, nowMs);
 }
 

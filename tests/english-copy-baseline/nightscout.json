@@ -1,0 +1,12 @@
+[
+  ["app/apps/nightscout/missed-bolus-detector.ts","{0} mg/dL/min"],
+  ["app/apps/nightscout/missed-bolus-detector.ts","{0} min"],
+  ["app/apps/nightscout/missed-bolus-notification.ts","Glucose rose {0} mg/dL in {1} min with no bolus or carbs entered."],
+  ["app/apps/nightscout/missed-bolus-notification.ts","Missed bolus?"],
+  ["app/apps/nightscout/missed-bolus-notification.ts","Open Nightscout"],
+  ["app/apps/nightscout/nightscout.ts","2-hour glucose history with basal / carbs / boluses"],
+  ["app/apps/nightscout/nightscout.ts","CAGE {0}"],
+  ["app/apps/nightscout/nightscout.ts","Delta {0}  Trend "],
+  ["app/apps/nightscout/nightscout.ts","IOB {0}  COB {1}  Updated {2}"],
+  ["app/apps/nightscout/nightscout.ts","Pump"]
+]

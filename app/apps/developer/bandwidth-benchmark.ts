@@ -2,6 +2,7 @@ import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { type InputEvent } from "../../ui/gestures";
+import { tr, trFormat } from "../../i18n/ko";
 import { Menu, type MenuDrawArgs } from "../../ui/menu-core";
 import { centeredTextY, tightRowHeight } from "../../ui/metrics";
 import {
@@ -137,19 +138,19 @@ export class BandwidthBenchmarkLayer implements Layer {
     const textX = padding.left + ROW_TEXT_INSET;
     const bodyTop = padding.top + HEADER_HEIGHT;
 
-    image.drawText(font, textX, padding.top, "BLE bandwidth", 220);
+    image.drawText(font, textX, padding.top, tr("BLE bandwidth"), 220);
 
     if (this.phase === "arming" || this.phase === "running") {
-      image.drawText(font, textX, bodyTop + 8, "Running: streaming no-op packets for 15 s...", 200);
+      image.drawText(font, textX, bodyTop + 8, tr("Running: streaming no-op packets for 15 s..."), 200);
       image.drawText(
         font,
         textX,
         bodyTop + 30,
-        `${MESSAGE_SIZES[this.sizeIndex]} B, window ${WINDOW_SIZES[this.windowIndex]}`
-          + (LINK_REQUESTS_SUPPORTED ? `, ${LINK_MODES[this.linkModeIndex]}` : ""),
+        trFormat("{0} B, window {1}", MESSAGE_SIZES[this.sizeIndex], WINDOW_SIZES[this.windowIndex])
+          + (LINK_REQUESTS_SUPPORTED ? `, ${tr(LINK_MODES[this.linkModeIndex])}` : ""),
         150,
       );
-      image.drawText(font, textX, bodyTop + 52, "Display updates pause until the run finishes.", 110);
+      image.drawText(font, textX, bodyTop + 52, tr("Display updates pause until the run finishes."), 110);
       return image;
     }
 
@@ -165,20 +166,20 @@ export class BandwidthBenchmarkLayer implements Layer {
 
     let y = bodyTop + rowCount * rowH + 10;
     if (this.error) {
-      image.drawText(font, textX, y, this.error, 180);
+      image.drawText(font, textX, y, tr(this.error), 180);
     } else if (this.result) {
       const r = this.result;
       const seconds = r.elapsedMs / 1000;
       const payloadRate = seconds > 0 ? r.payloadBytesAcked / seconds : 0;
       const wireRate = seconds > 0 ? r.wireBytesAcked / seconds : 0;
       const lines = [
-        `Throughput: ${(payloadRate / 1024).toFixed(2)} KB/s payload (${(wireRate / 1024).toFixed(2)} KB/s wire)`,
-        `Messages: ${r.messagesAcked}/${r.messagesSent} acked, ${r.timeouts} timeouts`,
-        `Elapsed: ${seconds.toFixed(1)} s` + (r.aborted ? "  (aborted early)" : ""),
+        trFormat("Throughput: {0} KB/s payload ({1} KB/s wire)", (payloadRate / 1024).toFixed(2), (wireRate / 1024).toFixed(2)),
+        trFormat("Messages: {0}/{1} acked, {2} timeouts", r.messagesAcked, r.messagesSent, r.timeouts),
+        trFormat("Elapsed: {0} s", seconds.toFixed(1)) + (r.aborted ? tr("  (aborted early)") : ""),
       ];
       if (LINK_REQUESTS_SUPPORTED) {
         const phy = r.leftPhy || r.rightPhy ? `; PHY L ${r.leftPhy ?? "?"}, R ${r.rightPhy ?? "?"}` : "";
-        lines.push(`Link request: ${LINK_MODES[r.linkMode] ?? "Current"}${phy}`);
+        lines.push(trFormat("Link request: {0}{1}", tr(LINK_MODES[r.linkMode] ?? "Current"), phy));
       }
       for (const line of lines) {
         // A window too short for every line (the RayNeo iO's) shows the first ones.
@@ -199,9 +200,9 @@ export class BandwidthBenchmarkLayer implements Layer {
       : item === "link" ? ["Link request", LINK_MODES[this.linkModeIndex]!]
       : [this.phase === "done" ? "Run again" : "Start", ""];
     const textY = centeredTextY(font, y, height);
-    image.drawText(font, x + ROW_TEXT_INSET, textY, label, selected ? 255 : 200);
+    image.drawText(font, x + ROW_TEXT_INSET, textY, tr(label), selected ? 255 : 200);
     if (value) {
-      image.drawText(font, x + ROW_TEXT_INSET + VALUE_OFFSET_X, textY, value, selected ? 235 : 160);
+      image.drawText(font, x + ROW_TEXT_INSET + VALUE_OFFSET_X, textY, tr(value), selected ? 235 : 160);
     }
   }
 

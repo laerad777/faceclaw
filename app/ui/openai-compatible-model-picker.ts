@@ -1,4 +1,5 @@
 import { MenuLayer, type MenuItem } from "./menu";
+import { tr, trFormat } from "../i18n/ko";
 import { EditTextSettingLayer } from "./dashboard-settings";
 import type { LayerContext } from "./layers";
 import {
@@ -98,9 +99,9 @@ export class OpenAiCompatibleModelPicker extends MenuLayer {
       });
     } else if (this.state === "error") {
       rows.push({
-        label: `Failed: ${truncateModelLabel(this.error || "Discovery failed", 40)}`,
+        label: trFormat("Failed: {0}", truncateModelLabel(this.error || tr("Discovery failed"), 40)),
         disabled: true,
-        description: `${this.error}. Manual model entry is still available.`,
+        description: trFormat("{0}. Manual model entry is still available.", this.error),
         onSelect: () => {},
       });
       rows.push({
@@ -129,7 +130,7 @@ export class OpenAiCompatibleModelPicker extends MenuLayer {
       }
       if (this.models.some((model) => model.offline)) {
         rows.push({
-          label: this.showOffline ? "Hide offline models" : `Show offline (${this.models.filter((model) => model.offline).length})`,
+          label: this.showOffline ? "Hide offline models" : trFormat("Show offline ({0})", this.models.filter((model) => model.offline).length),
           description: "Offline models normally fail inference until the provider restores them.",
           onSelect: (innerCtx) => {
             this.showOffline = !this.showOffline;
@@ -171,15 +172,16 @@ export class OpenAiCompatibleModelPicker extends MenuLayer {
     const selected = this.settings.getModel().trim() === model.id ? " *" : "";
     const displayName = model.name === model.id ? model.id : `${model.name} (${model.id})`;
     const toolFlag = model.supportsTools === true ? "tools" : model.supportsTools === false ? "no tools" : "tools?";
-    const visibleFlags = [toolFlag];
-    if (model.offline) visibleFlags.push("offline");
-    if (model.deprecated) visibleFlags.push("old");
-    if (model.beta) visibleFlags.push("beta");
-    if (extraLabel) visibleFlags.push("saved only");
+    const visibleFlags = [tr(toolFlag)];
+    if (model.offline) visibleFlags.push(tr("offline"));
+    if (model.deprecated) visibleFlags.push(tr("old"));
+    if (model.beta) visibleFlags.push(tr("beta"));
+    if (extraLabel) visibleFlags.push(tr("saved only"));
     const flagSuffix = ` [${visibleFlags.join("/")}]`;
     const row: MenuItem = {
       label: `${truncateModelLabel(displayName, Math.max(12, 44 - flagSuffix.length))}${flagSuffix}${selected}`,
-      description: `${model.name}: ${model.id} — ${flags.join(", ")}. Tool support unknown means the server did not advertise it; test before relying on glasses actions.`,
+      description: trFormat("{0}: {1} — {2}. Tool support unknown means the server did not advertise it; test before relying on glasses actions.",
+        model.name, model.id, flags.map((flag) => tr(flag)).join(", ")),
       onSelect: (innerCtx) => {
         // Re-read immediately before saving; a late catalog never overwrites a
         // selection made against a different endpoint.

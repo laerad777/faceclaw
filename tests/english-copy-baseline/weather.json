@@ -1,0 +1,21 @@
+[
+  ["app/apps/weather/weather-app.ts","Weather settings"],
+  ["app/apps/weather/weather-settings.ts","Show in status bar"],
+  ["app/apps/weather/weather-settings.ts","Show on system card"],
+  ["app/apps/weather/weather-settings.ts","Show the current conditions and temperature in the top bar. Weather for your current location is fetched once an hour while the glasses are connected."],
+  ["app/apps/weather/weather-settings.ts","Show the current conditions and temperature on the Glanceboard's system card. Weather for your current location is fetched once an hour while the glasses are connected and the system card is on the Glanceboard."],
+  ["app/apps/weather/weather.ts","Allow approximate location on your phone to get local weather."],
+  ["app/apps/weather/weather.ts","Current conditions"],
+  ["app/apps/weather/weather.ts","Current forecast"],
+  ["app/apps/weather/weather.ts","Humidity {0}%"],
+  ["app/apps/weather/weather.ts","No upcoming forecast periods."],
+  ["app/apps/weather/weather.ts","Rain"],
+  ["app/apps/weather/weather.ts","Temp"],
+  ["app/apps/weather/weather.ts","Upcoming"],
+  ["app/apps/weather/weather.ts","Weather"],
+  ["app/apps/weather/weather.ts","Wind {0}{1}"],
+  ["app/apps/weather/weather.ts","just now"],
+  ["app/apps/weather/weather.ts","{0} retry"],
+  ["app/apps/weather/weather.ts","{0}h ago"],
+  ["app/apps/weather/weather.ts","{0}m ago"]
+]

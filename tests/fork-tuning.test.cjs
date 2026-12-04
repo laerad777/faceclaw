@@ -140,7 +140,9 @@ test('cloud captures use the speech-language setting on both phone hosts', () =>
 });
 
 test('Korean copy is one table: known strings translate, unknown strings stay English', () => {
-  const { tr, uiLanguage } = load('app/i18n/ko.ts', { '../native/settings-store': settingsStore(new Map()) });
+  const parts = Object.fromEntries(fs.readdirSync(path.join(__dirname, '../app/i18n/ko-parts'))
+    .map((name) => [`./ko-parts/${name.replace(/\.ts$/, '')}`, load(`app/i18n/ko-parts/${name}`, {})]));
+  const { tr, uiLanguage } = load('app/i18n/ko.ts', { '../native/settings-store': settingsStore(new Map()), ...parts });
   assert.equal(uiLanguage(), 'ko');
   assert.equal(tr('Settings'), '설정');
   assert.equal(tr('AI Chat'), 'AI 대화');
@@ -149,7 +151,9 @@ test('Korean copy is one table: known strings translate, unknown strings stay En
 });
 
 test('Korean copy uses only Hangul syllables the bundled glasses font maps', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../app/i18n/ko.ts'), 'utf8');
+  const parts = path.join(__dirname, '../app/i18n/ko-parts');
+  const source = [path.join(__dirname, '../app/i18n/ko.ts'), ...fs.readdirSync(parts).map((name) => path.join(parts, name))]
+    .map((file) => fs.readFileSync(file, 'utf8')).join('\n');
   const hangul = source.match(/[\uAC00-\uD7A3]/g) ?? [];
   const font = hangulCoverage();
   const missing = hangul.filter((ch) => !font.has(ch.codePointAt(0)));

@@ -19,12 +19,55 @@
  * ellipsis, em dash or curly quotes. tests/fork-tuning.test.cjs checks this,
  * and tests/ko-table.test.cjs checks every key against the app's sources.
  *
+ * The table is this file's entries followed by one part per area of the app
+ * (ko-parts/<area>.ts: an app under app/apps/, or a folder such as ui or
+ * native), so work on different areas edits different files. A key belongs
+ * to one part only; the same rules and checks cover every part.
+ * scripts/english-copy-scan.cjs lists what each area still shows in English.
+ *
  * The language is the "ui.language" setting: "ko" (also when unset) or
  * "en", which returns every source unchanged. It is read through the
  * settings store on each call, so a change applies on the next paint in
  * every isolate (app workers included).
  */
 import { getStringSetting, setStringSetting } from "../native/settings-store";
+import { ko as aiChatKo } from "./ko-parts/ai-chat";
+import { ko as assistantKo } from "./ko-parts/assistant";
+import { ko as blocksKo } from "./ko-parts/blocks";
+import { ko as calculatorKo } from "./ko-parts/calculator";
+import { ko as calendarKo } from "./ko-parts/calendar";
+import { ko as compassKo } from "./ko-parts/compass";
+import { ko as developerKo } from "./ko-parts/developer";
+import { ko as evenhubKo } from "./ko-parts/evenhub";
+import { ko as filesKo } from "./ko-parts/files";
+import { ko as flappyKo } from "./ko-parts/flappy";
+import { ko as freecellKo } from "./ko-parts/freecell";
+import { ko as g2Ko } from "./ko-parts/g2";
+import { ko as glanceboardKo } from "./ko-parts/glanceboard";
+import { ko as healthKo } from "./ko-parts/health";
+import { ko as launcherKo } from "./ko-parts/launcher";
+import { ko as microphonesKo } from "./ko-parts/microphones";
+import { ko as minesweeperKo } from "./ko-parts/minesweeper";
+import { ko as musicKo } from "./ko-parts/music";
+import { ko as nativeKo } from "./ko-parts/native";
+import { ko as navigateKo } from "./ko-parts/navigate";
+import { ko as nightscoutKo } from "./ko-parts/nightscout";
+import { ko as onboardingKo } from "./ko-parts/onboarding";
+import { ko as phoneUiKo } from "./ko-parts/phone-ui";
+import { ko as pinballKo } from "./ko-parts/pinball";
+import { ko as promptsKo } from "./ko-parts/prompts";
+import { ko as rayneoKo } from "./ko-parts/rayneo";
+import { ko as remoteKo } from "./ko-parts/remote";
+import { ko as roamKo } from "./ko-parts/roam";
+import { ko as t3codeKo } from "./ko-parts/t3code";
+import { ko as teleprompterKo } from "./ko-parts/teleprompter";
+import { ko as terminalKo } from "./ko-parts/terminal";
+import { ko as timerKo } from "./ko-parts/timer";
+import { ko as transcribeKo } from "./ko-parts/transcribe";
+import { ko as translateKo } from "./ko-parts/translate";
+import { ko as uiKo } from "./ko-parts/ui";
+import { ko as utilKo } from "./ko-parts/util";
+import { ko as weatherKo } from "./ko-parts/weather";
 
 // The iOS native sentences (App_Resources/iOS/src/FaceclawLocalization.m and .swift) read
 // the same setting, with the same default; keep the key and values in sync there.
@@ -1460,6 +1503,45 @@ const TABLE: Record<string, string> = {
   "Ready to send": "보낼 준비 됨",
   "Listening on phone\u2026 {0}s": "휴대폰에서 듣는 중... {0}초",
   "Listening on glasses\u2026 {0}s": "안경에서 듣는 중... {0}초",
+
+  // ---- One part per area (ko-parts/) ----
+  ...aiChatKo,
+  ...assistantKo,
+  ...blocksKo,
+  ...calculatorKo,
+  ...calendarKo,
+  ...compassKo,
+  ...developerKo,
+  ...evenhubKo,
+  ...filesKo,
+  ...flappyKo,
+  ...freecellKo,
+  ...g2Ko,
+  ...glanceboardKo,
+  ...healthKo,
+  ...launcherKo,
+  ...microphonesKo,
+  ...minesweeperKo,
+  ...musicKo,
+  ...nativeKo,
+  ...navigateKo,
+  ...nightscoutKo,
+  ...onboardingKo,
+  ...phoneUiKo,
+  ...pinballKo,
+  ...promptsKo,
+  ...rayneoKo,
+  ...remoteKo,
+  ...roamKo,
+  ...t3codeKo,
+  ...teleprompterKo,
+  ...terminalKo,
+  ...timerKo,
+  ...transcribeKo,
+  ...translateKo,
+  ...uiKo,
+  ...utilKo,
+  ...weatherKo,
 };
 
 /** Gesture glyphs (ui/gestures.ts) spelled out in Korean hints, where words read better than the glyphs. */

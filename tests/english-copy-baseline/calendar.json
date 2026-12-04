@@ -1,0 +1,11 @@
+[
+  ["app/apps/calendar/calendar.ts","Calendar"],
+  ["app/apps/calendar/calendar.ts","Calendar unavailable. Try again shortly."],
+  ["app/apps/calendar/calendar.ts","Grant calendar permission on your phone to see your events on the glasses."],
+  ["app/apps/calendar/calendar.ts","Loading calendar..."],
+  ["app/apps/calendar/calendar.ts","No upcoming events."],
+  ["app/apps/calendar/calendar.ts","Today  {0}"],
+  ["app/apps/calendar/calendar.ts","Tomorrow  {0}"],
+  ["app/apps/calendar/calendar.ts","{0} request"],
+  ["app/apps/calendar/event-days.ts","Until {0}"]
+]

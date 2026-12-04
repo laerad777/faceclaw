@@ -14,6 +14,7 @@ import { getDeclinationAvailability, onDeclinationChanged, refreshDeclination } 
 import { getNorthReference, resolveHeading } from "../../compass/heading";
 import { glanceFont } from "../glance-font";
 import { type GlanceCard, type GlanceWidget } from "../widget";
+import { tr } from "../../../i18n/ko";
 
 /** Owner token for the refcounted magnetometer, distinct from the Compass app's. */
 const COMPASS_OWNER = "glanceboard";
@@ -70,9 +71,9 @@ export class CompassWidget implements GlanceWidget {
   }
 
   private statusText(): string | null {
-    if (this.rawHeading === null) return "Waiting for compass";
-    if (!isCompassCalibrated() || needsCalibrationTurn(this.diagnostics)) return "Uncalibrated";
-    if (getNorthReference() === "true" && getDeclinationAvailability() !== "available") return "Magnetic";
+    if (this.rawHeading === null) return tr("Waiting for compass");
+    if (!isCompassCalibrated() || needsCalibrationTurn(this.diagnostics)) return tr("Uncalibrated");
+    if (getNorthReference() === "true" && getDeclinationAvailability() !== "available") return tr("Magnetic");
     return null;
   }
 

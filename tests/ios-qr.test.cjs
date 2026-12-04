@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
 function load(file, modules = {}, globals = {}) {
   const context = { exports: {}, require: name => modules[name] ?? {}, ...globals };
@@ -26,6 +27,7 @@ function layerFixture() {
   const saved = [], launched = [], logs = [];
   const manager = load('app/apps/evenhub/manager.ts');
   const { LoadAppFromQrLayer } = load('app/apps/developer/load-app.ts', {
+    '../../i18n/ko': englishCopy,
     '../../native/qr-scan': { ...api, isQrScannerAvailable: () => available },
     '../../ui/dashboard-settings': { developerAppUrlSetting: { set: url => saved.push(url) } },
     '../evenhub': { isLoadableAppUrl: url => manager.normalizeAppUrl(url) !== null,

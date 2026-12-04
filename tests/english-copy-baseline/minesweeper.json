@@ -1,0 +1,18 @@
+[
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","BOOM!"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","CLEARED!"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","Difficulty: {0} → {1}"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","Mines"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","New game"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","PAUSED"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","Sound: off"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","Sound: on"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} cell   {1} dig"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} flag   {1} rows"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} leave"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} menu"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} new game"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} pause"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} resume"],
+  ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} row   {1} pick"]
+]

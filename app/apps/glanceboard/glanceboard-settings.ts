@@ -1,5 +1,5 @@
 import { isRayNeoIoConfigured } from "../../graphics/screen-size";
-import { trFormat } from "../../i18n/ko";
+import { tr, trFormat } from "../../i18n/ko";
 import { ConfigSettingBoolean, ConfigSettingEnum, glassesHaveCompass } from "../../ui/dashboard-settings";
 import {
   glanceLayoutFor,
@@ -273,7 +273,7 @@ export function glanceSlotSettings(layout: GlanceLayout = glanceLayout()): Confi
         return slotChoiceAvailable(choice) ? choice : "none";
       },
       formatValue: glanceSlotChoiceLabel,
-      description: `Which widget fills the ${slot.label.toLowerCase()} slot of the Glanceboard.`,
+      description: () => trFormat("Which widget fills the {0} slot of the Glanceboard.", tr(slot.label).toLowerCase()),
     });
   });
 }

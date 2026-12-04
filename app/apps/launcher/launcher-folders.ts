@@ -10,7 +10,11 @@ import { getStringSetting, setStringSetting } from "../../native/settings-store"
 
 const STORAGE_KEY = "launcher.folders";
 
-/** The out-of-the-box grouping, applied only while the setting is unset. */
+/**
+ * The out-of-the-box grouping, applied only while the setting is unset. The
+ * names stay English (the assistant's folder tools match them); the launcher
+ * draws every folder name through tr(), so these read in the UI language.
+ */
 const DEFAULT_ASSIGNMENTS: Record<string, string> = {
   blocks: "Games",
   freecell: "Games",

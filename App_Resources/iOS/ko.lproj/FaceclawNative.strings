@@ -99,3 +99,5 @@
 "The on-device model produced an unreadable reply: %@" = "기기 내장 모델의 응답을 읽을 수 없습니다: %@";
 "On-device model failed: %@" = "기기 내장 모델 오류: %@";
 "On-device model tool call failed: %@" = "기기 내장 모델의 도구 호출 실패: %@";
+"OK" = "확인";
+"Cancel" = "취소";

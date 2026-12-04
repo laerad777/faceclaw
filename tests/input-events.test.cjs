@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -98,6 +99,7 @@ test('Input events captures while visible, pauses for history, and unsubscribes 
     }
   }
   const { InputEventsLayer } = load('app/apps/developer/input-events.ts', {
+    '../../i18n/ko': englishCopy,
     '../../graphics/ui-fonts': { getDefaultSmallFont: () => font },
     '../../graphics/image': { GrayImage: RecordingImage }, '../../graphics/textwrap': textwrap,
     '../../ui/input-monitor': monitor, '../../ui/menu': { drawListScrollbar() {} },

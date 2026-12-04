@@ -3,9 +3,14 @@ const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
 
+const KOREAN_TABLE = path.resolve(__dirname, '../../app/i18n/ko.ts');
+
 // Execute production TypeScript with only the native boundary and clock stubbed.
+// A module importing the Korean table (app/i18n/ko.ts) gets it in English
+// unless the test mocks it or the settings store the real table reads.
 exports.loader = (globals = {}, mocks = {}) => {
   const cache = new Map();
+  const realTable = Object.keys(mocks).some((name) => name.endsWith('native/settings-store'));
   function load(file) {
     file = path.resolve(__dirname, '../..', file);
     if (cache.has(file)) return cache.get(file);
@@ -23,6 +28,7 @@ exports.loader = (globals = {}, mocks = {}) => {
         const sourceFile = fs.existsSync(base + '.ts') ? base + '.ts'
           : fs.existsSync(path.join(base, 'index.ts')) ? path.join(base, 'index.ts')
           : base;
+        if (sourceFile === KOREAN_TABLE && !realTable) return require('./i18n.cjs').englishCopy;
         return load(sourceFile);
       },
     }, { filename: file });

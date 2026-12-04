@@ -1,0 +1,19 @@
+[
+  ["app/apps/compass/compass-app.ts","Calibrate"],
+  ["app/apps/compass/compass-app.ts","Calibrating — move the glasses"],
+  ["app/apps/compass/compass-app.ts","Calibration complete"],
+  ["app/apps/compass/compass-app.ts","Calibration: {0}"],
+  ["app/apps/compass/compass-app.ts","Compass paused"],
+  ["app/apps/compass/compass-app.ts","Forget the magnetometer's calibration, for when a magnet has thrown the heading off. Turn around once afterwards."],
+  ["app/apps/compass/compass-app.ts","Magnetic heading"],
+  ["app/apps/compass/compass-app.ts","Magnetic heading - location permission needed for true north"],
+  ["app/apps/compass/compass-app.ts","Magnetic heading - waiting for location"],
+  ["app/apps/compass/compass-app.ts","North: {0}"],
+  ["app/apps/compass/compass-app.ts","Reset sensor"],
+  ["app/apps/compass/compass-app.ts","These glasses have no compass sensor"],
+  ["app/apps/compass/compass-app.ts","True heading"],
+  ["app/apps/compass/compass-app.ts","True north is what maps use. Magnetic north matches a handheld compass; it needs no location."],
+  ["app/apps/compass/compass-app.ts","Turn around once to calibrate"],
+  ["app/apps/compass/compass-app.ts","Uncalibrated - Tap to calibrate"],
+  ["app/apps/compass/compass-app.ts","Waiting for compass data…"]
+]

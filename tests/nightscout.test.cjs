@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -76,6 +77,7 @@ function paintWidget(smallHeight, largeHeight, height = 144, measurements = {}, 
     ...measurements,
   };
   const { NightscoutWidget } = load('app/apps/glanceboard/widgets/nightscout-widget.ts', {
+    '../../../i18n/ko': englishCopy,
     '../../../graphics/image': { GrayImage },
     '../glance-font': { glanceFont: { small: () => small, large: () => ({ ...small, lineHeight: largeHeight }) } },
     '../../../graphics/textwrap': require('../.test-build/app/graphics/textwrap.js'),
@@ -224,7 +226,7 @@ function loadMainPage(f) {
   return load('app/apps/nightscout/nightscout.ts', {
     ...f.deps,
     '../../graphics/textwrap': { truncateText: (font, text) => text, wrapText: (font, text) => [text] },
-    '../../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
+    '../../i18n/ko': englishCopy,
     '../../ui/gestures': {}, '../../ui/layers': {}, '../../ui/menu': {},
     '../../ui/dashboard/settings-panel': {}, '../../ui/metrics': { lineStep: () => 16 },
     '~/util/date-util': { formatAgeShortFromTimestamp: () => '1m', formatTimestamp: () => '12:00' },

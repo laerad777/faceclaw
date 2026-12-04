@@ -96,6 +96,7 @@ import {
 } from "./geometry";
 import type { AppSwitcherPosition } from "../dashboard-settings";
 import type { Viewport } from "../viewport";
+import { tr } from "../../i18n/ko";
 
 /**
  * The shell: owns the window registry, focus, screen on/off, and the shell
@@ -424,13 +425,13 @@ class ShellAlertLayer implements Layer {
     const alertY = minWindowTop() + ALERT_Y;
     image.fillRect(ALERT_X, alertY, alertW(), ALERT_H, 1);
     image.drawRect(ALERT_X, alertY, alertW(), ALERT_H, 90);
-    image.drawText(font, ALERT_X + 16, alertY + 12, "Assistant", 200);
+    image.drawText(font, ALERT_X + 16, alertY + 12, tr("Assistant"), 200);
     image.drawTextWrapped({
       font,
       x: ALERT_X + 16,
       y: alertY + 18 + font.lineHeight + 4,
       width: alertW() - 32,
-      text: this.text,
+      text: tr(this.text),
       value: 235,
     });
     return image;

@@ -26,12 +26,19 @@ import { isAutoReconnectSuppressed, resumeAutoReconnect } from "../g2/reconnect-
 import { isPreviewOnlyMode } from "./onboarding-state";
 import { formatErrorMessage } from "../util/format-error";
 import { screenHeight, screenWidth } from "../ui/shell/geometry";
-import { tr } from "../i18n/ko";
+import { tr, trFormat } from "../i18n/ko";
 
 /** The paired glasses' screen aspect (4:3 on the G2, 27:11 on the RayNeo iO). */
 function lensAspectRatio(): number {
   return screenWidth() / screenHeight();
 }
+
+/**
+ * The status of a failed connect or disconnect starts with this (English, as
+ * the rest of the status: the phase label reads it); the status dialog puts
+ * it in the UI language.
+ */
+const FAILED_PREFIX = "Failed: ";
 
 type LayoutOrientation = "portrait" | "landscape";
 
@@ -191,7 +198,9 @@ export class MainViewModel extends RemoteControlsViewModel {
   }
 
   onConnectionStatusTap(): void {
-    void Dialogs.alert({ title: tr("Connection status"), message: this._status, okButtonText: tr("OK") });
+    const status = this._status;
+    const message = status.startsWith(FAILED_PREFIX) ? trFormat("Failed: {0}", status.slice(FAILED_PREFIX.length)) : tr(status);
+    void Dialogs.alert({ title: tr("Connection status"), message, okButtonText: tr("OK") });
   }
 
   get displayPreview(): ImageSource | null {
@@ -809,8 +818,8 @@ export class MainViewModel extends RemoteControlsViewModel {
       }
     } catch (error) {
       const message = this.formatError(error);
-      if (!this.status.startsWith("Failed:")) {
-        this.status = `Failed: ${message}`;
+      if (!this.status.startsWith(FAILED_PREFIX)) {
+        this.status = FAILED_PREFIX + message;
       }
     }
   }
@@ -1183,7 +1192,7 @@ export class MainViewModel extends RemoteControlsViewModel {
   private _bleBandwidthLabel = "";
   private bleBandwidthTimer: ReturnType<typeof setInterval> | null = null;
   // Recent counter samples, one per poll tick, for the windowed rates.
-  private readonly bleBandwidthMeter = new BleBandwidthMeter();
+  private readonly bleBandwidthMeter = new BleBandwidthMeter(trFormat);
 
   get bleBandwidthVisibility(): "visible" | "collapse" {
     return showBleBandwidthSetting.get() ? "visible" : "collapse";
@@ -1220,7 +1229,7 @@ export class MainViewModel extends RemoteControlsViewModel {
     try {
       label = this.bleBandwidthMeter.sample(sampleBleTraffic(), Date.now());
     } catch (error) {
-      label = `BLE sent: ${this.formatError(error)}`;
+      label = trFormat("BLE sent: {0}", this.formatError(error));
     }
     if (label !== this._bleBandwidthLabel) {
       this._bleBandwidthLabel = label;
