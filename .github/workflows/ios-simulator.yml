@@ -174,35 +174,53 @@ jobs:
     name: Signed device build (optional)
     runs-on: macos-latest
     timeout-minutes: 120
-    # Present only when every signing secret is configured. Values are never
-    # printed. Absence skips the job; it does not fail the workflow.
-    if: >-
-      ${{ secrets.IOS_CERTIFICATE_P12 != '' &&
-          secrets.IOS_CERTIFICATE_PASSWORD != '' &&
-          secrets.IOS_PROVISIONING_PROFILE != '' &&
-          secrets.IOS_TEAM_ID != '' }}
+    # secrets cannot appear in jobs.*.if. The gate step below skips every
+    # later step when a required signing secret is unset, and prints no values.
     env:
       GO_VERSION: "1.26.0"
       FACECLAW_EMBED_WATCH: "0"
     steps:
+      - name: Skip unless signing secrets are configured
+        id: signing
+        env:
+          HAS_P12: ${{ secrets.IOS_CERTIFICATE_P12 != '' }}
+          HAS_P12_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD != '' }}
+          HAS_PROFILE: ${{ secrets.IOS_PROVISIONING_PROFILE != '' }}
+          HAS_TEAM: ${{ secrets.IOS_TEAM_ID != '' }}
+        run: |
+          set -euo pipefail
+          if [[ "$HAS_P12" == "true" && "$HAS_P12_PASSWORD" == "true" && "$HAS_PROFILE" == "true" && "$HAS_TEAM" == "true" ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets are configured; device build will run."
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Signing secrets are not configured; skipping the device build."
+            echo "Required: IOS_CERTIFICATE_P12, IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE, IOS_TEAM_ID."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.signing.outputs.ready == 'true'
 
       - uses: actions/setup-node@v4
+        if: steps.signing.outputs.ready == 'true'
         with:
           node-version: 22
           cache: npm
 
       - uses: actions/setup-java@v4
+        if: steps.signing.outputs.ready == 'true'
         with:
           distribution: temurin
           java-version: "21"
 
       - uses: actions/setup-go@v5
+        if: steps.signing.outputs.ready == 'true'
         with:
           go-version: ${{ env.GO_VERSION }}
           cache-dependency-path: native/ssh/go.sum
 
       - name: Cache CocoaPods
+        if: steps.signing.outputs.ready == 'true'
         uses: actions/cache@v4
         with:
           path: |
@@ -214,12 +232,15 @@ jobs:
             ${{ runner.os }}-pods-
 
       - name: Install npm dependencies
+        if: steps.signing.outputs.ready == 'true'
         run: npm ci
 
       - name: Install NativeScript CLI
+        if: steps.signing.outputs.ready == 'true'
         run: npm install --global nativescript@9
 
       - name: Import signing material
+        if: steps.signing.outputs.ready == 'true'
         env:
           IOS_CERTIFICATE_P12: ${{ secrets.IOS_CERTIFICATE_P12 }}
           IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
@@ -249,6 +270,7 @@ jobs:
           echo "Imported signing certificate and provisioning profile."
 
       - name: Build for a generic iOS device
+        if: steps.signing.outputs.ready == 'true'
         env:
           IOS_TEAM_ID: ${{ secrets.IOS_TEAM_ID }}
         run: |
@@ -264,7 +286,7 @@ jobs:
           }
 
       - name: Upload device build log
-        if: always()
+        if: steps.signing.outputs.ready == 'true' && always()
         uses: actions/upload-artifact@v4
         with:
           name: ios-device-build-log
