@@ -11,6 +11,7 @@ import { TranscriptScroll, transcriptLayout, wrapTranscribeText } from "../trans
 import { TranslationModel, type TranslationJob, type TranslationLine } from "./translation-model";
 import { resolveTranslationModel, streamTranslation } from "./translate-llm";
 import { resolveTranslateLanguage, spokenLanguageName, translateShowOriginalSetting } from "./translate-settings";
+import { tr, trFormat } from "../../i18n/ko";
 
 const NO_MODEL_NOTICE = "No language model is set up.";
 
@@ -89,11 +90,11 @@ export class TranslateLayer implements Layer {
 
     let lines: TranslationLine[];
     if (this.problem) {
-      lines = wrapTranscribeText(measure, `${this.problem}\n\nTap to check again.`, maxWidth).map((text) => ({ text, gray: 230 }));
+      lines = wrapTranscribeText(measure, trFormat("{0}\n\nTap to check again.", tr(this.problem)), maxWidth).map((text) => ({ text, gray: 230 }));
     } else {
       lines = this.model.lines(measure, maxWidth, translateShowOriginalSetting.get());
       if (!lines.length) {
-        const placeholder = this.listening ? "Listening..." : this.detail;
+        const placeholder = tr(this.listening ? "Listening..." : this.detail);
         lines = wrapTranscribeText(measure, placeholder, maxWidth).map((text) => ({ text, gray: 230 }));
       }
     }
@@ -148,7 +149,7 @@ export class TranslateLayer implements Layer {
     }
     const filename = `translation-${this.stamp}.txt`;
     const path = writeTextToDownloads(filename, `${text}\n`);
-    this.saveNotice = path ? `Saved ${filename}` : "Save failed (check file access).";
+    this.saveNotice = path ? trFormat("Saved {0}", filename) : "Save failed (check file access).";
   }
 
   /**
@@ -181,7 +182,7 @@ export class TranslateLayer implements Layer {
       }),
       onError: (message) => this.settle(job, () => {
         this.model.fail(job);
-        this.translationError = `Translation failed: ${message}`;
+        this.translationError = trFormat("Translation failed: {0}", tr(message));
       }),
     });
     // A provider that fails synchronously has already settled (and moved on).

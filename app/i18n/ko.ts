@@ -1459,6 +1459,44 @@ const TABLE: Record<string, string> = {
   "Ready to send": "보낼 준비 됨",
   "Listening on phone\u2026 {0}s": "휴대폰에서 듣는 중... {0}초",
   "Listening on glasses\u2026 {0}s": "안경에서 듣는 중... {0}초",
+
+  // ---- Continuous voice capture and AI chat ----
+  "On-device transcription for Transcribe needs iOS 26 or later; before that, choose a cloud or Whisper server transcription provider (Settings > Voice > Transcription Provider).":
+    "기기 내장 받아쓰기는 iOS 26 이상에서 지원합니다. 이전 버전에서는 설정 > 음성 > 음성 인식 엔진에서 클라우드 또는 Whisper 서버를 선택하세요.",
+  "On-device transcription is unavailable on this device. Choose a cloud or Whisper server transcription provider (Settings > Voice > Transcription Provider).":
+    "이 기기에서는 기기 내장 받아쓰기를 사용할 수 없습니다. 설정 > 음성 > 음성 인식 엔진에서 클라우드 또는 Whisper 서버를 선택하세요.",
+  "Setup needed": "설정 필요",
+  "Translate needs a transcription provider that understands any language: add an ElevenLabs, OpenAI, or Soniox API key (Settings > API Keys), or choose Whisper server in Settings > Voice and set its URL.":
+    "다국어 음성 인식이 필요합니다. 설정 > API 키에서 ElevenLabs, OpenAI, Soniox 키 중 하나를 추가하거나, 설정 > 음성에서 Whisper 서버를 선택해 URL을 입력하세요.",
+  "Translate needs a language model: configure a cloud or OpenAI-compatible model in Settings > Assistant.":
+    "통역에는 언어 모델이 필요합니다. 설정 > 어시스턴트에서 클라우드 또는 OpenAI 호환 모델을 설정하세요.",
+  "Translate needs a language model: configure one in Settings > Assistant, or download the on-phone model.":
+    "통역에는 언어 모델이 필요합니다. 설정 > 어시스턴트에서 모델을 설정하거나 휴대폰용 모델을 내려받으세요.",
+  "{0}\n\nTap to check again.": "{0}\n탭하여 다시 확인하세요.",
+  "No language model is set up.": "설정된 언어 모델이 없습니다.",
+  "Translation failed: {0}": "통역 실패: {0}",
+  "The model declined to translate this.": "모델이 통역을 거부했습니다.",
+  "Recording failed (check file access).": "녹음 실패(파일 접근 확인).",
+  "Nothing to save yet.": "아직 저장할 내용이 없습니다.",
+  "Saved {0}": "저장 완료: {0}",
+  "Save failed (check file access).": "저장 실패(파일 접근 확인).",
+  "Paused": "일시 정지",
+  "Finished": "완료",
+  "Replaying {0}": "재생 중: {0}",
+  "{0} \u00b7 {1}": "{0} / {1}",
+  "You:": "나:",
+  "AI:": "AI 답변:",
+  "External agent": "외부 에이전트",
+  "default reasoning": "기본 추론",
+  "low": "낮음",
+  "medium": "중간",
+  "high": "높음",
+  "Hold to speak; release to send": "길게 눌러 말하고 떼면 전송",
+  "Voice and chat share this conversation.": "음성과 채팅은 같은 대화에 표시됩니다.",
+  "Preparing microphone...": "마이크를 준비하는 중...",
+  "Listening... release to send": "듣는 중... 떼면 전송",
+  "Microphone unavailable": "마이크를 사용할 수 없습니다",
+  "No speech detected": "인식된 말 없음",
 };
 
 /** Gesture glyphs (ui/gestures.ts) spelled out in Korean hints, where words read better than the glyphs. */

@@ -13,6 +13,7 @@ import { createInProcessWindow, type InProcessAppOptions, type InProcessWindow }
 import { shell } from "../../ui/shell/shell";
 import { VoiceDraft } from "./voice-draft";
 import { forkHudEnabled, maxAnswerOffset, paintAiChatScreen } from "../../ui/fork-hud/ai-chat-hud";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 
 /** The transcript's scrollbar, hugging the window's right padding, and the gap the text keeps from it. */
 const SCROLLBAR_WIDTH = 2;
@@ -27,7 +28,7 @@ class AiChatLayer implements Layer {
   private selectedId = "";
   private requestRender = () => {};
   private readonly wrappedEntries = new WeakMap<AssistantTranscriptEntry, {
-    font: UiFont; width: number; text: string; lines: string[];
+    font: UiFont; width: number; text: string; prefix: string; lines: string[];
   }>();
   readonly draft: VoiceDraft;
 
@@ -67,22 +68,25 @@ class AiChatLayer implements Layer {
     const transcript = record.session?.transcript ?? record.history?.transcript ?? [];
     const title = this.conversations.title();
     image.drawText(font, left, padding.top, truncateText(font, title, width), 180);
-    const label = assistantBackendSetting.get() === "external" ? "External agent" :
-      `${assistantModelLabel(record.model)} · ${record.reasoning === "default" ? "default reasoning" : record.reasoning}`;
-    const footer = wrapText(font, `${label}   ${gestureHints([
-      [GESTURE_CLICK, "menu"], [GESTURE_DOUBLE_CLICK, "back"], [GESTURE_LONG_PRESS, "hold to talk"],
-    ])}`, width);
+    const label = assistantBackendSetting.get() === "external" ? tr("External agent") :
+      trFormat("{0} \u00b7 {1}", assistantModelLabel(record.model), tr(record.reasoning === "default" ? "default reasoning" : record.reasoning));
+    const hints = trHints(gestureHints([
+      [GESTURE_CLICK, "menu"], [GESTURE_DOUBLE_CLICK, "back"], [GESTURE_LONG_PRESS, uiLanguage() === "ko" ? "Talk" : "hold to talk"],
+    ]));
+    const footer = wrapText(font, `${label}   ${hints}`, width);
     const footerY = size.height - padding.bottom - font.lineHeight - step * (footer.length - 1);
     const footerTop = footerY - step * 3 - 12;
     const historyTop = padding.top + step + 10;
     const visible = Math.max(1, Math.floor((footerTop - historyTop - 8) / step));
     const lines: { text: string; color: number }[] = [];
+    const userPrefix = tr("You:"), assistantPrefix = tr("AI:");
     for (const entry of transcript) {
       if (!entry.text) continue;
+      const prefix = entry.role === "user" ? userPrefix : assistantPrefix;
       let wrapped = this.wrappedEntries.get(entry);
-      if (!wrapped || wrapped.font !== font || wrapped.width !== width || wrapped.text !== entry.text) {
-        wrapped = { font, width, text: entry.text,
-          lines: wrapText(font, `${entry.role === "user" ? "You" : "AI"}: ${entry.text}`, width - 8) };
+      if (!wrapped || wrapped.font !== font || wrapped.width !== width || wrapped.text !== entry.text || wrapped.prefix !== prefix) {
+        wrapped = { font, width, text: entry.text, prefix,
+          lines: wrapText(font, `${prefix} ${entry.text}`, width - 8) };
         this.wrappedEntries.set(entry, wrapped);
       }
       for (const text of wrapped.lines) {
@@ -90,8 +94,8 @@ class AiChatLayer implements Layer {
       }
       lines.push({ text: "", color: 0 });
     }
-    if (!lines.length) lines.push({ text: "Hold to talk to your assistant.", color: 175 },
-      { text: "Voice and chat share this conversation.", color: 150 });
+    if (!lines.length) lines.push({ text: tr("Hold to talk to your assistant."), color: 175 },
+      { text: tr("Voice and chat share this conversation."), color: 150 });
     this.maxFirstLine = Math.max(0, lines.length - visible);
     const first = this.firstLine === null ? this.maxFirstLine : Math.min(this.firstLine, this.maxFirstLine);
     for (let row = 0; row < visible; row++) {
@@ -105,8 +109,8 @@ class AiChatLayer implements Layer {
     }
     image.fillRect(left, footerTop, width, 1, 65);
     const state = this.draft.active ? this.draft.status : record.session?.status || this.draft.status;
-    if (state) image.drawText(font, left, footerTop + 5, truncateText(font, state, width), 160);
-    const pending = wrapText(font, this.draft.text || (this.draft.active ? "Listening..." : "Hold to speak; release to send"), width);
+    if (state) image.drawText(font, left, footerTop + 5, truncateText(font, tr(state), width), 160);
+    const pending = wrapText(font, this.draft.text || tr(this.draft.active ? "Listening..." : "Hold to speak; release to send"), width);
     pending.slice(-2).forEach((text, i) => image.drawText(font, left, footerTop + step * (i + 1) + 5, text, 220));
     footer.forEach((text, i) => image.drawText(font, left + width - font.measureText(text), footerY + i * step, text, 120));
     return image;

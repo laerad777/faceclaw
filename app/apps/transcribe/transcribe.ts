@@ -8,6 +8,7 @@ import { Layer, type LayerContext } from "../../ui/layers";
 import { type InputEvent } from "../../ui/gestures";
 import { formatReplayTime } from "./replay-time";
 import { TranscriptModel, TranscriptScroll, transcriptLayout, wrapTranscribeText } from "./transcript-model";
+import { tr, trFormat } from "../../i18n/ko";
 
 /**
  * Live transcription view. Continuous mic capture is owned by the app wrapper
@@ -86,10 +87,10 @@ export class TranscribeLayer implements Layer {
     if (replay.state === "failed" || (replay.state === "opening" && replay.durationMs === 0)) return this.status;
     const withHours = replay.durationMs >= 3_600_000;
     const clock = `${formatReplayTime(replay.positionMs, withHours)} / ${formatReplayTime(replay.durationMs, withHours)}`;
-    if (replay.state === "paused") return `${clock} · Paused`;
-    if (replay.state === "ended") return `${clock} · Finished`;
+    if (replay.state === "paused") return trFormat("{0} \u00b7 {1}", clock, tr("Paused"));
+    if (replay.state === "ended") return trFormat("{0} \u00b7 {1}", clock, tr("Finished"));
     // Anything but plain listening is worth showing: the model loading, a provider reconnecting.
-    return this.listening ? clock : `${clock} · ${this.status}`;
+    return this.listening ? clock : trFormat("{0} \u00b7 {1}", clock, tr(this.status));
   }
 
   paint(ctx: LayerContext): GrayImage {
@@ -108,8 +109,8 @@ export class TranscribeLayer implements Layer {
     );
     const step = lineStep(font) + 2;
     const layout = transcriptLayout(viewport, bodyTop, font.lineHeight, step);
-    const placeholder = replay ? `Replaying ${this.replayName}` : "Listening...";
-    const text = this.transcript.text || (this.listening ? placeholder : this.detail);
+    const placeholder = replay ? trFormat("Replaying {0}", this.replayName) : tr("Listening...");
+    const text = this.transcript.text || (this.listening ? placeholder : tr(this.detail));
     const wrapped = wrapTranscribeText((line) => font.measureText(line), text, layout.textWidth);
 
     const firstLine = this.scroll.layout(wrapped.length, layout.pageLines);
@@ -164,7 +165,7 @@ export class TranscribeLayer implements Layer {
     }
     const filename = `transcript-${this.stamp}.txt`;
     const path = writeTextToDownloads(filename, `${text}\n`);
-    this.saveNotice = path ? `Saved ${filename}` : "Save failed (check file access).";
+    this.saveNotice = path ? trFormat("Saved {0}", filename) : "Save failed (check file access).";
   }
 }
 

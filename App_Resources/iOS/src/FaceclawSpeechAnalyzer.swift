@@ -38,6 +38,7 @@ public class FaceclawSpeechAnalyzer: NSObject {
 
     /// Whether this device can transcribe with SpeechTranscriber (iOS 26 and supported hardware).
     public static func isSupported() -> Bool {
+        // Keep the minimum in sync with SPEECH_ANALYZER_MIN_IOS in app/g2/ios-preview-controller.ts.
         if #available(iOS 26.0, *) { return SpeechTranscriber.isAvailable }
         return false
     }

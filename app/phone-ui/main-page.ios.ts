@@ -65,7 +65,7 @@ export function createMainPage(): Page {
   const controller = new IosPreviewController((image, pad) => {
     mirror.imageSource = image; model.setPadStatus(pad)
   }, message => {
-    void Dialogs.alert({ title: 'Faceclaw', message, okButtonText: 'OK' })
+    void Dialogs.alert({ title: 'Faceclaw', message, okButtonText: tr('OK') })
   }, connection => {
     state.text = tr(({ connected: 'Connected', disconnected: 'Preview', connecting: 'Connecting',
       retrying: 'Reconnecting', disconnecting: 'Disconnecting', error: 'Failed' })[connection.phase])

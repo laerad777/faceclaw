@@ -1,5 +1,6 @@
 import { isLocalModelReady, isLocalModelSupported, LOCAL_MODEL } from "../native/local-llm";
 import { isVeniceApiBaseUrl } from "../native/openai-chat";
+import { tr } from "../i18n/ko";
 
 export const ASSISTANT_MODEL_VALUES = [
   "auto",
@@ -90,7 +91,7 @@ const MODEL_DEFINITIONS: Record<Exclude<AssistantModel, "auto">, ModelDefinition
 };
 
 export function assistantModelLabel(value: AssistantModel): string {
-  return value === "auto" ? "Auto" : MODEL_DEFINITIONS[value].label;
+  return value === "auto" ? tr("Auto") : MODEL_DEFINITIONS[value].label;
 }
 
 export function assistantModelProvider(value: AssistantModel): AssistantProvider | null {

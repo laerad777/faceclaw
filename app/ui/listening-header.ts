@@ -1,6 +1,7 @@
 import { GrayImage, imageFromAsciiArt, type UiFont } from "../graphics/image";
 import { truncateText } from "../graphics/textwrap";
 import { voiceControlBridge, type VoiceEventSource } from "../native/voice-control";
+import { tr, trFormat } from "../i18n/ko";
 import { lineStep } from "./metrics";
 import type { Edges } from "./viewport";
 
@@ -132,10 +133,11 @@ export function paintListeningHeader(
       textRight = iconX - METER_GAP;
     }
   }
-  image.drawText(font, x, y, title, TITLE_GRAY);
+  const label = tr(title);
+  image.drawText(font, x, y, label, TITLE_GRAY);
   if (status) {
-    const statusX = x + Math.ceil(font.measureText(title));
-    image.drawText(font, statusX, y, truncateText(font, ` · ${status}`, textRight - statusX), STATUS_GRAY);
+    const statusX = x + Math.ceil(font.measureText(label));
+    image.drawText(font, statusX, y, truncateText(font, trFormat(" \u00b7 {0}", tr(status)), textRight - statusX), STATUS_GRAY);
   }
   return y + lineStep(font) + 2;
 }
