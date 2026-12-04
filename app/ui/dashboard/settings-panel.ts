@@ -8,7 +8,7 @@ import { Menu } from "../menu-core";
 import { LIST_ROW_TEXT_INSET, lineStep, listRowHeight } from "../metrics";
 import { shell } from "../shell/shell";
 import type { Viewport } from "../viewport";
-import { tr } from "../../i18n/ko";
+import { tr, uiLanguage } from "../../i18n/ko";
 
 /**
  * One left-column entry. `items` are the right-column rows (reusing the shared
@@ -49,6 +49,8 @@ const ROW_GAP = 2;
 /** Horizontal inset of row text (and custom row content) from its selection box. */
 const ROW_TEXT_X = 10;
 const MAX_DESCRIPTION_LINES = 3;
+const DESCRIPTION_CHROME_HEIGHT = 10;
+const DESCRIPTION_TEXT_INSET = 4;
 /** Rows a section's list keeps beside its detail while focus is in it (see detailCrowdsList). */
 const MIN_LIST_ROWS = 3;
 // A throwaway menu to satisfy MenuItem.onSelect's second parameter; the
@@ -190,7 +192,7 @@ export class SettingsPanelLayer implements Layer {
       // that band, so the selected row always stays clear of it. Under a
       // detail, and above that band, the list ends short of the window's
       // edge, where it needs no padding of its own.
-      const description = this.descriptionHeight(font, rightW);
+      const description = this.descriptionHeight(font, rightW, listBottom - top);
       const fromEdge = rightTop === top;
       const listTop = fromEdge ? 0 : rightTop;
       const listEnd = description ? listBottom - description : height;
@@ -228,21 +230,23 @@ export class SettingsPanelLayer implements Layer {
     const used = section.renderDetail({ image: scratch, ...pane, ctx });
     if (typeof used !== "number") return false;
     const rows = Math.min(MIN_LIST_ROWS, section.items.length);
-    const room = pane.height - used - this.descriptionHeight(font, pane.width);
+    const room = pane.height - used - this.descriptionHeight(font, pane.width, pane.height);
     return room < rows * (listRowHeight(font) + ROW_GAP);
   }
 
   /** The selected item's wrapped help text, or [] when none applies. */
-  private descriptionLines(font: UiFont, rightW: number): string[] {
+  private descriptionLines(font: UiFont, rightW: number, availableHeight: number): string[] {
     if (this.focus !== "right") return [];
     const item = this.rightMenu.selectedItem;
     if (!item?.description) return [];
-    return wrapText(font, tr(item.description), rightW - 4).slice(0, MAX_DESCRIPTION_LINES);
+    const maxLines = uiLanguage() === "en" ? MAX_DESCRIPTION_LINES
+      : Math.max(0, Math.floor((availableHeight - listRowHeight(font) - ROW_GAP - DESCRIPTION_CHROME_HEIGHT) / lineStep(font)));
+    return wrapText(font, tr(item.description), rightW - DESCRIPTION_TEXT_INSET).slice(0, maxLines);
   }
 
-  private descriptionHeight(font: UiFont, rightW: number): number {
-    const lines = this.descriptionLines(font, rightW);
-    return lines.length ? lines.length * lineStep(font) + 10 : 0;
+  private descriptionHeight(font: UiFont, rightW: number, availableHeight: number): number {
+    const lines = this.descriptionLines(font, rightW, availableHeight);
+    return lines.length ? lines.length * lineStep(font) + DESCRIPTION_CHROME_HEIGHT : 0;
   }
 
   /**
@@ -253,19 +257,19 @@ export class SettingsPanelLayer implements Layer {
    */
   paintDescriptionOverlay(image: GrayImage, ctx: LayerContext): void {
     const font = getDefaultSmallFont();
-    const { bottom: listBottom, rightX, rightW } = panelColumns(ctx.stack.getBaseSize());
+    const { top: listTop, bottom: listBottom, rightX, rightW } = panelColumns(ctx.stack.getBaseSize());
     // The overlay paints before the panel under it, so this is the frame's
     // first look at the rows: without it, a row that came or went by itself
     // (no input) would leave the previous selection's text here.
     this.syncItems();
-    const lines = this.descriptionLines(font, rightW);
+    const lines = this.descriptionLines(font, rightW, listBottom - listTop);
     if (!lines.length) return;
-    const top = listBottom - (lines.length * lineStep(font) + 10);
+    const top = listBottom - (lines.length * lineStep(font) + DESCRIPTION_CHROME_HEIGHT);
     // 1 is opaque black in the plane model (0 is transparent).
     image.fillRect(rightX - 2, top, rightW + 4, listBottom - top, 1);
     image.drawLine(rightX, top, rightX + rightW, top, 40);
     for (let i = 0; i < lines.length; i++) {
-      image.drawText(font, rightX + 4, top + 6 + i * lineStep(font), lines[i]!, 150);
+      image.drawText(font, rightX + DESCRIPTION_TEXT_INSET, top + 6 + i * lineStep(font), lines[i]!, 150);
     }
   }
 

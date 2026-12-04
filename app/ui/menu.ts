@@ -1,6 +1,6 @@
 import { GrayImage, imageFromAsciiArt, TOGGLE_SWITCH_HEIGHT, TOGGLE_SWITCH_WIDTH, type ToggleSwitchAnimation, type UiFont } from "../graphics/image";
 import { screenHeight } from "../graphics/screen-size";
-import { wrapText } from "../graphics/textwrap";
+import { truncateText, wrapText } from "../graphics/textwrap";
 import { getDefaultSmallFont } from "../graphics/ui-fonts";
 import { getStringSetting } from "../native/settings-store";
 import { clamp } from "../util/numeric-util";
@@ -10,7 +10,7 @@ import { MENU_ANIMATION_KEY, menuAnimationDurationMs, nextAnimationToken, setMen
 import { Menu, MENU_HIGHLIGHT_FILL, MENU_HIGHLIGHT_STROKE } from "./menu-core";
 
 import { GESTURE_DOUBLE_CLICK, InputEvent } from "./gestures";
-import { tr, trHints } from "../i18n/ko";
+import { tr, trHints, uiLanguage } from "../i18n/ko";
 import { LIST_ROW_TEXT_INSET, lineStep, listRowHeight, menuTitleHeight } from "./metrics";
 
 // Menu<T> and IconGrid consult this (through their motion classes) at each
@@ -411,7 +411,9 @@ export class MenuLayer implements Layer {
             ctx: this.paintCtx!,
           });
         } else {
-          image.drawText(font, x + MENU_ROW_TEXT_INSET, y + LIST_ROW_TEXT_INSET, tr(item.label),
+          const label = tr(item.label);
+          image.drawText(font, x + MENU_ROW_TEXT_INSET, y + LIST_ROW_TEXT_INSET,
+            uiLanguage() === "ko" ? truncateText(font, label, width - 2 * MENU_ROW_TEXT_INSET) : label,
             disabled ? 70 : selected ? 255 : 200);
         }
       },
@@ -478,7 +480,9 @@ export class MenuLayer implements Layer {
       else image.drawRoundedRect(x, y, width, height, 72);
     }
     if (this.title) {
-      image.drawText(font, x + 12, y + 8, tr(this.title), 220);
+      const title = tr(this.title);
+      image.drawText(font, x + MENU_ROW_INSET, y + 8,
+        uiLanguage() === "ko" ? truncateText(font, title, width - 2 * MENU_ROW_INSET) : title, 220);
     }
     if (layout.footer) {
       image.drawText(font, x + 22, y + height - MENU_BODY_PADDING - font.lineHeight, footerText(layout.footer), 110);

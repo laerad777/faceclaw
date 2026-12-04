@@ -12,6 +12,7 @@ import {
   type SegmentRow,
   type SessionRow,
 } from "./conversation-format";
+import { tr, trFormat } from "../i18n/ko";
 
 declare const android: any;
 
@@ -35,7 +36,7 @@ export class ConversationViewModel extends Observable {
   private playing = false;
   private rediarizeRunning = false;
 
-  private _pageTitle = "Conversation";
+  private _pageTitle = tr("Conversation");
   private _headerDate = "";
   private _headerMeta = "";
   private _status = "";
@@ -101,7 +102,7 @@ export class ConversationViewModel extends Observable {
 
   reload(): void {
     if (!global.isAndroid) {
-      this._emptyMessage = "Conversation review is only available on Android.";
+      this._emptyMessage = tr("Conversation review is only available on Android.");
       this.notifyPropertyChange("emptyMessage", this._emptyMessage);
       this.notifyPropertyChange("emptyVisibility", this.emptyVisibility);
       return;
@@ -138,22 +139,22 @@ export class ConversationViewModel extends Observable {
 
   private refreshHeader(): void {
     const session = this.session;
-    this._pageTitle = session?.title || (session ? formatDateTime(session.startedAt) : "Conversation");
+    this._pageTitle = session?.title || (session ? formatDateTime(session.startedAt) : tr("Conversation"));
     this._headerDate = session ? formatDateTime(session.startedAt) : "";
     if (session) {
       const durationMs = session.endedAt > session.startedAt ? session.endedAt - session.startedAt : 0;
       const speakerNames = (session.speakers ?? []).map((speaker) => speaker.name).join(", ");
-      const parts = [formatDuration(durationMs), `${session.segmentCount} lines`];
+      const parts = [formatDuration(durationMs), trFormat("{0} lines", session.segmentCount)];
       if (speakerNames) parts.push(speakerNames);
-      if (!session.audioPath) parts.push("no recording");
-      this._headerMeta = parts.join(" · ");
+      if (!session.audioPath) parts.push(tr("no recording"));
+      this._headerMeta = parts.join(tr(" \u00b7 "));
     } else {
       this._headerMeta = "";
     }
     this._emptyMessage = !session
-      ? "This conversation is no longer in the store."
+      ? tr("This conversation is no longer in the store.")
       : this.segments.length === 0
-        ? "No transcript lines were saved for this conversation."
+        ? tr("No transcript lines were saved for this conversation.")
         : "";
     this.notifyPropertyChange("pageTitle", this._pageTitle);
     this.notifyPropertyChange("headerDate", this._headerDate);
@@ -178,12 +179,12 @@ export class ConversationViewModel extends Observable {
       const speaker = segment.speakerId !== null ? speakerById.get(segment.speakerId) : undefined;
       const emotion = (segment.emotion || "neutral") as string;
       const row = fromObject({
-        speakerPrefix: `${speaker?.name ?? "Unknown"}: `,
+        speakerPrefix: `${speaker?.name ?? tr("Unknown")}: `,
         speakerColor: speaker?.color || UNKNOWN_SPEAKER_COLOR,
         text: segment.text ?? "",
         translation: segment.translation ?? "",
         translationVisibility: segment.translation ? "visible" : "collapse",
-        emotionLabel: emotion,
+        emotionLabel: tr(emotion),
         emotionColor: emotionColor(emotion),
         emotionVisibility: emotion !== "neutral" ? "visible" : "collapse",
         timeLabel: formatTime(segment.startedAt),
@@ -311,7 +312,7 @@ export class ConversationViewModel extends Observable {
       this.playing = true;
       this.activeRowIndex = index;
     } catch (error) {
-      this.status = `Playback failed: ${String(error)}`;
+      this.status = trFormat("Playback failed: {0}", String(error));
       this.playing = false;
       this.activeRowIndex = -1;
     }
@@ -337,7 +338,7 @@ export class ConversationViewModel extends Observable {
       this.player = player;
       return true;
     } catch (error) {
-      this.status = `Could not open the recording: ${String(error)}`;
+      this.status = trFormat("Could not open the recording: {0}", String(error));
       return false;
     }
   }
@@ -370,26 +371,25 @@ export class ConversationViewModel extends Observable {
   onRediarizeTap(): void {
     if (!global.isAndroid || this.rediarizeRunning) return;
     this.rediarizeRunning = true;
-    this.status = "Re-diarizing… 0%";
+    this.status = trFormat("Re-diarizing\u2026 {0}%", 0);
     rediarizeSession(this.sessionId, {}, {
       onProgress: (fraction) => {
         Utils.executeOnMainThread(() => {
-          this.status = `Re-diarizing… ${Math.round(fraction * 100)}%`;
+          this.status = trFormat("Re-diarizing\u2026 {0}%", Math.round(fraction * 100));
         });
       },
       onDone: (result) => {
         Utils.executeOnMainThread(() => {
           this.rediarizeRunning = false;
           this.status =
-            `Re-diarization done: ${result.clusters} voices, ` +
-            `${result.reassignedSegments} lines reassigned, ${result.newSpeakers} new speakers.`;
+            trFormat("Re-diarization done: {0} voices, {1} lines reassigned, {2} new speakers.", result.clusters, result.reassignedSegments, result.newSpeakers);
           this.reload();
         });
       },
       onError: (message) => {
         Utils.executeOnMainThread(() => {
           this.rediarizeRunning = false;
-          this.status = message;
+          this.status = tr(message);
         });
       },
     });
@@ -399,22 +399,22 @@ export class ConversationViewModel extends Observable {
     if (!global.isAndroid) return;
     const speakers = this.session?.speakers ?? [];
     if (speakers.length === 0) {
-      this.status = "This conversation has no speakers to split.";
+      this.status = tr("This conversation has no speakers to split.");
       return;
     }
     const picked = await action({
-      title: "Split speaker",
-      message: "Move one speaker's lines in this conversation to a new profile.",
-      cancelButtonText: "Cancel",
+      title: tr("Split speaker"),
+      message: tr("Move one speaker's lines in this conversation to a new profile."),
+      cancelButtonText: tr("Cancel"),
       actions: speakers.map((speaker) => speaker.name),
     });
     const chosen = speakers.find((speaker) => speaker.name === picked);
     if (!chosen) return;
     const confirmed = await confirm({
-      title: "Split speaker",
-      message: `Move ${chosen.name}'s lines in this conversation to a new speaker?`,
-      okButtonText: "Split",
-      cancelButtonText: "Cancel",
+      title: tr("Split speaker"),
+      message: trFormat("Move {0}'s lines in this conversation to a new speaker?", chosen.name),
+      okButtonText: tr("Split"),
+      cancelButtonText: tr("Cancel"),
     });
     if (!confirmed) return;
     speakerRegistry.splitFromSession(this.sessionId, chosen.id);
@@ -425,17 +425,17 @@ export class ConversationViewModel extends Observable {
   async onDeleteTap(): Promise<void> {
     if (!global.isAndroid) return;
     const confirmed = await confirm({
-      title: "Delete conversation",
-      message: "Delete this conversation, its transcript, and its recording link? This cannot be undone.",
-      okButtonText: "Delete",
-      cancelButtonText: "Cancel",
+      title: tr("Delete conversation"),
+      message: tr("Delete this conversation, its transcript, and its recording link? This cannot be undone."),
+      okButtonText: tr("Delete"),
+      cancelButtonText: tr("Cancel"),
     });
     if (!confirmed) return;
     this.dispose();
     try {
       conversationStore().deleteSession(this.sessionId);
     } catch (error) {
-      this.status = `Delete failed: ${String(error)}`;
+      this.status = trFormat("Delete failed: {0}", String(error));
       return;
     }
     Frame.topmost()?.goBack();
@@ -448,9 +448,9 @@ export class ConversationViewModel extends Observable {
     const profiles = speakerRegistry.all();
     if (profiles.length === 0) return;
     const picked = await action({
-      title: "Reassign speaker",
-      message: "Whose line is this?",
-      cancelButtonText: "Cancel",
+      title: tr("Reassign speaker"),
+      message: tr("Whose line is this?"),
+      cancelButtonText: tr("Cancel"),
       actions: profiles.map((profile) => profile.name),
     });
     const chosen = profiles.find((profile) => profile.name === picked);
@@ -458,7 +458,7 @@ export class ConversationViewModel extends Observable {
     try {
       conversationStore().reassignSegmentSpeaker(segment.id, chosen.id);
     } catch (error) {
-      this.status = `Reassign failed: ${String(error)}`;
+      this.status = trFormat("Reassign failed: {0}", String(error));
       return;
     }
     speakerRegistry.reload();

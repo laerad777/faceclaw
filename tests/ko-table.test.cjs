@@ -5,6 +5,7 @@
 // clock) come out in Korean, and in the original English with ui.language "en".
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const ts = require('typescript');
@@ -12,6 +13,9 @@ const { loader } = require('./helpers/load-typescript.cjs');
 const { i18n } = require('./helpers/i18n.cjs');
 
 const ROOT = path.join(__dirname, '..');
+
+// PR #12's table at the merge commit has 609 entries (the PR body counted 618 before merge).
+const ORIGINAL_KEY_COUNT = 609;
 
 /** TABLE's entries, read from the source (the module keeps the table private). */
 function tableEntries() {
@@ -66,25 +70,47 @@ function appStrings() {
     }
   };
   walk(path.join(ROOT, 'app'));
+  // These flow details are passed by Kotlin to the firmware view models verbatim.
+  for (const file of [
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/FlashPromptFlow.kt",
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/OtaFlashFlow.kt",
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/rayneo/RayNeoIoFlashFlow.kt"
+  ]) {
+    const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    for (const match of source.matchAll(/"[^"\n]*"(?:\s*\+\s*"[^"\n]*")*/g)) {
+      literals.add([...match[0].matchAll(/"([^"\n]*)"/g)].map(part => part[1]).join(''));
+    }
+  }
   return { literals, templates };
 }
 
 test('every key of the Korean table is a string the app draws, character for character', () => {
   const entries = tableEntries();
-  assert.ok(entries.length > 600, `${entries.length} entries`);
+  const baseline = entries.slice(0, ORIGINAL_KEY_COUNT);
+  assert.equal(createHash('sha256').update(JSON.stringify(baseline)).digest('hex'),
+    '35723a7eb0fbfacfd9210adbf68a783601536cc8394a055989a1ea0a40f83cba', 'the merged PR #12 table is unchanged');
+  const extra = entries.slice(ORIGINAL_KEY_COUNT);
+  assert.ok(extra.length > 0);
+  assert.equal(new Set(entries.map(([key]) => key)).size, entries.length, 'no duplicate keys');
   const { literals, templates } = appStrings();
   // A rendered template (e.g. "Below 50%") counts when the template's fixed text is most of the key.
-  const unknown = entries.map(([key]) => key).filter((key) => !literals.has(key)
+  const unknown = baseline.map(([key]) => key).filter((key) => !literals.has(key)
     && !templates.some((template) => template.fixed >= key.length * 0.4 && template.pattern.test(key)));
   assert.deepEqual(unknown, ['Yes'].filter((key) => unknown.includes(key)), 'keys not found in app/');
+  assert.deepEqual(extra.map(([key]) => key).filter(key => !literals.has(key)), [], 'new keys must match source literals exactly');
 });
 
 test('Korean values keep the slots of their keys and only the characters the glasses font draws', () => {
-  for (const [key, value] of tableEntries()) {
-    const slots = (text) => [...new Set(text.match(/\{\d\}/g) ?? [])].sort().join();
-    // The disclaimer's {2} is the English possessive ("Even's"), which Korean does without.
-    assert.equal(slots(value), slots(key).replace(',{2}', ''), `slots of ${key}`);
-    assert.match(value, /^[\x20-\x7e\uac00-\ud7a3]+$/, `characters of ${key}`);
+  for (const [index, [key, value]] of tableEntries().entries()) {
+    const ordered = (text) => text.match(/\{\d+\}/g) ?? [];
+    if (index >= ORIGINAL_KEY_COUNT) {
+      assert.deepEqual(ordered(value), ordered(key), `slots of ${key}`);
+    } else {
+      const slots = (text) => [...new Set(ordered(text))].sort().join();
+      // The old disclaimer drops its English possessive, and some old strings reorder their slots.
+      assert.equal(slots(value), slots(key).replace(',{2}', ''), `slots of ${key}`);
+    }
+    assert.match(value, /^[\n\x20-\x7e\uac00-\ud7a3]+$/, `characters of ${key}`);
   }
 });
 
@@ -96,6 +122,7 @@ test('the Korean table keeps one glossary', () => {
   assert.deepEqual(offenders(/시계 (리모컨|앱|입력)|시계에|시계로/), []);
   assert.deepEqual(offenders(/비서/), []);
   assert.deepEqual(offenders(/블루투스|스와이프|달력|연결 끊/), []);
+  assert.deepEqual(values.slice(ORIGINAL_KEY_COUNT).filter(value => value.includes('한눈보드')), []);
   // Product names stay as written.
   const { tr } = i18n('ko');
   for (const name of ['EvenHub', 'Faceclaw', 'Apple Watch']) assert.equal(tr(name), name);
@@ -230,4 +257,108 @@ test('the glasses edit screens and Settings values read in Korean', () => {
   assert.equal(settings.assistantHermesUrlSetting.glassesEditTitle, 'Edit Hermes URL');
   assert.equal(settings.autoBrightnessCurveSetting.glassesEditTitle, 'Edit Auto light curve');
   assert.equal(settings.uiDepthSetting.displayValue('48'), '+48 (nearer)');
+});
+
+test('composed settings keep their Korean help and exact English, including the threshold units', () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const settings = env.load('app/ui/dashboard-settings.ts');
+  const privacy = settings.dataCollectionSetting;
+  const bridge = settings.assistantBridgeHostSetting;
+  assert.match(privacy.description, /^Google ML Kit 번역.*API 키 종류 추가\(키 제외\)/);
+  assert.match(bridge.description, /TLS 없이 연결합니다.*wss:\/\/ 또는 ws:\/\//);
+  const samples = [
+    [settings.nightscoutMaxCannulaAgeSetting, '캐뉼라 사용 시간 한도 (시간; 0 = 꺼짐)', 'Max cannula age (h; 0 = off)', '2 시간', '2 h'],
+    [settings.nightscoutCartridgeLowSetting, '카트리지 잔량 기준 (U; 0 = 꺼짐)', 'Cartridge low threshold (U; 0 = off)', '2 U', '2 U'],
+    [settings.nightscoutBatteryLowSetting, '배터리 전압 기준 (V; 0 = 꺼짐)', 'Battery voltage threshold (V; 0 = off)', '2 V', '2 V'],
+    [settings.nightscoutMaxLoopAgeSetting, '루프 실행 간격 한도 (분; 0 = 꺼짐)', 'Max time since last loop (min; 0 = off)', '2 분', '2 min'],
+  ];
+  for (const [setting, title, , value] of samples) {
+    assert.equal(setting.editorTitle, title);
+    assert.equal(setting.displayValue('2'), value);
+    assert.equal(setting.displayValue('0'), '꺼짐');
+    assert.match(setting.description, /경고합니다\. 끄려면 0을 입력하세요\.$/);
+  }
+  env.store.set('ui.language', 'en');
+  for (const [setting, , title, , value] of samples) {
+    assert.equal(setting.editorTitle, title);
+    assert.equal(setting.displayValue('2'), value);
+    assert.equal(setting.displayValue('0'), 'Off');
+    assert.match(setting.description, /\. Enter 0 to disable\.$/);
+  }
+  assert.equal(bridge.description, 'Hostname or IP address (e.g. a Tailscale address) of the machine running the agent bridge, dialed without TLS on the Bridge port. A full wss:// (or ws://) address is used as written instead, for a bridge behind a TLS proxy such as `tailscale serve`.');
+});
+
+test('Korean settings help and pairing/token menu paint fit the HUD with the bundled Hangul advances', async () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const snapshot = { state: 'pairing', pairing: { kind: 'entry' }, scanResults: [], busy: false, saved: null };
+  const env = preview.createEnv(preview.REPO_ROOT, { overrides: {
+    'g2/keyboard/service': { keyboardService: { snapshot: () => snapshot, subscribe: () => () => {}, bridge: {} } },
+    'remote/service': { remoteTokens: { list: () => [] }, remoteInputStatus: () => '토큰이 없어 수신을 중지했습니다.' },
+  } });
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const { SettingsPanelLayer } = env.load('app/ui/dashboard/settings-panel.ts');
+  const { dataCollectionSetting, assistantBridgeHostSetting, enumSettingMenuItem, textSettingMenuItem } = env.load('app/ui/dashboard-settings.ts');
+  const { keyboardSettingsMenuItem } = env.load('app/ui/keyboard-settings.ts');
+  const { remoteInputMenuItem } = env.load('app/ui/dashboard/remote-input-menu.ts');
+  const push = [];
+  const view = { width: 476, height: 192, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push: layer => push.push(layer) }, actions: { requestRender() {} } };
+  const text = [];
+  const drawText = GrayImage.prototype.drawText;
+  GrayImage.prototype.drawText = function(font, x, y, value, level) {
+    if (value) text.push({ value, x, y, right: x + font.measureText(value), bottom: y + font.lineHeight });
+    return drawText.call(this, font, x, y, value, level);
+  };
+  const click = { type: 'click', timestampMs: 0 };
+  for (const [item, suffix] of [[enumSettingMenuItem(dataCollectionSetting), '키 제외).'],
+    [textSettingMenuItem(assistantBridgeHostSetting), '주소를 그대로 사용합니다.']]) {
+    const panel = new SettingsPanelLayer([{ label: 'Settings', items: [item] }]);
+    await panel.handleInput(click, ctx);
+    const overlay = new GrayImage(view.width, view.height);
+    panel.paintDescriptionOverlay(overlay, ctx);
+    assert.ok(text.map(({value}) => value).join(' ').endsWith(suffix), text.map(({value}) => value).join('|'));
+    for (const row of text.splice(0)) assert.ok(row.right <= view.width - view.padding.right && row.bottom <= view.height - view.padding.bottom, row.value);
+    assert.ok(panel.paint(ctx).withDrawsBaked().pixels.some(pixel => pixel > 1));
+    text.length = 0;
+  }
+  for (const [item, expected] of [[keyboardSettingsMenuItem(), '이 코드로 페어링'], [remoteInputMenuItem(), '토큰 만들기']]) {
+    item.onSelect(ctx);
+    const layer = push.pop();
+    const image = layer.paint(ctx, () => new GrayImage(view.width, view.height));
+    assert.ok(text.some(row => row.value === expected));
+    for (const row of text.splice(0)) assert.ok(row.right <= (view.width + 320) / 2 && row.bottom <= view.height, row.value);
+    assert.ok(image.withDrawsBaked().pixels.some(pixel => pixel > 1));
+  }
+});
+
+test('Korean speaker actions still dispatch rename and color selection; English button text is unchanged', async () => {
+  for (const language of ['ko', 'en']) {
+    const profile = { id: 3, name: 'Alice', tag: '', segmentCount: 1 };
+    const dialogs = [];
+    const select = [];
+    const change = [];
+    const load = loader({ global: { isAndroid: true } }, {
+      '@nativescript/core': {
+        Observable: class { notifyPropertyChange() {} },
+        action: async options => { dialogs.push(options); return options.actions[select.shift()]; },
+        prompt: async options => { dialogs.push(options); return { result: true, text: 'Alice Kim' }; },
+      },
+      '../i18n/ko': i18n(language), './conversation-format': {},
+      '../apps/microphones/speakers': { speakerRegistry: {
+        reload() {}, all: () => [profile], byId: () => profile,
+        rename: (id, name) => change.push([id, name]), setColor: (id, color) => change.push([id, color]),
+      } },
+    });
+    const vm = new (load('app/phone-ui/speakers-view-model.ts').SpeakersViewModel)();
+    select.push(1);
+    await vm.onSpeakerTap(profile.id);
+    assert.equal(dialogs[0].actions[1], language === 'ko' ? '이름 변경' : 'Rename');
+    assert.equal(dialogs[1].title, language === 'ko' ? '화자 이름 변경' : 'Rename speaker');
+    assert.deepEqual(change, [[3, 'Alice Kim']]);
+    select.push(3, 0);
+    await vm.onSpeakerTap(profile.id);
+    assert.equal(dialogs[3].actions[0], language === 'ko' ? '하늘색 (#4FC3F7)' : 'Sky (#4FC3F7)');
+    assert.deepEqual(change.at(-1), [3, '#4FC3F7']);
+  }
 });

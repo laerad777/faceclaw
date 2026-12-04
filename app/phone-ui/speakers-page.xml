@@ -15,7 +15,7 @@
                             <StackLayout orientation="horizontal">
                                 <Label text="{{ name }}" class="conversation-title" />
                                 <Label text="{{ tag }}" class="speaker-tag m-l-6" visibility="{{ tagVisibility }}" />
-                                <Label text="my voice" class="speaker-wearer-badge m-l-6" visibility="{{ wearerVisibility }}" />
+                                <Label text="{{ wearerLabel }}" class="speaker-wearer-badge m-l-6" visibility="{{ wearerVisibility }}" />
                             </StackLayout>
                             <Label text="{{ meta }}" class="conversation-meta" />
                         </StackLayout>

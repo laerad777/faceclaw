@@ -298,6 +298,17 @@ export function serialsMatch(a: string | null | undefined, b: string | null | un
   return !!keyA && !!keyB && keyA === keyB;
 }
 
+/** Localized presentation is opt-in; serial matching and diagnostic callers keep their source copy. */
+export type PairingCopy = {
+  tr: (source: string) => string;
+  trFormat: (source: string, ...values: (string | number)[]) => string;
+};
+
+export const ENGLISH_PAIRING_COPY: PairingCopy = {
+  tr: (source) => source,
+  trFormat: (source, ...values) => source.replace(/\{(\d+)\}/g, (slot, i) => String(values[Number(i)] ?? slot)),
+};
+
 export function evaluatePairSerials(left: string | null | undefined, right: string | null | undefined): GlassesPairSerialVerdict {
   const l = nonEmpty(left);
   const r = nonEmpty(right);
@@ -312,15 +323,15 @@ export function evaluatePairSerials(left: string | null | undefined, right: stri
  * sort two piles of near-identical temples, and the printed serial is what
  * they can sort them by.
  */
-export function pairSerialWarning(verdict: GlassesPairSerialVerdict): string | null {
+export function pairSerialWarning(verdict: GlassesPairSerialVerdict, { tr, trFormat }: PairingCopy = ENGLISH_PAIRING_COPY): string | null {
   if (verdict.kind !== "mismatched") return null;
   const leftVariant = GlassesHardwareIdentity.decode(verdict.left)?.displayName;
   const rightVariant = GlassesHardwareIdentity.decode(verdict.right)?.displayName;
-  let message = `The left and right temples report different serial numbers (left ${verdict.left}, right ${verdict.right}).`;
+  let message = trFormat("The left and right temples report different serial numbers (left {0}, right {1}).", verdict.left, verdict.right);
   if (leftVariant && rightVariant && leftVariant !== rightVariant) {
-    message += ` They are not even the same model: ${leftVariant} and ${rightVariant}.`;
+    message += trFormat(" They are not even the same model: {0} and {1}.", leftVariant, rightVariant);
   }
-  message += " These are arms from two different pairs — check the serial printed inside each temple and pair a matched set.";
+  message += tr(" These are arms from two different pairs \u2014 check the serial printed inside each temple and pair a matched set.");
   return message;
 }
 

@@ -4,6 +4,7 @@ import { TtfFont } from "../../graphics/ttf-font";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
+import { trFormat } from "../../i18n/ko";
 
 /** The title: how far right of the body's column, and from its top to the first body line's. */
 const TITLE_INSET_X = 4;
@@ -59,7 +60,7 @@ export class TextViewerLayer implements Layer {
     }
 
     const currentPage = Math.floor(this.firstLine / this.pageStep()) + 1;
-    image.drawText(font, bodyX, footerY, `Page ${currentPage}/${this.totalPageCount(lines.length)}`, 110);
+    image.drawText(font, bodyX, footerY, trFormat("Page {0}/{1}", currentPage, this.totalPageCount(lines.length)), 110);
     return image;
   }
 

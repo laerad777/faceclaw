@@ -1,6 +1,5 @@
 /** What installing firmware on a G1 has to decide. No I/O. */
 import type { GlassesPairCandidate } from "../g2/pairing-candidates";
-import { EVEN_G1_RESTORE } from "./even-firmware";
 
 export type G1Side = "left" | "right";
 
@@ -16,15 +15,6 @@ export const G1_CASE_INSTRUCTIONS =
 /** An arm bonds only once it knows it's in the case, and a full case only says so about every 5 minutes. */
 export const G1_CASE_DELAY_HINT =
   "A fully charged arm can take up to 5 minutes to notice it's in the case, so this may take a while.";
-
-export const G1_INSTALL_NOTICE =
-  "This replaces the firmware on both arms, about two minutes each. Faceclaw can put Even's firmware back later, but as version " +
-  `${EVEN_G1_RESTORE.version}, which may not be the version you have now. Installing custom firmware is not covered by warranty.`;
-
-export const G1_UNINSTALL_NOTICE =
-  `This puts Even's official firmware ${EVEN_G1_RESTORE.version} back on both arms, Bluetooth controller included, a few minutes ` +
-  "each. It may not be the version they came with. Afterwards they work with Even's app again, and not with Faceclaw until you " +
-  "install its firmware again.";
 
 /** What the native flow says when it finishes (G1ArmFlashFlow). */
 export type G1FlashResult = {
