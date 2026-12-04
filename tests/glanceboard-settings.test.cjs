@@ -57,6 +57,7 @@ function harness() {
   const { GlanceBoard } = load('app/apps/glanceboard/board.ts', {
     '../../graphics/image': { GrayImage, grayToNibble: require('../.test-build/app/graphics/image.js').grayToNibble },
     '../../ui/dashboard-settings': config,
+    '../../ui/fork-hud/glance-hud-data': require('./helpers/fork-hud.cjs').forkHudOff,
     './divider-list': require('../.test-build/app/apps/glanceboard/divider-list.js'),
     './glanceboard-settings': settings, './layout': layout, './widgets': widgets,
   });

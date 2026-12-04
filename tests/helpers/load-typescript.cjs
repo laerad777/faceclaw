@@ -18,8 +18,12 @@ exports.loader = (globals = {}, mocks = {}) => {
       exports: output, console, Uint8Array, ...globals,
       require(name) {
         if (name in mocks) return mocks[name];
-        if (!name.startsWith('.')) throw new Error(`Unmocked module: ${name}`);
-        return load(path.resolve(path.dirname(file), name + '.ts'));
+        if (!name.startsWith('.') && !name.startsWith('~/')) throw new Error(`Unmocked module: ${name}`);
+        const base = name.startsWith('~/') ? path.resolve(__dirname, '../../app', name.slice(2)) : path.resolve(path.dirname(file), name);
+        const sourceFile = fs.existsSync(base + '.ts') ? base + '.ts'
+          : fs.existsSync(path.join(base, 'index.ts')) ? path.join(base, 'index.ts')
+          : base;
+        return load(sourceFile);
       },
     }, { filename: file });
     return output;

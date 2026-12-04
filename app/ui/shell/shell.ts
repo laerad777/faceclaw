@@ -9,6 +9,7 @@ import type { RawInputEvent } from "../../native/faceclaw-communicator";
 import {
   directionalFallback,
   type DirectionalInputEvent,
+  GESTURE_DOUBLE_CLICK,
   GESTURE_SHORT_THEN_LONG_PRESS,
   gestureHints,
   InputEvent,
@@ -260,6 +261,11 @@ export type ShellConfig = {
    * it. Hosts that leave it out offer no notifications to select.
    */
   openNotificationsWindow?: () => { window: InProcessWindow; opened: boolean } | null;
+  /**
+   * Open the glasses Settings app. Offered in the system menu, so Settings
+   * stays reachable when the launcher hides it.
+   */
+  openSettings?: () => void;
 };
 
 /**
@@ -1981,6 +1987,11 @@ class Shell {
     this.openEscapeMenu();
   }
 
+  /** Open the glasses Settings app through the host (ShellConfig.openSettings), e.g. from the R1 quick menu. */
+  openSettings(): void {
+    this.config.openSettings?.();
+  }
+
   /**
    * The system/escape menu: the entries every window shares (Focus app
    * switcher, Voice input, Brightness, Close window) plus Debug. Shell-owned and
@@ -2039,6 +2050,16 @@ class Shell {
         },
       });
     }
+    const openSettings = this.config.openSettings;
+    if (openSettings) {
+      items.push({
+        label: "Settings",
+        onSelect: (ctx) => {
+          ctx.stack.pop();
+          openSettings();
+        },
+      });
+    }
     items.push({
       label: "Debug",
       onSelect: (ctx) => {
@@ -2046,12 +2067,14 @@ class Shell {
         this.openToolDebugDialog();
       },
     });
-    // Gesture help: tap-then-hold switches to the app's own context menu,
-    // when the app has one (otherwise it opens this very menu, not worth a
-    // hint).
-    const footer = foreground.hasAppMenu?.()
-      ? (foreground.holdToTalk ? undefined : gestureHints([[GESTURE_SHORT_THEN_LONG_PRESS, "app menu"]]))
-      : undefined;
+    // Gesture help: double-click closes the menu; tap-then-hold switches to
+    // the app's own context menu, when the app has one (otherwise it opens
+    // this very menu, not worth a hint).
+    const appMenuHint = foreground.hasAppMenu?.() === true && !foreground.holdToTalk;
+    const footer = gestureHints([
+      [GESTURE_DOUBLE_CLICK, "back"],
+      ...(appMenuHint ? [[GESTURE_SHORT_THEN_LONG_PRESS, "app menu"] as [string, string]] : []),
+    ]);
     const layer = new ShellOverlayMenuLayer(items, footer, () => this.yieldFocusToSidebar());
     layer.selectItem(initialSelection);
     this.stack.push(layer);

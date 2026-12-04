@@ -23,6 +23,14 @@ import {
 } from "./launcher-folders";
 import { shell, type ShellWindow } from "../../ui/shell/shell";
 import { folderTransitionList, type FolderTransition } from "./folder-transition";
+import { tr } from "../../i18n/ko";
+import { boxedLauncherCell, forkHudEnabled, paintLauncherHud, QuickMenuLayer } from "../../ui/fork-hud/launcher-hud";
+
+/** Columns for the daily grid: one row while seven or fewer apps are shown, else the stock five. */
+export function launcherColumns(count: number): number {
+  if (count <= 0) return 1;
+  return count <= 7 ? count : 5;
+}
 
 export type LauncherAppEntry = {
   appId: string;
@@ -82,14 +90,14 @@ function appCell(app: LauncherAppEntry): LauncherAppCell {
   return { kind: "app", label: app.label, icon: app.icon, appId: app.appId, renderIcon: app.renderIcon };
 }
 
-function describeEntry(entry: LauncherGridEntry) {
+function describeEntry(entry: LauncherGridEntry, selected: boolean) {
   const size = iconGridIconSize();
-  return {
-    label: entry.label,
-    icon: entry.kind === "app"
-      ? entry.renderIcon?.(size) ?? renderIcon(entry.icon, size)
-      : renderIcon("folder-filled", size),
-  };
+  const icon = entry.kind === "app"
+    ? entry.renderIcon?.(size) ?? renderIcon(entry.icon, size)
+    : renderIcon("folder-filled", size);
+  if (!forkHudEnabled()) return { label: tr(entry.label), icon };
+  // Compact HUD: each icon in its box, the selected one (and its label) brightest.
+  return boxedLauncherCell(tr(entry.label), icon, size, selected);
 }
 
 /** A fresh transition, or null while menu animation is disabled. */
@@ -112,7 +120,7 @@ function transitionRunning(transition: FolderTransition | null): transition is F
  * and is re-read every paint, so assistant folder tools take effect without
  * the layer holding any copy of the state.
  */
-class LauncherGridLayer implements Layer {
+export class LauncherGridLayer implements Layer {
   // Watch swipes are spatial: up/down move between rows, left/right between
   // columns. From the leftmost column, left keeps going out to the sidebar:
   // "left" points toward the sidebar all the way out.
@@ -124,10 +132,18 @@ class LauncherGridLayer implements Layer {
   /** The grid's box in the last paint. */
   private box: MenuBox | null = null;
   private readonly grid = new IconGrid<LauncherGridEntry>({
+    columns: () => launcherColumns(this.entries().length),
     items: () => this.entries(),
     describe: describeEntry,
+    // Compact HUD: the boxed icon marks the selection instead of a filled highlight.
+    showHighlight: () => !forkHudEnabled(),
     onActivate: (entry, index, ctx) => this.openEntry(entry, index, ctx),
-    onBack: () => {
+    onBack: (ctx) => {
+      // Compact HUD: the R1 quick menu first; its own double-tap goes on to the switcher.
+      if (forkHudEnabled()) {
+        ctx.stack.push(new QuickMenuLayer());
+        return false;
+      }
       shell.yieldFocusToSidebar();
       return true;
     },
@@ -317,8 +333,20 @@ class LauncherGridLayer implements Layer {
     // padding suggested for them inside it: its end rows keep clear of a
     // border there, and a row cut off for scrolling meets the border rather
     // than a blank strip.
-    const box: MenuBox = { x: padding.left, y: 0, width: width - padding.left - padding.right, height,
+    let box: MenuBox = { x: padding.left, y: 0, width: width - padding.left - padding.right, height,
       padTop: padding.top, padBottom: padding.bottom };
+    if (forkHudEnabled()) {
+      // Compact HUD: title and hint bars, one row of boxed icons, and the focus line under it.
+      const font = getDefaultSmallFont();
+      const entries = this.entries();
+      // One row: a single app is always selected, with its summary under the row.
+      this.grid.enterItemMode();
+      const cursor = this.grid.cursorIndex;
+      const focus = cursor === null ? null : entries[cursor] ?? null;
+      const frame = paintLauncherHud(image, font, iconGridRowHeight(font),
+        focus && { appId: focus.kind === "app" ? focus.appId : null, label: tr(focus.label) });
+      box = { x: frame.left, y: frame.top, width: frame.right - frame.left, height: frame.bottom - frame.top };
+    }
     this.box = box;
     // Under an open folder the grid is at rest and out of focus: its
     // selection is outlined, marking the folder the panel belongs to.
@@ -334,6 +362,8 @@ class LauncherGridLayer implements Layer {
   }
 
   async handleInput(event: InputEvent, ctx: LayerContext): Promise<void> {
+    // Compact HUD: the grid stays in single-app selection, so a double-click goes straight to onBack (the quick menu).
+    if (forkHudEnabled() && event.type === "double-click") this.grid.enterRowMode();
     await this.grid.handleInput(event, ctx);
   }
 

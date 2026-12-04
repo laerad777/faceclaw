@@ -13,6 +13,18 @@ import { getGlassesPresence, onGlassesPresenceChanged } from '../g2/glasses-pres
 import { shell } from '../ui/shell/shell';
 import { watchAppInstall } from '../native/watch-app-install';
 import { openWatchAppInstall, watchAppPrompt, type WatchAppPrompt } from './watch-app-prompt';
+import { setUiLanguage, tr, uiLanguage, type UiLanguage } from '../i18n/ko';
+import { ALL_APPS } from '../apps/all-apps';
+import { CORE_APP_IDS, setAppShown, shownAppIds } from '../apps/launcher/app-visibility';
+import { formatListenSensitivity, LISTEN_SENSITIVITY_MAX, LISTEN_SENSITIVITY_MIN, setListenSensitivity } from '../ui/listen-sensitivity';
+
+/** One row of the "Apps on the glasses" list: a core app and its launcher switch. */
+export type AppToggle = {
+  appId: string;
+  label: string;
+  checked: boolean;
+  onCheckedChange: (args: { value?: boolean; object?: { checked?: boolean } }) => void;
+};
 
 /** What each input style's touchpad does, under the Phone input style row. */
 const INPUT_STYLE_HINTS: Record<PhoneInputStyle, string> = {
@@ -70,20 +82,84 @@ export class SettingsViewModel extends Observable {
     this.notifyPropertyChange("watchStyleClass", this.watchStyleClass);
     this.notifyPropertyChange("ringStyleClass", this.ringStyleClass);
     this.notifyPropertyChange("phoneInputStyleHint", this.phoneInputStyleHint);
+    this.notifyPropertyChange("koreanLanguageClass", this.koreanLanguageClass);
+    this.notifyPropertyChange("englishLanguageClass", this.englishLanguageClass);
+    // settings-page.ts re-translates the page's fixed copy on this one.
+    this.notifyPropertyChange("uiLanguage", uiLanguage());
+    this.notifyPropertyChange("appToggles", this.appToggles);
+    this.notifyPropertyChange("listenSensitivityLabel", this.listenSensitivityLabel);
+  }
+
+  // ---- listening sensitivity (ui/listen-sensitivity.ts) ----
+
+  get listenSensitivityLabel(): string {
+    return formatListenSensitivity() + " ▾";
+  }
+
+  async onListenSensitivityTap(): Promise<void> {
+    const levels: number[] = [];
+    for (let level = LISTEN_SENSITIVITY_MIN; level <= LISTEN_SENSITIVITY_MAX; level++) levels.push(level);
+    const options = levels.map((level) => formatListenSensitivity(level));
+    const picked = await Dialogs.action({ title: tr("Listening sensitivity"), cancelButtonText: tr("Cancel"), actions: options });
+    const index = options.indexOf(picked);
+    if (index < 0) return;
+    setListenSensitivity(levels[index]!);
+    this.notifyPropertyChange("listenSensitivityLabel", this.listenSensitivityLabel);
+  }
+
+  // ---- the core apps' launcher switches (app/apps/launcher/app-visibility.ts) ----
+
+  get appToggles(): AppToggle[] {
+    const shown = shownAppIds();
+    return CORE_APP_IDS.map((appId) => ({
+      appId,
+      label: tr(ALL_APPS.find((app) => app.appId === appId)?.title ?? appId),
+      checked: shown.has(appId),
+      onCheckedChange: (args) => {
+        const on = typeof args.value === "boolean" ? args.value : Boolean(args.object?.checked);
+        // The binding setting the switch fires this too; only a real flip writes.
+        if (on !== shownAppIds().has(appId)) setAppShown(appId, on);
+      },
+    }));
+  }
+
+  // ---- display language (app/i18n/ko.ts) ----
+
+  get koreanLanguageClass(): string {
+    return segmentClass(uiLanguage() === "ko");
+  }
+
+  get englishLanguageClass(): string {
+    return segmentClass(uiLanguage() === "en");
+  }
+
+  onKoreanTap(): void {
+    this.setLanguage("ko");
+  }
+
+  onEnglishTap(): void {
+    this.setLanguage("en");
+  }
+
+  private setLanguage(language: UiLanguage): void {
+    if (uiLanguage() === language) return;
+    setUiLanguage(language);
+    // Like the input style: don't wait a tick for the store's own notification.
+    this.refreshSettings();
   }
 
   // ---- display mode ----
 
   get displayModeLabel(): string {
-    return displayLayoutSetting.displayValue() + " ▾";
+    return tr(displayLayoutSetting.displayValue()) + " ▾";
   }
 
   async onDisplayModeTap(): Promise<void> {
     const current = displayLayoutSetting.get();
     // Full Screen is offered only with a bottom or popup app switcher.
     const values = displayLayoutSetting.values.filter((value) => !displayLayoutSetting.isDisabled(value));
-    const options = values.map((value) => displayLayoutSetting.displayValue(value) + (value === current ? "  ✓" : ""));
-    const picked = await Dialogs.action({ title: "Display mode", cancelButtonText: "Cancel", actions: options });
+    const options = values.map((value) => tr(displayLayoutSetting.displayValue(value)) + (value === current ? "  ✓" : ""));
+    const picked = await Dialogs.action({ title: tr("Display mode"), cancelButtonText: tr("Cancel"), actions: options });
     const index = options.indexOf(picked);
     if (index < 0) return;
     const value = values[index]!;
@@ -146,7 +222,7 @@ export class SettingsViewModel extends Observable {
   }
 
   get phoneInputStyleHint(): string {
-    return INPUT_STYLE_HINTS[phoneInputStyleSetting.get()];
+    return tr(INPUT_STYLE_HINTS[phoneInputStyleSetting.get()]);
   }
 
   onWatchStyleTap(): void {
@@ -182,7 +258,7 @@ export class SettingsViewModel extends Observable {
   }
 
   get watchAppHint(): string {
-    return this.watchApp.hint;
+    return tr(this.watchApp.hint);
   }
 
   get watchAppHintVisibility(): "visible" | "collapse" {

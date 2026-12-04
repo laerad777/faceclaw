@@ -5,6 +5,7 @@ import { dividerFadeList } from "./divider-list";
 import { dividerLines, resolveGlanceRegions, type GlanceLayout, type GlanceRegion } from "./layout";
 import { type GlanceWidget } from "./widget";
 import { findGlanceWidget, glanceWidgetSpans } from "./widgets";
+import { forkHudEnabled, paintGlanceScreen } from "../../ui/fork-hud/glance-hud-data";
 
 /** Brightness of the hairlines between regions: the dimmest shade that survives 4bpp quantization. */
 const DIVIDER_VALUE = 20;
@@ -105,6 +106,11 @@ export class GlanceBoard {
   /** Paint the whole board (layout-sized). Widgets each get a fresh canvas of their region's size. */
   paint(): GrayImage {
     const image = new GrayImage(this.layout.width, this.layout.height, 0);
+    if (forkHudEnabled()) {
+      // Compact HUD: one fixed two-column board; the widgets still run, to repaint it when their data changes.
+      paintGlanceScreen(image);
+      return image;
+    }
     for (const live of this.regions) {
       if (!live.widget) continue;
       const { rect } = live.region;

@@ -21,6 +21,7 @@ const terminus12 = BdfFont.parse(fs.readFileSync(path.join(__dirname, '../app/fo
 /** Stands in for the default TTF (Roboto Light 16), which needs the native renderer. */
 const largeFont = { lineHeight: 19 };
 const { drawSubmenuIndicator, submenuItem } = load('app/ui/menu.ts', {
+  '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   './menu-animation-pref': require('../.test-build/app/ui/menu-animation-pref.js'), './animation-speed': require('../.test-build/app/ui/animation-speed.js'),
   '../native/settings-store': { getStringSetting: (_key, fallback) => fallback }, '../graphics/screen-size': { screenWidth: () => 640, screenHeight: () => 480 },
   '../graphics/image': graphics, '../graphics/textwrap': load('app/graphics/textwrap.ts', {}), '../graphics/ui-fonts': { getDefaultSmallFont: () => terminus12 },

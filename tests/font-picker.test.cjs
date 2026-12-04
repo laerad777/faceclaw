@@ -29,6 +29,7 @@ const coreDeps = {
 };
 const menuCore = load('app/ui/menu-core.ts', coreDeps);
 const menu = load('app/ui/menu.ts', {
+  '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   ...coreDeps, './menu-animation-pref': build('ui/menu-animation-pref'), './animation-speed': build('ui/animation-speed'),
   '../native/settings-store': { getStringSetting: (_key, fallback) => fallback },
   '../graphics/screen-size': { screenWidth: () => 540, screenHeight: () => 220 },

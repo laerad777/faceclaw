@@ -24,8 +24,12 @@ import {
 } from "../../native/asr-model";
 import { TextViewerLayer } from "../../apps/files/text-viewer";
 import type { LayerContext } from "../layers";
-import { drawRightValueMenuItem, openModalMenu, submenuItem, type MenuItem } from "../menu";
+import { drawRightValueMenuItem, drawToggleMenuItem, openModalMenu, submenuItem, type MenuItem } from "../menu";
+import { setAppShown, shownAppIds } from "../../apps/launcher/app-visibility";
+import type { AppDefinition } from "../../apps/app-definition";
 import { shell } from "../shell/shell";
+import { compactHudSetting, listenSensitivitySetting, speechLanguageSetting, uiLanguageSetting } from "./fork-settings";
+import { arrangeSettingsSections } from "./settings-layout";
 import {
   anthropicApiKeySetting,
   appSwitcherPositionSetting,
@@ -166,6 +170,23 @@ function settingsSections(): SettingsSection[] {
       },
     },
     {
+      label: "Apps",
+      get items() {
+        return appVisibilityMenuItems(builtinApps());
+      },
+    },
+    {
+      // The menus' language (app/i18n/ko.ts), and how the phone and voice are read.
+      label: "Input & language",
+      items: [
+        enumSettingMenuItem(uiLanguageSetting),
+        enumSettingMenuItem(phoneInputStyleSetting),
+        enumSettingMenuItem(speechLanguageSetting),
+        enumSettingMenuItem(listenSensitivitySetting),
+        toggleSettingMenuItem(compactHudSetting),
+      ],
+    },
+    {
       label: "Assistant",
       // Re-read on every paint: provider-specific rows follow the selected
       // model (and, for Venice, the compatible URL).
@@ -301,14 +322,15 @@ function settingsSections(): SettingsSection[] {
       ],
     },
   ];
-  if (!global.isIOS) return sections;
-  return sections.map(section => {
+  // Everyday sections first; the rest fold under Advanced (settings-layout.ts).
+  if (!global.isIOS) return arrangeSettingsSections(sections);
+  return arrangeSettingsSections(sections.map(section => {
     if (section.label === "Developer") return { ...section, items: [enumSettingMenuItem(ringConnectionModeSetting),
       toggleSettingMenuItem(showBleBandwidthSetting)] };
     if (section.label === "Display") return { ...section, items: section.items.filter(item =>
       item.label !== screenTimeoutSetting.label) };
     return section;
-  });
+  }));
 }
 
 /**
@@ -318,7 +340,7 @@ function settingsSections(): SettingsSection[] {
  * panel's menu sees a stable list between paints.
  */
 function voiceRows(): () => MenuItem[] {
-  const top = [enumSettingMenuItem(wakeWordActionSetting), enumSettingMenuItem(voiceProviderSetting)];
+  const top = [enumSettingMenuItem(speechLanguageSetting), enumSettingMenuItem(wakeWordActionSetting), enumSettingMenuItem(voiceProviderSetting)];
   const whisperServer = [
     textSettingMenuItem(whisperServerUrlSetting),
     textSettingMenuItem(whisperServerModelSetting),
@@ -330,6 +352,33 @@ function voiceRows(): () => MenuItem[] {
   const plain = [...top, ...models];
   const withWhisperServer = [...top, ...whisperServer, ...models];
   return () => (voiceProviderSetting.get() === "whisper-server" ? withWhisperServer : plain);
+}
+
+/** One toggle per built-in app. Off hides it from the launcher, sidebar and watch, and skips its boot work. */
+export function appVisibilityMenuItems(apps: readonly Pick<AppDefinition, "appId" | "title" | "showInLauncher">[]): MenuItem[] {
+  return apps.filter((app) => app.showInLauncher !== false).map((app) => ({
+    label: app.title,
+    description: "Show this app in the launcher, sidebar and watch remote. Off also stops its background work until you turn it back on.",
+    onSelect: () => setAppShown(app.appId, !shownAppIds().has(app.appId)),
+    render: ({ image, x, y, width, selected }) => {
+      drawToggleMenuItem(
+        image,
+        getDefaultSmallFont(),
+        x,
+        y,
+        width,
+        app.title,
+        shownAppIds().has(app.appId),
+        selected,
+        `app-visible:${app.appId}`,
+      );
+    },
+  }));
+}
+
+/** Built-in apps, loaded when the Apps section paints so tests of other sections need not provide the registry. */
+function builtinApps(): readonly AppDefinition[] {
+  return require("../../apps/all-apps").ALL_APPS as readonly AppDefinition[];
 }
 
 /**

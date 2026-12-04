@@ -394,6 +394,7 @@ function chatLayerEnv() {
     '../../graphics/textwrap': textwrap, '../../assistant/models': { assistantModelLabel: (s) => s },
     '../../ui/dashboard-settings': { assistantBackendSetting: { get: () => 'direct' } },
     '../../ui/gestures': load('app/ui/gestures.ts', {}), '../../ui/window-menu': {},
+    '../../ui/fork-hud/ai-chat-hud': require('./helpers/fork-hud.cjs').forkHudOff,
     '../../ui/shell/in-process-window': { createInProcessWindow(options) {
       windowOptions = options; return { requestRender() {} };
     } },

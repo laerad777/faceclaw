@@ -10,6 +10,7 @@ import { MENU_ANIMATION_KEY, menuAnimationDurationMs, nextAnimationToken, setMen
 import { Menu, MENU_HIGHLIGHT_FILL, MENU_HIGHLIGHT_STROKE } from "./menu-core";
 
 import { GESTURE_DOUBLE_CLICK, InputEvent } from "./gestures";
+import { tr, trHints } from "../i18n/ko";
 import { LIST_ROW_TEXT_INSET, lineStep, listRowHeight, menuTitleHeight } from "./metrics";
 
 // Menu<T> and IconGrid consult this (through their motion classes) at each
@@ -92,7 +93,7 @@ export type MenuPageLayout = {
 export type MenuFooter = string | (() => string);
 
 function footerText(footer: MenuFooter): string {
-  return typeof footer === "function" ? footer() : footer;
+  return trHints(typeof footer === "function" ? footer() : footer);
 }
 
 export type MenuItemRenderArgs = {
@@ -275,7 +276,7 @@ export function submenuItem(
     render: ({ image, x, y, width, height, selected, disabled, text }) => {
       const font = getDefaultSmallFont();
       const value = disabled ? 70 : selected ? 255 : 200;
-      image.drawText(font, x, y + LIST_ROW_TEXT_INSET, text, value);
+      image.drawText(font, x, y + LIST_ROW_TEXT_INSET, tr(text), value);
       drawSubmenuIndicator(image, font, x, y, width, height, value);
     },
   };
@@ -344,7 +345,7 @@ export function drawToggleMenuItem(
   const switchX = x + width - TOGGLE_SWITCH_WIDTH - 2;
   // Center the switch on the row's line box (legacy y+1 at the 12px default).
   const switchY = y + Math.max(1, Math.round((listRowHeight(font) - 2 - TOGGLE_SWITCH_HEIGHT) / 2));
-  image.drawText(font, x, y + LIST_ROW_TEXT_INSET, label, 200);
+  image.drawText(font, x, y + LIST_ROW_TEXT_INSET, tr(label), 200);
   image.drawToggleSwitch(switchX, switchY, enabled, selected,
     motionKey === undefined ? undefined : toggleAnimation(motionKey, enabled));
 }
@@ -358,9 +359,10 @@ export function drawRightValueMenuItem(
   label: string,
   value: string,
 ): void {
-  image.drawText(font, x, y + LIST_ROW_TEXT_INSET, label, 200);
-  const valueX = x + width - font.measureText(value) - 2;
-  image.drawText(font, valueX, y + LIST_ROW_TEXT_INSET, value, 220);
+  image.drawText(font, x, y + LIST_ROW_TEXT_INSET, tr(label), 200);
+  const shown = tr(value);
+  const valueX = x + width - font.measureText(shown) - 2;
+  image.drawText(font, valueX, y + LIST_ROW_TEXT_INSET, shown, 220);
 }
 
 /** How far context menus (window and system) dim the content beneath them. */
@@ -405,11 +407,11 @@ export class MenuLayer implements Layer {
             height: height - 2,
             selected,
             disabled,
-            text: item.label,
+            text: tr(item.label),
             ctx: this.paintCtx!,
           });
         } else {
-          image.drawText(font, x + MENU_ROW_TEXT_INSET, y + LIST_ROW_TEXT_INSET, item.label,
+          image.drawText(font, x + MENU_ROW_TEXT_INSET, y + LIST_ROW_TEXT_INSET, tr(item.label),
             disabled ? 70 : selected ? 255 : 200);
         }
       },
@@ -476,7 +478,7 @@ export class MenuLayer implements Layer {
       else image.drawRoundedRect(x, y, width, height, 72);
     }
     if (this.title) {
-      image.drawText(font, x + 12, y + 8, this.title, 220);
+      image.drawText(font, x + 12, y + 8, tr(this.title), 220);
     }
     if (layout.footer) {
       image.drawText(font, x + 22, y + height - MENU_BODY_PADDING - font.lineHeight, footerText(layout.footer), 110);
@@ -509,7 +511,7 @@ export class MenuLayer implements Layer {
     let fixedTop = padding.top;
     if (this.title) {
       const titleY = padding.top + PAGE_TITLE_OFFSET_Y;
-      image.drawText(font, x + MENU_ROW_TEXT_INSET, titleY, this.title, 220);
+      image.drawText(font, x + MENU_ROW_TEXT_INSET, titleY, tr(this.title), 220);
       top = fixedTop = titleY + menuTitleHeight(font) + PAGE_TITLE_GAP;
     }
     let bottom = height;
@@ -617,10 +619,10 @@ export class TextPageLayer implements Layer {
     // The page's own outline sits at the padding suggested for each window
     // edge; everything else is placed from it.
     const box = { x: padding.left, y: padding.top, width: width - padding.left - padding.right, height: height - padding.top - padding.bottom };
-    image.drawText(font, box.x + 6, box.y + 2, this.title, 220);
+    image.drawText(font, box.x + 6, box.y + 2, tr(this.title), 220);
     image.drawRect(box.x, box.y, box.width, box.height, 52);
 
-    const wrapped = wrapText(font, this.body, box.width - 36);
+    const wrapped = wrapText(font, tr(this.body), box.width - 36);
     const step = lineStep(font);
     const bodyTop = box.y + 16 + font.lineHeight;
     const footerY = box.y + box.height - 36;
@@ -628,7 +630,7 @@ export class TextPageLayer implements Layer {
     for (let index = 0; index < Math.min(wrapped.length, maxBodyLines); index++) {
       image.drawText(font, box.x + 12, bodyTop + index * step, wrapped[index]!, 190);
     }
-    image.drawText(font, box.x + 12, footerY, `${GESTURE_DOUBLE_CLICK} back`, 110);
+    image.drawText(font, box.x + 12, footerY, trHints(`${GESTURE_DOUBLE_CLICK} back`), 110);
     return image;
   }
 

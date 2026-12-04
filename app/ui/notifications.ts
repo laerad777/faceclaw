@@ -25,6 +25,7 @@ import { type InputEvent } from "./gestures";
 import { type Layer, type LayerContext, type PaintBelow } from "./layers";
 import { Menu, type MenuBox } from "./menu-core";
 import type { Viewport } from "./viewport";
+import { forkHudEnabled, markNotificationRead, paintNotificationsScreen } from "./fork-hud/notifications-hud";
 
 // The list's title, as in the other list apps (terminal, calendar): this far
 // in from the cards' left edge (in line with their icons) and below the
@@ -153,6 +154,10 @@ export class NotificationsListLayer implements Layer {
     const titleY = padding.top + TITLE_OFFSET_Y;
     const notifications = readActiveNotifications(MAX_NOTIFICATIONS);
     const selectedIndex = this.resolveSelectedIndex(notifications);
+    if (forkHudEnabled()) {
+      paintNotificationsScreen(image, font, notifications, selectedIndex, notificationEmptyMessage());
+      return image;
+    }
     const layouts = notifications.map((notification, index) =>
       buildNotificationCardLayout(font, notification, index === selectedIndex, cardTextWidth),
     );
@@ -218,6 +223,7 @@ export class NotificationsListLayer implements Layer {
       return;
     }
     if (event.type === "click") {
+      markNotificationRead(notifications[selectedIndex]!.key);
       ctx.stack.push(new SingleNotificationLayer(notifications[selectedIndex]!.key, {
         origin: "notifications-list",
       }));

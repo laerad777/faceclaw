@@ -23,6 +23,7 @@ import { normalizeWhisperServerUrl } from "../native/whisper-server-stt";
 import { normalizeOpenAiCompatibleUrl } from "../native/openai-chat";
 import { isValidSpotifyClientId, SPOTIFY_CLIENT_ID_KEY } from "../native/spotify-auth";
 import { drawRightValueMenuItem, drawToggleMenuItem, MenuItem, openModalMenu } from "./menu";
+import { tr } from "../i18n/ko";
 import { ANIMATION_SPEEDS, animationSpeedLabel, scaleAnimationDuration, type AnimationSpeed } from "./animation-speed";
 import { MENU_ANIMATION_KEY } from "./menu-animation-pref";
 import { LIST_ROW_TEXT_INSET, lineStep } from "./metrics";
@@ -430,7 +431,8 @@ export const appSwitcherPositionSetting = new ConfigSettingEnum<AppSwitcherPosit
   id: "app-switcher-position",
   label: "App switcher position",
   storageKey: "display.appSwitcherPosition",
-  defaultValue: "bottom",
+  // This fork: no standing switcher strip or row; the open apps show only while switching.
+  defaultValue: "popup",
   values: ["left", "right", "bottom", "popup"],
   // The RayNeo iO's 220 rows can't spare a bottom row: a side strip by default there.
   dynamicDefault: () => (glassesTypeSetting.get() === "rayneo-io" ? "left" : undefined),
@@ -830,12 +832,12 @@ export const phoneInputStyleSetting = new ConfigSettingEnum<PhoneInputStyle>({
   id: "phone-input-style",
   label: "Phone input style",
   storageKey: "phone.inputStyle",
-  defaultValue: "watch",
-  values: ["watch", "ring"],
+  defaultValue: "ring",
+  values: ["ring", "watch"],
   formatValue: (value) => (value === "ring" ? "Ring" : "Watch"),
   description:
-    "Which device the touchpad on the phone's main screen imitates. Watch: swipes navigate, tap selects, double-tap or two fingers goes back, a hold opens the menu. " +
-    "Ring: vertical swipes scroll; tap, double-tap and hold are the ring's click, double-click and long-press.",
+    "Which device the touchpad on the phone's main screen imitates. Ring (the default): vertical swipes scroll; tap, double-tap and hold are the ring's click, double-click and long-press. " +
+    "Watch: swipes navigate, tap selects, double-tap or two fingers goes back, a hold opens the menu.",
 });
 
 // Watch remote (app/g2/wear-remote.ts, wear/, apple-watch/). All three are read on
@@ -1840,7 +1842,7 @@ export function enumSettingMenuItem<TValue extends string, TId extends string = 
             getDefaultSmallFont(),
             x,
             y + LIST_ROW_TEXT_INSET,
-            `${setting.displayValue(value)}${selected}`,
+            `${tr(setting.displayValue(value))}${selected}`,
             disabled ? 70 : 200,
           );
         },

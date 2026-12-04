@@ -4,7 +4,9 @@ const { loader } = require('./helpers/load-typescript.cjs');
 
 const NO_LEVELS = { headset: null, headsetCharging: null, case: null, caseCharging: null, ring: null, ringCharging: null };
 
-function fixture() {
+function fixture(language = 'en') {
+  // The real app/i18n/ko.ts over this store: English unless a test asks for the Korean default.
+  const store = new Map(language ? [['ui.language', language]] : []);
   let brightness = '40', mode = 'small', style = 'watch', picked, levels = { ...NO_LEVELS };
   const changes = [], writes = [], back = [];
   const settingListeners = new Set(), batteryListeners = new Set(), watchListeners = new Set();
@@ -29,10 +31,18 @@ function fixture() {
     '../ui/shell/shell': { shell: { getBatteryLevels: () => levels, onBatteryLevelsChanged: subscribe(batteryListeners) } },
     '../native/watch-app-install': { watchAppInstall: { getState: () => watch.state, getSource: () => watch.source,
       onStateChanged: subscribe(watchListeners), openSource: async () => { watch.opened++; return true; } } },
+    '../native/settings-store': { getStringSetting: (key, fallback) => store.get(key) ?? fallback,
+      setStringSetting: (key, value) => store.set(key, value) },
+    // app-visibility.ts loads for real over the same store.
+    '../../native/settings-store': { getStringSetting: (key, fallback) => store.get(key) ?? fallback,
+      setStringSetting: (key, value) => store.set(key, value), onSettingsStoreChanged() {} },
+    '../apps/all-apps': { ALL_APPS: [['ai-chat', 'AI Chat'], ['notifications', 'Notifications'], ['glanceboard', 'Glanceboard'],
+      ['navigate', 'Navigate'], ['music', 'Music'], ['terminal', 'Terminal'], ['evenhub', 'EvenHub'], ['timer', 'Timers']]
+      .map(([appId, title]) => ({ appId, title })) },
   });
   const { SettingsViewModel } = load('app/phone-ui/settings-view-model.ts');
   const presence = load('app/g2/glasses-presence.ts');
-  return { model: new SettingsViewModel(), changes, writes, back, presence, settingListeners, batteryListeners, watch, watchListeners,
+  return { model: new SettingsViewModel(), changes, writes, back, presence, settingListeners, batteryListeners, watch, watchListeners, store,
     setWatch: next => { Object.assign(watch, next); for (const fn of watchListeners) fn(); },
     brightness: () => brightness, mode: () => mode, style: () => style, pick: value => { picked = value; },
     setLevels: next => { levels = { ...NO_LEVELS, ...next }; for (const fn of batteryListeners) fn(); },
@@ -185,7 +195,7 @@ test('the settings page binds every row the view model serves and is registered 
   for (const css of ['app/app.css', 'app/app.ios.css']) assert.match(read(css), /@import '\.\/phone-ui\/settings-page\.css';/);
 });
 
-test('Phone input style is a stored setting, Watch by default, also offered in the glasses Settings app', () => {
+test('Phone input style is a stored setting, Ring by default, also offered in the glasses Settings app', () => {
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript');
   const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   // The real setting object, over an in-memory settings store.
@@ -198,16 +208,53 @@ test('Phone input style is a stored setting, Watch by default, also offered in t
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, sandbox);
   const setting = sandbox.exports.phoneInputStyleSetting;
   assert.equal(setting.label, 'Phone input style');
-  assert.equal(setting.get(), 'watch');
-  assert.deepEqual([...setting.values].map(value => setting.displayValue(value)), ['Watch', 'Ring']);
-  setting.set('ring');
-  assert.equal(store.get('phone.inputStyle'), 'ring');
   assert.equal(setting.get(), 'ring');
+  assert.deepEqual([...setting.values].map(value => setting.displayValue(value)), ['Ring', 'Watch']);
+  setting.set('watch');
+  assert.equal(store.get('phone.inputStyle'), 'watch');
+  assert.equal(setting.get(), 'watch');
   store.set('phone.inputStyle', 'settings');
-  assert.equal(setting.get(), 'watch', 'an unknown stored value reads as the default');
+  assert.equal(setting.get(), 'ring', 'an unknown stored value reads as the default');
 
   // The on-glasses Settings app lists it with the other phone-screen settings.
   const menus = read('app/ui/dashboard/settings-menus.ts');
   const section = menus.slice(menus.indexOf('label: "Phone display"'), menus.indexOf('label: "Watch"'));
   assert.match(section, /enumSettingMenuItem\(phoneInputStyleSetting\)/);
+});
+
+test('the phone opens in Korean, and the Language buttons switch the page between Korean and English', () => {
+  const h = fixture(null);
+  assert.match(h.model.koreanLanguageClass, /segment-button-selected/);
+  assert.doesNotMatch(h.model.englishLanguageClass, /selected/);
+  assert.match(h.model.phoneInputStyleHint, /시계 리모컨처럼/);
+  h.model.onEnglishTap();
+  assert.equal(h.store.get('ui.language'), 'en');
+  assert.match(h.model.englishLanguageClass, /segment-button-selected/);
+  assert.match(h.model.phoneInputStyleHint, /^Like the watch remote/);
+  assert.deepEqual(h.changes.filter(([name]) => name === 'uiLanguage'), [['uiLanguage', 'en']],
+    'settings-page.ts re-translates the fixed copy on this notification');
+  h.model.onKoreanTap();
+  assert.equal(h.store.get('ui.language'), 'ko');
+  const xml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../app/phone-ui/settings-page.xml'), 'utf8');
+  for (const binding of ['onKoreanTap', 'onEnglishTap', 'koreanLanguageClass', 'englishLanguageClass']) {
+    assert.ok(xml.includes(`{{ ${binding} }}`), `settings-page.xml binds ${binding}`);
+  }
+  // The footer tells how to reach the glasses Settings app and the hidden apps.
+  assert.match(xml, /double-tap the ring in the launcher for the quick menu and pick Open all settings, or hold the ring for the system menu and pick Settings/);
+});
+
+test('the phone Settings page switches the seven core apps on the glasses, in Korean', () => {
+  const h = fixture(null);
+  const toggles = h.model.appToggles;
+  assert.deepEqual([...toggles.map((toggle) => toggle.label)], ['AI 대화', '알림', '한눈보드', '내비', '음악', '터미널', 'EvenHub']);
+  assert.ok(toggles.every((toggle) => toggle.checked), 'all seven start on');
+  toggles[4].onCheckedChange({ value: true });
+  assert.equal(h.store.get('launcher.visibleApps'), undefined, 'the binding echoing the current state writes nothing');
+  toggles[4].onCheckedChange({ value: false });
+  assert.equal(JSON.parse(h.store.get('launcher.visibleApps')).includes('music'), false);
+  assert.equal(h.model.appToggles[4].checked, false);
+  h.model.appToggles[4].onCheckedChange({ object: { checked: true } });
+  assert.equal(h.model.appToggles[4].checked, true);
+  const xml = require('node:fs').readFileSync(require('node:path').join(__dirname, '../app/phone-ui/settings-page.xml'), 'utf8');
+  for (const binding of ['appToggles', 'label', 'checked', 'onCheckedChange']) assert.ok(xml.includes(`{{ ${binding} }}`), `binds ${binding}`);
 });

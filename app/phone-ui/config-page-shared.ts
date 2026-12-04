@@ -1,6 +1,7 @@
 import { NavigatedData, Page } from "@nativescript/core";
 
 import { ConfigViewModel } from "./config-view-model";
+import { localizePage } from "../i18n/phone-localize";
 
 export function navigatingTo(args: NavigatedData): void {
   const page = args.object as Page;
@@ -10,4 +11,5 @@ export function navigatingTo(args: NavigatedData): void {
     const context = (args.context as { onboarding?: boolean } | undefined) ?? undefined;
     page.bindingContext = new ConfigViewModel({ onboarding: context?.onboarding ?? false });
   }
+  localizePage(page);
 }

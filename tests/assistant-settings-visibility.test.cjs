@@ -54,6 +54,11 @@ function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glasse
   const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
     './remote-input-menu': { remoteInputMenuItem: () => ({ label: 'Remote input' }) },
     '@nativescript/core': { knownFolders: {} },
+    '../../apps/launcher/app-visibility': { setAppShown() {}, shownAppIds: () => new Set() },
+    './fork-settings': { speechLanguageSetting: { ...dummySetting, id: 'speech-language', label: 'Speech language' },
+      uiLanguageSetting: { ...dummySetting, id: 'ui-language', label: 'Display language' },
+      listenSensitivitySetting: { ...dummySetting, id: 'listen-sensitivity', label: 'Listening sensitivity' },
+      compactHudSetting: { ...dummySetting, id: 'compact-hud', label: 'Compact HUD' } },
     '../../graphics/ui-fonts': { getDefaultSmallFont: () => ({}) },
     '../../graphics/logo': { getDashboardLogo: () => null },
     '../../graphics/textwrap': { wrapText: () => [] },
@@ -182,13 +187,38 @@ test('the Keyboard section, with its pairing row, follows the glasses type while
   assert.equal(labels.indexOf('Keyboard'), labels.indexOf('Watch') + 1);
   const keyboard = sections.find(section => section.label === 'Keyboard');
   assert.equal(keyboard.items.map(item => item.label).join(), 'Bluetooth keyboard,Keybindings');
+  // Folded under Advanced (settings-layout.ts) until its switch unfolds it.
+  glassesType = 'g2';
+  assert.equal(keyboard.hidden(), true);
+  sections.find(section => section.label === 'Advanced').items[0].onSelect();
+  assert.equal(keyboard.hidden(), false);
+  glassesType = 'g1';
   assert.equal(keyboard.hidden(), true);
   glassesType = 'rayneo-io';
   assert.equal(keyboard.hidden(), true);
   glassesType = 'g2';
   assert.equal(keyboard.hidden(), false);
-  // Nothing else is conditional this way.
-  assert.equal(sections.filter(section => section.hidden).length, 1);
+  // Nothing else is conditional this way: the other folded sections show once unfolded.
+  assert.deepEqual([...sections.filter(section => section.hidden?.()).map(section => section.label)], []);
+});
+
+test('Settings lists the everyday sections first and folds the rest under Advanced without losing any', () => {
+  const sections = settingsEnv().sections;
+  const labels = sections.map(section => section.label);
+  assert.deepEqual([...labels.slice(0, 7)], ['Display', 'Voice', 'Apps', 'Input & language', 'Assistant', 'Notifications', 'Advanced']);
+  assert.equal(labels.at(-1), 'Quit');
+  for (const label of ['Customization', 'API Keys', 'Phone display', 'Watch', 'Keyboard', 'Developer', 'Privacy', 'About']) {
+    assert.ok(labels.includes(label), `${label} is still offered`);
+  }
+  const shown = () => [...sections.filter(section => !section.hidden?.()).map(section => section.label)];
+  assert.deepEqual(shown(), ['Display', 'Voice', 'Apps', 'Input & language', 'Assistant', 'Notifications', 'Advanced', 'Quit']);
+  sections.find(section => section.label === 'Advanced').items[0].onSelect();
+  assert.ok(shown().includes('Developer'));
+  // Folding keeps live rows: the Watch section's getter still runs on every read.
+  assert.ok(sections.find(section => section.label === 'Watch').items.length > 0);
+  const language = sections.find(section => section.label === 'Input & language');
+  // The middle row is phoneInputStyleSetting, a stand-in here.
+  assert.deepEqual([...language.items.map(item => item.label)], ['Display language', 'Setting', 'Speech language', 'Listening sensitivity', 'Compact HUD']);
 });
 
 test('Whisper server rows appear only while Whisper server is the selected transcription provider', () => {

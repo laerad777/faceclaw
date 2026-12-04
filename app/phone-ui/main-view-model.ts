@@ -26,6 +26,7 @@ import { isAutoReconnectSuppressed, resumeAutoReconnect } from "../g2/reconnect-
 import { isPreviewOnlyMode } from "./onboarding-state";
 import { formatErrorMessage } from "../util/format-error";
 import { screenHeight, screenWidth } from "../ui/shell/geometry";
+import { tr } from "../i18n/ko";
 
 /** The paired glasses' screen aspect (4:3 on the G2, 27:11 on the RayNeo iO). */
 function lensAspectRatio(): number {
@@ -154,6 +155,10 @@ export class MainViewModel extends RemoteControlsViewModel {
    * tapping the indicator.
    */
   get connectionStatusLabel(): string {
+    return tr(this.connectionStatusSource);
+  }
+
+  private get connectionStatusSource(): string {
     switch (this._phase) {
       case "connected":
         return "Connected";
@@ -186,7 +191,7 @@ export class MainViewModel extends RemoteControlsViewModel {
   }
 
   onConnectionStatusTap(): void {
-    void Dialogs.alert({ title: "Connection status", message: this._status, okButtonText: "OK" });
+    void Dialogs.alert({ title: tr("Connection status"), message: this._status, okButtonText: tr("OK") });
   }
 
   get displayPreview(): ImageSource | null {
@@ -764,6 +769,10 @@ export class MainViewModel extends RemoteControlsViewModel {
   }
 
   get buttonLabel(): string {
+    return tr(this.buttonLabelSource);
+  }
+
+  private get buttonLabelSource(): string {
     switch (this.phase) {
       case "connecting":
       case "connected":

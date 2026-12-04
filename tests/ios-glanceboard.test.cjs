@@ -179,6 +179,8 @@ function fixture() {
     './ring-connection': { directRingRole: () => 'phone', noteRingSessionMode() {}, handRingBackToGlassesIfNeeded: () => false },
     './keyboard/service': { keyboardService: keyboard },
     '../apps/launcher': { launcherEntries: () => [] },
+    '../apps/launcher/app-visibility': { visibleLauncherApps: (apps) => apps.filter((app) => app.showInLauncher !== false), bootVisibleApps() {} },
+    '../ui/speech-language': { resolveSpeechLanguage: () => 'ko' },
     '../apps/evenhub/installed-apps': {}, '../apps/evenhub/manager': { onPhoneShownChanged: () => () => {}, phoneUiButton: () => null },
     '../apps/evenhub/updates': {}, '../apps/evenhub': {},
     '../apps/launcher/launcher-app': { createLauncherWindow: () => window, LAUNCHER_SURFACE_ID: 'launcher' },

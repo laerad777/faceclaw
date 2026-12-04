@@ -14,6 +14,10 @@ import { TtfFont } from "./ttf-font";
 import { ensurePreinstalledFonts, getInstalledFont, installedFontPath } from "./installed-fonts";
 import { getStringSetting, onSettingsStoreChanged, setStringSetting } from "../native/settings-store";
 import { GLASSES_TYPE_KEY, isRayNeoIoConfigured } from "./screen-size";
+import { installHangulGlyphs } from "./hangul-glyphs";
+
+// Korean UI text: every face this module resolves draws Hangul from the bundled LVGL font.
+installHangulGlyphs();
 
 export type BitmapFace = "terminus" | "terminusv";
 

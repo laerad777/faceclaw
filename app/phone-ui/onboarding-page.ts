@@ -1,6 +1,7 @@
 import { NavigatedData, Page } from "@nativescript/core";
 
 import { OnboardingViewModel } from "./onboarding-view-model";
+import { localizePage } from "../i18n/phone-localize";
 
 type OnboardingContext = { step?: number } | undefined;
 
@@ -13,4 +14,5 @@ export function navigatingTo(args: NavigatedData): void {
     const context = args.context as OnboardingContext;
     page.bindingContext = new OnboardingViewModel(context?.step);
   }
+  localizePage(page);
 }

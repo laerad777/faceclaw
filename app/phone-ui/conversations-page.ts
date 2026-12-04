@@ -1,6 +1,7 @@
 import { NavigatedData, Page } from "@nativescript/core";
 
 import { ConversationsViewModel } from "./conversations-view-model";
+import { localizePage } from "../i18n/phone-localize";
 
 type ConversationsContext = { speakerId?: number } | undefined;
 
@@ -16,4 +17,5 @@ export function navigatingTo(args: NavigatedData): void {
     page.bindingContext = model;
   }
   model.reload();
+  localizePage(page);
 }
