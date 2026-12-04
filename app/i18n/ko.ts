@@ -37,7 +37,7 @@ const TABLE: Record<string, string> = {
   // ---- Launcher and app titles ----
   "AI Chat": "AI 대화",
   "Notifications": "알림",
-  "Glanceboard": "한눈보드",
+  "Glanceboard": "대시보드",
   "Navigate": "내비",
   "Music": "음악",
   "Terminal": "터미널",
@@ -400,7 +400,7 @@ const TABLE: Record<string, string> = {
   "Make a U-turn": "유턴",
   "Compact HUD": "간결 HUD",
   "One-glance layouts for the launcher, AI Chat, Notifications, Glanceboard, Navigate and the ring menu (hold the ring). Off restores the original screens.":
-    "런처, AI 대화, 알림, 한눈보드, 내비와 링 메뉴(링 길게 누르기)를 한눈에 보는 화면으로 바꿉니다. 끄면 원래 화면으로 돌아갑니다.",
+    "런처, AI 대화, 알림, 대시보드, 내비와 링 메뉴(링 길게 누르기)를 한눈에 보는 화면으로 바꿉니다. 끄면 원래 화면으로 돌아갑니다.",
   "Korean font": "한글 글꼴",
   "Draws Korean in Noto Sans KR at any size, bold in bold faces. Off uses the glasses font: light only, at most 20 px. Applies after Faceclaw restarts.":
     "한글을 크기와 관계없이 Noto Sans KR로 표시하고, 굵은 글꼴에서는 굵게 표시합니다. 끄면 안경 글꼴(가는 글씨, 최대 20px)을 씁니다. Faceclaw를 다시 시작하면 적용됩니다.",
@@ -446,7 +446,7 @@ const TABLE: Record<string, string> = {
   "All Files Access": "모든 파일 접근",
   "Needed to browse and view files in the Files app on the glasses.": "안경의 파일 앱에서 파일을 찾아보고 여는 데 필요합니다.",
   "Optional: display upcoming events in Calendar and Glanceboard on your glasses. Choose Full Access when asked.":
-    "선택 사항: 안경의 캘린더와 한눈보드에 다가오는 일정을 표시합니다. 권한을 물으면 전체 접근 허용을 고르세요.",
+    "선택 사항: 안경의 캘린더와 대시보드에 다가오는 일정을 표시합니다. 권한을 물으면 전체 접근 허용을 고르세요.",
   "Optional: show and control what's playing in Apple Music, and play your music library, from the glasses.":
     "선택 사항: 안경에서 Apple Music의 재생 중인 곡을 보고 제어하며, 보관함의 음악을 재생합니다.",
   "Faceclaw uses Bluetooth to communicate with your smart glasses. Calendar and Apple Music access are optional. Tap a card to allow access; a checkmark means access is allowed.":
@@ -653,7 +653,7 @@ const TABLE: Record<string, string> = {
   "Whether the top-bar clock and other times of day, such as Navigate's arrival time, show 24-hour or 12-hour time.":
     "상단 바 시계와 내비 도착 시간 같은 시각을 24시간제로 표시할지 12시간제로 표시할지 정합니다.",
   "Whether the Weather app, its top-bar indicator, and the Glanceboard's system card show temperatures in Fahrenheit or Celsius.":
-    "날씨 앱, 상단 바의 날씨 표시, 한눈보드 시스템 카드의 기온을 화씨로 표시할지 섭씨로 표시할지 정합니다.",
+    "날씨 앱, 상단 바의 날씨 표시, 대시보드 시스템 카드의 기온을 화씨로 표시할지 섭씨로 표시할지 정합니다.",
   "Whether the Weather app shows wind speed in mph or km/h, and the Navigate app shows distances in miles and feet or kilometers and meters.":
     "날씨 앱의 풍속을 mph와 km/h 중 무엇으로, 내비 앱의 거리를 마일과 피트, 킬로미터와 미터 중 무엇으로 표시할지 정합니다.",
   "Where the open-app icons go. Left and right take a column beside windows; bottom puts a row beneath the window, which makes full-height windows a little shorter; popup shows them only while you're in the app switcher, in a box over the dimmed window. Bottom and popup leave room at the sides to set the display's depth. Open apps reopen at their new size when a change resizes windows.":
