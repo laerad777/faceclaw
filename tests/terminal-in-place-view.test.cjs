@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
 const { bordered, unbordered } = require('./helpers/viewport.cjs');
+const { englishCopy, i18n } = require('./helpers/i18n.cjs');
 
 const HUB = 'terminal:hub';
 // Framed windows: the shell's messages carry what each edge touches and its padding.
@@ -34,7 +35,7 @@ function fakeImageModule() {
 
 // Runs the real worker against the shell's message protocol, stubbing only what
 // sits behind it: the websocket client, the emulator, the display and the menu host.
-function terminal({ sessions = ['vim', 'top'], presets = '', bellWake = true } = {}) {
+function terminal({ sessions = ['vim', 'top'], presets = '', bellWake = true, language = 'en' } = {}) {
   const replies = [], clients = [], frames = [], menus = [];
   const global = { postMessage: (message) => replies.push(message) };
 
@@ -44,7 +45,7 @@ function terminal({ sessions = ['vim', 'top'], presets = '', bellWake = true } =
       this.stopped = false;
       this.attached = null;
       this.sent = [];
-      this.listeners = { state: [], bell: [], activity: [] };
+      this.listeners = { state: [], bell: [], activity: [], detached: [] };
       this.statusText = 'Connected.';
       clients.push(this);
     }
@@ -66,7 +67,7 @@ function terminal({ sessions = ['vim', 'top'], presets = '', bellWake = true } =
     onHistoryLines() { return () => {}; }
     onSessionAttached() { return () => {}; }
     onTerminalData() { return () => {}; }
-    onSessionDetached() { return () => {}; }
+    onSessionDetached(listener) { this.listeners.detached.push(listener); return () => {}; }
   }
 
   class FakeEmulator {
@@ -129,6 +130,7 @@ function terminal({ sessions = ['vim', 'top'], presets = '', bellWake = true } =
       sshClientKey: () => ({ authorizedKey: 'ecdsa-sha2-nistp256 AAAA test', fingerprint: 'SHA256:test' }),
     },
     './tmux-client': { TmuxClient: class {} },
+    '../../i18n/ko': language === 'en' ? englishCopy : { ...i18n(language), uiLanguage: () => language },
     '../../native/settings-store': { onSettingsStoreChanged() {} },
     '../../ui/dashboard-settings': {
       enumSettingMenuItem() {}, textSettingMenuItem() {}, toggleSettingMenuItem() {},
@@ -444,6 +446,37 @@ test('the list lays out inside the padding of its window\'s bordered edges, and 
   assert.equal(t.frames.length, painted + 1);
   assert.deepEqual(t.textAt('Terminal'), [6, 2]);
   assert.deepEqual(plain(t.menus[0].options.size), plain(unbordered(552, 260)));
+});
+
+test('terminal chrome translates without rewriting the session title or connection failure detail', async () => {
+  for (const language of ['ko', 'en']) {
+    const t = terminal({ language, sessions: ['Stop'] });
+    t.openWindow(HUB, bordered(280, 260));
+    assert.ok(t.lastFrame().texts.includes(language === 'ko' ? '터미널' : 'Terminal'));
+    assert.ok(t.lastFrame().texts.includes('Stop'));
+    t.clients[0].statusText = 'Connection failed: Permission denied (/tmp/Stop)';
+    t.clients[0].start();
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    const expected = language === 'ko' ? '연결 실패: Permission denied (/tmp/Stop)' : t.clients[0].statusText;
+    assert.ok(t.lastFrame().texts.join(' ').includes(expected));
+    t.selectFirstSession();
+    t.input('click');
+    t.answerHeight(MAX);
+    const view = t.clients.at(-1);
+    for (const [source, korean] of [
+      ['Not connected.', '연결되지 않았습니다.'],
+      ['Attaching to session...', '세션에 연결하는 중...'],
+    ]) {
+      view.statusText = source;
+      view.start();
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      assert.ok(t.lastFrame().texts.includes(language === 'ko' ? korean : source));
+    }
+    const reason = 'Permission denied (/tmp/Stop)';
+    view.listeners.detached.forEach((listener) => listener(reason));
+    await new Promise((resolve) => setTimeout(resolve, 80));
+    assert.ok(t.lastFrame().texts.includes(language === 'ko' ? `세션에서 분리되었습니다(${reason}).` : `Detached (${reason}).`));
+  }
 });
 
 test('a session keeps its connection and grid when only its window\'s edges change', async () => {

@@ -19,6 +19,7 @@
  * the way T3's own client finds them: a Ping every 5s, and three unanswered
  * in a row close the connection.
  */
+import { ENGLISH_T3_COPY, type T3Copy } from "./t3-copy";
 
 export type RpcSocketHandlers = {
   onOpen(): void;
@@ -71,6 +72,7 @@ export type T3RpcOptions = {
   maxMissedPongs?: number;
   /** Close the attempt if the socket hasn't opened by then. */
   openTimeoutMs?: number;
+  copy?: T3Copy;
 };
 
 export type T3Subscription = {
@@ -107,13 +109,15 @@ export class T3RpcConnection {
   private missedPongs = 0;
   /** Frames sent while still connecting, flushed on open. */
   private outbox: string[] = [];
+  private readonly copy: T3Copy;
 
   constructor(private readonly options: T3RpcOptions) {
-    this.openTimer = setTimeout(() => this.shutdown("Timed out connecting."), options.openTimeoutMs ?? DEFAULT_OPEN_TIMEOUT_MS);
+    this.copy = options.copy ?? ENGLISH_T3_COPY;
+    this.openTimer = setTimeout(() => this.shutdown(this.copy.tr("Timed out connecting.")), options.openTimeoutMs ?? DEFAULT_OPEN_TIMEOUT_MS);
     this.socket = options.openSocket(options.url, {
       onOpen: () => this.handleOpen(),
       onMessage: (text) => this.handleFrame(text),
-      onClose: (reason) => this.shutdown(reason || "Connection closed."),
+      onClose: (reason) => this.shutdown(reason || this.copy.tr("Connection closed.")),
     });
   }
 
@@ -134,7 +138,7 @@ export class T3RpcConnection {
   /** A unary call; rejects with T3RpcError. Calls made while connecting go out once the socket opens. */
   call<T = unknown>(tag: string, payload: unknown = {}): Promise<T> {
     if (this.state === "closed") {
-      return Promise.reject(new T3RpcError("disconnected", this.closeReason || "Not connected."));
+      return Promise.reject(new T3RpcError("disconnected", this.closeReason || this.copy.tr("Not connected.")));
     }
     const id = this.nextId++;
     return new Promise<T>((resolve, reject) => {
@@ -156,7 +160,7 @@ export class T3RpcConnection {
     onEnd: (error: T3RpcError | null) => void,
   ): T3Subscription {
     if (this.state === "closed") {
-      const error = new T3RpcError("disconnected", this.closeReason || "Not connected.");
+      const error = new T3RpcError("disconnected", this.closeReason || this.copy.tr("Not connected."));
       setTimeout(() => onEnd(error), 0);
       return { cancel: () => {} };
     }
@@ -172,7 +176,7 @@ export class T3RpcConnection {
   }
 
   /** Close the socket; pending calls fail as "disconnected". */
-  close(reason = "Closed."): void {
+  close(reason = this.copy.tr("Closed.")): void {
     this.shutdown(reason);
   }
 
@@ -191,7 +195,7 @@ export class T3RpcConnection {
   private ping(): void {
     if (this.state !== "open") return;
     if (this.missedPongs >= (this.options.maxMissedPongs ?? DEFAULT_MAX_MISSED_PONGS)) {
-      this.shutdown("Server stopped responding.");
+      this.shutdown(this.copy.tr("Server stopped responding."));
       return;
     }
     this.missedPongs++;
@@ -242,7 +246,7 @@ export class T3RpcConnection {
         if (!entry) return;
         this.pending.delete(requestId);
         const exit = message.exit as { _tag?: string; value?: unknown; cause?: unknown } | undefined;
-        const error = exit?._tag === "Success" ? null : causeToError(exit?.cause);
+        const error = exit?._tag === "Success" ? null : causeToError(exit?.cause, this.copy);
         if (entry.kind === "call") {
           if (error) entry.reject(error);
           else entry.resolve(exit?.value ?? null);
@@ -252,7 +256,7 @@ export class T3RpcConnection {
         return;
       }
       case "Defect":
-        this.failAll(new T3RpcError("die", `Server defect: ${describeDefect(message.defect)}`));
+        this.failAll(new T3RpcError("die", this.copy.trFormat("Server defect: {0}", describeDefect(message.defect))));
         return;
       default:
         return;
@@ -270,7 +274,7 @@ export class T3RpcConnection {
     try {
       this.socket.send(text);
     } catch (error) {
-      this.shutdown(`Send failed: ${error}`);
+      this.shutdown(this.copy.trFormat("Send failed: {0}", String(error)));
     }
   }
 
@@ -311,14 +315,15 @@ export class T3RpcConnection {
 }
 
 /** Map an Exit failure cause (array of Fail/Die/Interrupt reasons) to one error, preferring typed failures. */
-export function causeToError(cause: unknown): T3RpcError {
+export function causeToError(cause: unknown, { tr }: T3Copy = ENGLISH_T3_COPY): T3RpcError {
   const reasons = Array.isArray(cause) ? (cause as Array<Record<string, unknown>>) : [];
   const fail = reasons.find((reason) => reason?._tag === "Fail");
   if (fail) return new T3RpcError("fail", describeTypedError(fail.error), fail.error);
   const die = reasons.find((reason) => reason?._tag === "Die");
   if (die) return new T3RpcError("die", describeDefect(die.defect));
-  if (reasons.some((reason) => reason?._tag === "Interrupt")) return new T3RpcError("interrupt", "Interrupted.");
-  return new T3RpcError("die", "Request failed.");
+  if (reasons.some((reason) => reason?._tag === "Interrupt")) return new T3RpcError("interrupt", tr("Interrupted."));
+  const message = tr("Request failed");
+  return new T3RpcError("die", `${message}.`);
 }
 
 function describeTypedError(error: unknown): string {

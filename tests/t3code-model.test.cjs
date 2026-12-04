@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const model = require('../.test-build/app/apps/t3code/t3-model.js');
 const { TranscriptLayout } = require('../.test-build/app/apps/t3code/t3-transcript.js');
+const { i18n } = require('./helpers/i18n.cjs');
 
 const NOW = Date.parse('2026-10-04T12:00:00.000Z');
 const iso = (offsetMs) => new Date(NOW + offsetMs).toISOString();
@@ -223,4 +224,28 @@ test('transcript layout collapses long tool runs and wraps messages', () => {
     '',
     'All done, the thing', 'is fixed now.',
   ]);
+});
+
+test('transcript changes language at the same width without localizing commands or messages', () => {
+  let language = 'en';
+  const translations = { en: i18n('en'), ko: i18n('ko') };
+  const copy = {
+    uiLanguage: () => language,
+    tr: (text) => translations[language].tr(text),
+    trFormat: (text, ...values) => translations[language].trFormat(text, ...values),
+  };
+  const font = { measureText: (text) => text.length * 6, getGlyph: () => ({ dwidthX: 6 }) };
+  const command = model.summarizeActivity(item('c', 0, 'command_execution', { input: 'cat /tmp/Stop' }), copy);
+  const entries = [
+    { kind: 'user', id: 'u', queued: true, text: 'Stop' },
+    { kind: 'activity', id: 'c', state: 'failed', ...command },
+  ];
+  const layout = new TranscriptLayout();
+  const read = () => layout.layout(entries, font, 280, copy).map((line) => line.text);
+  const english = ['You (queued): Stop', '', '· cat /tmp/Stop (failed)'];
+  assert.deepEqual(read(), english);
+  language = 'ko';
+  assert.deepEqual(read(), ['나 (대기 중): Stop', '', '- cat /tmp/Stop (실패)']);
+  language = 'en';
+  assert.deepEqual(read(), english);
 });

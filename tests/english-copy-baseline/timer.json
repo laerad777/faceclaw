@@ -36,7 +36,6 @@
   ["app/apps/timer/timer-app.ts","Snooze {0}m"],
   ["app/apps/timer/timer-app.ts","Snoozed until {0}"],
   ["app/apps/timer/timer-app.ts","Start {0}"],
-  ["app/apps/timer/timer-app.ts","Stop"],
   ["app/apps/timer/timer-app.ts","Stopwatch"],
   ["app/apps/timer/timer-app.ts","Stopwatch · Running"],
   ["app/apps/timer/timer-app.ts","Stopwatch · Stopped"],

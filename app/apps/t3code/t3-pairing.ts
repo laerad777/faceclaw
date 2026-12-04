@@ -11,6 +11,7 @@
  * - "<host[:port]> <code>" typed by hand (http for IP literals and localhost,
  *   https otherwise, like T3's mobile app)
  */
+import { ENGLISH_T3_COPY, type T3Copy } from "./t3-copy";
 
 export type PairingTarget = {
   /** One-time pairing credential (12 characters from `t3 pair`). */
@@ -108,15 +109,15 @@ function hostedBackend(host: string): { httpBaseUrl: string; wsBaseUrl: string }
 
 const NOT_A_LINK = "Paste the pairing link from `t3 pair` (it looks like http://<host>:<port>/pair#token=...).";
 
-export function parsePairingInput(input: string): PairingParseResult {
+export function parsePairingInput(input: string, { tr, trFormat }: T3Copy = ENGLISH_T3_COPY): PairingParseResult {
   let text = input.trim();
-  if (!text) return { ok: false, error: NOT_A_LINK };
+  if (!text) return { ok: false, error: tr(NOT_A_LINK) };
 
   // T3 mobile's QR payload wraps the real pairing link.
   const wrapped = parseUrl(text);
   if (wrapped?.scheme === "t3code") {
     const inner = wrapped.query.get("pairingUrl")?.trim();
-    if (!inner) return { ok: false, error: "That t3code:// link has no pairing URL in it." };
+    if (!inner) return { ok: false, error: tr("That t3code:// link has no pairing URL in it.") };
     text = inner;
   }
 
@@ -127,27 +128,27 @@ export function parsePairingInput(input: string): PairingParseResult {
     const withScheme = hostText.includes("://") ? hostText : `${isIpLiteralOrLocal(hostText) ? "http" : "https"}://${hostText}`;
     const parsed = parseUrl(withScheme);
     const resolved = parsed && bases(parsed.scheme, parsed.authority);
-    if (!resolved) return { ok: false, error: NOT_A_LINK };
+    if (!resolved) return { ok: false, error: tr(NOT_A_LINK) };
     return { ok: true, target: { credential: pair[2]!, label: "", ...resolved } };
   }
 
   const url = parseUrl(text);
-  if (!url) return { ok: false, error: NOT_A_LINK };
+  if (!url) return { ok: false, error: tr(NOT_A_LINK) };
   if (!["http", "https", "ws", "wss"].includes(url.scheme)) {
-    return { ok: false, error: `Unsupported link type "${url.scheme}:".` };
+    return { ok: false, error: trFormat('Unsupported link type "{0}:".', url.scheme) };
   }
   const token = (url.fragment.get("token") || url.query.get("token") || "").trim();
   const hostParam = url.query.get("host")?.trim() ?? "";
   if (hostParam && token) {
     const backend = hostedBackend(hostParam);
-    if (!backend) return { ok: false, error: `Can't read the server address "${hostParam}" in that link.` };
+    if (!backend) return { ok: false, error: trFormat("Can't read the server address \"{0}\" in that link.", hostParam) };
     return { ok: true, target: { credential: token, label: url.query.get("label")?.trim() ?? "", ...backend } };
   }
   if (!token) {
-    return { ok: false, error: "That link has no pairing token. Run `t3 pair` on the server for a fresh link." };
+    return { ok: false, error: tr("That link has no pairing token. Run `t3 pair` on the server for a fresh link.") };
   }
   const resolved = bases(url.scheme, url.authority);
-  if (!resolved) return { ok: false, error: NOT_A_LINK };
+  if (!resolved) return { ok: false, error: tr(NOT_A_LINK) };
   return { ok: true, target: { credential: token, label: "", ...resolved } };
 }
 

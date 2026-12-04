@@ -1,0 +1,20 @@
+/** Korean for copy shared by multiple areas. */
+export const ko: Record<string, string> = {
+  "Attaching to session...": "세션에 연결하는 중...",
+  "Authenticating...": "인증 중...",
+  "Connect now": "지금 연결",
+  "Connected.": "연결되었습니다.",
+  "Connection failed: {0}": "연결 실패: {0}",
+  "Connecting...": "연결 중...",
+  "Detached ({0}).": "세션에서 분리되었습니다({0}).",
+  "Disconnected.": "연결 해제되었습니다.",
+  "Not connected": "연결 안 됨",
+  "Not connected.": "연결되지 않았습니다.",
+  "Open in new window": "새 창에서 열기",
+  "Remove {0}": "{0} 제거",
+  "Stop": "중지",
+  "connected": "연결됨",
+  "off": "꺼짐",
+  "retrying": "다시 시도 중",
+  "session": "세션",
+};

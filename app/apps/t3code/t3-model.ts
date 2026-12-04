@@ -11,6 +11,7 @@
  * typed loosely: only the fields read here are declared, and everything is
  * treated as possibly missing so newer/older servers degrade gracefully.
  */
+import { ENGLISH_T3_COPY, type T3Copy } from "./t3-copy";
 
 // ---------------------------------------------------------------------------
 // Wire shapes (subset)
@@ -655,54 +656,56 @@ export function commandDisplayText(command: string): string {
 }
 
 /** One-line label and optional detail for a non-message timeline row (null to hide it). */
-export function summarizeActivity(item: T3TurnItem): { label: string; detail: string } | null {
+export function summarizeActivity(item: T3TurnItem, { tr, trFormat }: T3Copy = ENGLISH_T3_COPY): { label: string; detail: string } | null {
   const title = oneLine(item.title);
   switch (item.type) {
     case "command_execution": {
       const input = typeof item.input === "string" ? oneLine(commandDisplayText(item.input)) : "";
       if (input === "Preparing workspace") return null;
-      return { label: input || title || "Command", detail: "" };
+      return { label: input || title || tr("Command"), detail: "" };
     }
     case "file_change": {
       const count = item.changes?.length ?? 0;
-      const label = title || (count > 1 ? `Changed ${count} files` : `Changed ${baseName(item.fileName ?? "a file")}`);
+      const label = title || (count > 1 ? trFormat("Changed {0} files", count) : trFormat("Changed {0}", item.fileName == null ? tr("a file") : baseName(item.fileName)));
       const stats = item.additions != null || item.deletions != null ? `+${item.additions ?? 0}/-${item.deletions ?? 0}` : "";
       return { label: capitalize(label), detail: stats };
     }
     case "file_search":
-      return { label: capitalize(title || "Searched files"), detail: oneLine(item.pattern) };
+      return { label: title ? capitalize(title) : tr("Searched files"), detail: oneLine(item.pattern) };
     case "web_search":
-      return { label: capitalize(title || "Searched the web"), detail: oneLine((item.patterns ?? []).join(", ")) };
-    case "dynamic_tool":
-      return { label: capitalize(title || oneLine(item.toolName) || "Tool call"), detail: "" };
+      return { label: title ? capitalize(title) : tr("Searched the web"), detail: oneLine((item.patterns ?? []).join(", ")) };
+    case "dynamic_tool": {
+      const name = title || oneLine(item.toolName);
+      return { label: name ? capitalize(name) : tr("Tool call"), detail: "" };
+    }
     case "reasoning":
-      return { label: activityState(item) === "running" ? "Thinking" : "Thought", detail: "" };
+      return { label: tr(activityState(item) === "running" ? "Thinking" : "Thought"), detail: "" };
     case "subagent":
-      return { label: capitalize(title || "Subagent"), detail: "" };
+      return { label: title ? capitalize(title) : tr("Subagent"), detail: "" };
     case "notification":
-      return { label: oneLine(item.summary) || "Notification", detail: oneLine(item.detail) };
+      return { label: oneLine(item.summary) || tr("Notification"), detail: oneLine(item.detail) };
     case "system_notice":
-      return { label: oneLine(item.message) || "Notice", detail: "" };
+      return { label: oneLine(item.message) || tr("Notice"), detail: "" };
     case "error":
       if (item.status === "cancelled" && item.failure?.code === "workspace_preparation_failed") return null;
       return {
-        label: item.failure?.class === "usage_limit" ? "Usage limit reached" : "Provider error",
+        label: tr(item.failure?.class === "usage_limit" ? "Usage limit reached" : "Provider error"),
         detail: oneLine(item.failure?.message),
       };
     case "run_interrupt_result":
-      return { label: "Run interrupted", detail: oneLine(item.message) };
+      return { label: tr("Run interrupted"), detail: oneLine(item.message) };
     case "compaction":
       return item.beforeTokenCount != null && item.afterTokenCount != null
-        ? { label: `Context compacted ${item.beforeTokenCount} → ${item.afterTokenCount} tokens`, detail: "" }
-        : { label: "Compacting context", detail: "" };
+        ? { label: trFormat("Context compacted {0} → {1} tokens", item.beforeTokenCount, item.afterTokenCount), detail: "" }
+        : { label: tr("Compacting context"), detail: "" };
     case "handoff":
-      return { label: "Context handed off", detail: oneLine(item.toModel) };
+      return { label: tr("Context handed off"), detail: oneLine(item.toModel) };
     case "fork":
-      return { label: "Thread forked", detail: "" };
+      return { label: tr("Thread forked"), detail: "" };
     case "thread_created":
-      return { label: "Thread created", detail: "" };
+      return { label: tr("Thread created"), detail: "" };
     case "proposed_plan":
-      return { label: "Proposed plan", detail: oneLine(item.markdown).slice(0, 200) };
+      return { label: tr("Proposed plan"), detail: oneLine(item.markdown).slice(0, 200) };
     case "todo_list":
     case "checkpoint":
     case "run_interrupt_request":
@@ -713,17 +716,17 @@ export function summarizeActivity(item: T3TurnItem): { label: string; detail: st
 }
 
 /** Approval / question rows: what's being asked. */
-export function describeRequest(item: T3TurnItem): { label: string; detail: string } {
+export function describeRequest(item: T3TurnItem, { tr }: T3Copy = ENGLISH_T3_COPY): { label: string; detail: string } {
   if (item.type === "user_input_request") {
     const questions = (item.questions ?? []).map((question) => oneLine(question.question)).filter(Boolean);
-    return { label: "Question", detail: questions.join(" · ") };
+    return { label: tr("Question"), detail: questions.join(tr(" · ")) };
   }
-  const what = item.requestKind === "file-change" ? "Approve file change" : item.requestKind === "command" ? "Approve command" : "Approval requested";
+  const what = tr(item.requestKind === "file-change" ? "Approve file change" : item.requestKind === "command" ? "Approve command" : "Approval requested");
   return { label: item.appName ? `${what} (${item.appName})` : what, detail: oneLine(item.prompt) };
 }
 
 /** Timeline rows → display entries (messages, activities, requests), plus queued follow-ups at the end. */
-export function timelineEntries(detail: ThreadDetailModel): TimelineEntry[] {
+export function timelineEntries(detail: ThreadDetailModel, copy?: T3Copy): TimelineEntry[] {
   const entries: TimelineEntry[] = [];
   for (const item of detail.timeline()) {
     switch (item.type) {
@@ -737,12 +740,12 @@ export function timelineEntries(detail: ThreadDetailModel): TimelineEntry[] {
         break;
       case "approval_request":
       case "user_input_request": {
-        const { label, detail: what } = describeRequest(item);
+        const { label, detail: what } = describeRequest(item, copy);
         entries.push({ kind: "request", id: item.id, label, detail: what, resolved: activityState(item) !== "running" });
         break;
       }
       default: {
-        const summary = summarizeActivity(item);
+        const summary = summarizeActivity(item, copy);
         if (summary) entries.push({ kind: "activity", id: item.id, ...summary, state: activityState(item) });
       }
     }

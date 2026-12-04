@@ -7,6 +7,7 @@
  * expires (or is revoked) the ticket request fails with 401 and the user has
  * to pair again with a fresh `t3 pair` link.
  */
+import { ENGLISH_T3_COPY, type T3Copy } from "./t3-copy";
 
 /** The orchestration protocol this client speaks (the server answers 426 to any other). */
 export const T3_ORCHESTRATION_PROTOCOL = 2;
@@ -55,10 +56,11 @@ async function request(
   fetchImpl: T3Fetch,
   url: string,
   init: { method: string; headers: Record<string, string>; body?: string },
+  { tr, trFormat }: T3Copy,
 ): Promise<{ status: number; ok: boolean; body: string }> {
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeout = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(() => reject(new T3HttpError("Timed out reaching the server.", 0)), HTTP_TIMEOUT_MS);
+    timer = setTimeout(() => reject(new T3HttpError(tr("Timed out reaching the server."), 0)), HTTP_TIMEOUT_MS);
   });
   try {
     const response = await Promise.race([fetchImpl(url, init), timeout]);
@@ -66,7 +68,7 @@ async function request(
     return { status: response.status, ok: response.ok, body };
   } catch (error) {
     if (error instanceof T3HttpError) throw error;
-    throw new T3HttpError(`Can't reach the server: ${(error as Error)?.message ?? error}`, 0);
+    throw new T3HttpError(trFormat("Can't reach the server: {0}", String((error as Error)?.message ?? error)), 0);
   } finally {
     if (timer) clearTimeout(timer);
   }
@@ -81,31 +83,31 @@ function parseJson(body: string): any {
 }
 
 /** Human message for T3's error envelope ({_tag, code, reason, traceId}). */
-function describeFailure(status: number, body: string, what: string): string {
+function describeFailure(status: number, body: string, what: string, { tr, trFormat }: T3Copy): string {
   const parsed = parseJson(body);
   const reason = typeof parsed?.reason === "string" ? parsed.reason : typeof parsed?.code === "string" ? parsed.code : "";
   switch (reason) {
     case "invalid_credential":
       return what === "pair"
-        ? "That pairing link was already used or has expired. Run `t3 pair` for a new one."
-        : "The server no longer accepts this device's sign-in. Pair it again.";
+        ? tr("That pairing link was already used or has expired. Run `t3 pair` for a new one.")
+        : tr("The server no longer accepts this device's sign-in. Pair it again.");
     case "missing_credential":
-      return "The server asked for a sign-in. Pair this device again.";
+      return tr("The server asked for a sign-in. Pair this device again.");
     case "scope_not_granted":
-      return "That pairing link doesn't grant enough access. Run `t3 pair` for a new one.";
+      return tr("That pairing link doesn't grant enough access. Run `t3 pair` for a new one.");
   }
   if (status === 426 || parsed?.code === "orchestration_protocol_incompatible") {
-    return "This T3 Code server speaks a different protocol version. Update T3 Code and Faceclaw.";
+    return tr("This T3 Code server speaks a different protocol version. Update T3 Code and Faceclaw.");
   }
-  return `Server error (HTTP ${status}${reason ? `, ${reason}` : ""}).`;
+  return trFormat("Server error (HTTP {0}{1}).", status, reason ? `, ${reason}` : "");
 }
 
-export async function fetchEnvironmentDescriptor(fetchImpl: T3Fetch, httpBaseUrl: string): Promise<EnvironmentDescriptor> {
-  const response = await request(fetchImpl, `${httpBaseUrl}.well-known/t3/environment`, { method: "GET", headers: {} });
+export async function fetchEnvironmentDescriptor(fetchImpl: T3Fetch, httpBaseUrl: string, copy: T3Copy = ENGLISH_T3_COPY): Promise<EnvironmentDescriptor> {
+  const response = await request(fetchImpl, `${httpBaseUrl}.well-known/t3/environment`, { method: "GET", headers: {} }, copy);
   const parsed = parseJson(response.body);
   if (!response.ok || !parsed || typeof parsed.environmentId !== "string") {
     throw new T3HttpError(
-      response.ok ? "That address doesn't look like a T3 Code server." : describeFailure(response.status, response.body, "descriptor"),
+      response.ok ? copy.tr("That address doesn't look like a T3 Code server.") : describeFailure(response.status, response.body, "descriptor", copy),
       response.status,
     );
   }
@@ -124,6 +126,7 @@ export async function exchangePairingCredential(
   httpBaseUrl: string,
   credential: string,
   client: { label: string; os: string },
+  copy: T3Copy = ENGLISH_T3_COPY,
 ): Promise<PairedCredential> {
   const body = buildQuery({
     grant_type: "urn:ietf:params:oauth:grant-type:token-exchange",
@@ -139,24 +142,24 @@ export async function exchangePairingCredential(
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body,
-  });
+  }, copy);
   const parsed = parseJson(response.body);
   if (!response.ok || typeof parsed?.access_token !== "string") {
-    throw new T3HttpError(describeFailure(response.status, response.body, "pair"), response.status, response.status === 401);
+    throw new T3HttpError(describeFailure(response.status, response.body, "pair", copy), response.status, response.status === 401);
   }
   const expiresIn = typeof parsed.expires_in === "number" ? parsed.expires_in : 30 * 24 * 3600;
   return { accessToken: parsed.access_token, expiresAtMs: Date.now() + expiresIn * 1000 };
 }
 
 /** A WebSocket ticket (valid ~5 minutes); fetch a fresh one for every connect. */
-export async function fetchWebSocketTicket(fetchImpl: T3Fetch, httpBaseUrl: string, accessToken: string): Promise<string> {
+export async function fetchWebSocketTicket(fetchImpl: T3Fetch, httpBaseUrl: string, accessToken: string, copy: T3Copy = ENGLISH_T3_COPY): Promise<string> {
   const response = await request(fetchImpl, `${httpBaseUrl}api/auth/websocket-ticket`, {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}` },
-  });
+  }, copy);
   const parsed = parseJson(response.body);
   if (!response.ok || typeof parsed?.ticket !== "string") {
-    throw new T3HttpError(describeFailure(response.status, response.body, "ticket"), response.status, response.status === 401);
+    throw new T3HttpError(describeFailure(response.status, response.body, "ticket", copy), response.status, response.status === 401);
   }
   return parsed.ticket;
 }

@@ -20,7 +20,6 @@
   ["app/apps/microphones/levels-layer.ts","Microphone Levels"],
   ["app/apps/microphones/levels-layer.ts","Noise cancellation: {0}"],
   ["app/apps/microphones/levels-layer.ts","Signal-strength ratio: {0}"],
-  ["app/apps/microphones/levels-layer.ts","off"],
   ["app/apps/microphones/levels-layer.ts","on — {0}"],
   ["app/apps/microphones/levels-layer.ts","{0} (off)"],
   ["app/apps/microphones/levels-layer.ts","{0} back"],
