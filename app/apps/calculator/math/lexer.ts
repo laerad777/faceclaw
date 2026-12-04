@@ -3,6 +3,7 @@
 import { type MathNumber, fromDecimal, integer, real } from "./math-number";
 import { type MathRelation } from "./expression";
 import { isLetter } from "../../../util/unicode-class";
+import { tr, trFormat } from "./copy";
 
 export type MathToken =
   | { type: "number"; value: MathNumber }
@@ -49,22 +50,22 @@ export class MathParseError extends Error {
 
 /** Written for someone reading a lens mid-task, not for a log. */
 export function describeParseError(kind: MathParseErrorKind, context: string): string {
-  const quoted = context ? `“${context}”` : "that expression";
+  const quoted = context ? `“${context}”` : tr("that expression");
   switch (kind.kind) {
     case "unexpectedCharacter":
-      return `Could not read "${kind.character}" in ${quoted}`;
+      return trFormat("Could not read \"{0}\" in {1}", kind.character, quoted);
     case "unexpectedToken":
-      return `Did not expect "${kind.token}" in ${quoted}`;
+      return trFormat("Did not expect \"{0}\" in {1}", kind.token, quoted);
     case "unexpectedEnd":
-      return `${quoted} is incomplete`;
+      return trFormat("{0} is incomplete", quoted);
     case "unbalancedParenthesis":
-      return `Brackets do not balance in ${quoted}`;
+      return trFormat("Brackets do not balance in {0}", quoted);
     case "unknownFunction":
-      return `"${kind.name}" is not a function this build knows`;
+      return trFormat("\"{0}\" is not a function this build knows", kind.name);
     case "emptyInput":
-      return "Nothing to solve";
+      return tr("Nothing to solve");
     case "tooComplex":
-      return "That expression is too deeply nested";
+      return tr("That expression is too deeply nested");
   }
 }
 

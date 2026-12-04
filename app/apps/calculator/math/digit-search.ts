@@ -11,6 +11,7 @@ import {
   MAXIMUM_COMPUTED_DIGITS,
   fractionalDigits,
 } from "./constant-digits";
+import { tr } from "./copy";
 
 export type DigitCountResult = {
   occurrences: number;
@@ -68,8 +69,8 @@ export function findDigits(
   digitSource: DigitSource = DEFAULT_SOURCE,
 ): DigitSearchOutcome {
   const cleaned = pattern.replace(/\D/g, "");
-  if (!cleaned) return { kind: "invalidPattern", reason: "Give a sequence of digits to look for" };
-  if (occurrence < 1) return { kind: "invalidPattern", reason: "Occurrence must be 1 or more" };
+  if (!cleaned) return { kind: "invalidPattern", reason: tr("Give a sequence of digits to look for") };
+  if (occurrence < 1) return { kind: "invalidPattern", reason: tr("Occurrence must be 1 or more") };
 
   const expansion = digitSource(constant, requested);
   if (!expansion) return { kind: "notFound", searchedDigits: 0 };

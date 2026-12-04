@@ -22,6 +22,7 @@ import {
   locateDigits,
 } from "./digit-search";
 import { formatInt } from "./math-number";
+import { tr, trFormat } from "./copy";
 
 // ---------------------------------------------------------------------------
 // Durations
@@ -33,23 +34,23 @@ import { formatInt } from "./math-number";
  * the estimate does not have.
  */
 export function describeDuration(seconds: number): string {
-  if (!Number.isFinite(seconds) || seconds <= 0) return "no time at all";
-  if (seconds < 1) return "under a second";
-  if (seconds < 10) return `about ${Math.round(seconds)} seconds`;
-  if (seconds < 60) return `about ${roundedTo(seconds, 5)} seconds`;
+  if (!Number.isFinite(seconds) || seconds <= 0) return tr("no time at all");
+  if (seconds < 1) return tr("under a second");
+  if (seconds < 10) return trFormat("about {0} seconds", Math.round(seconds));
+  if (seconds < 60) return trFormat("about {0} seconds", roundedTo(seconds, 5));
 
   const minutes = seconds / 60;
-  if (minutes < 2) return "about a minute and a half";
-  if (minutes < 60) return `about ${Math.round(minutes)} minutes`;
+  if (minutes < 2) return tr("about a minute and a half");
+  if (minutes < 60) return trFormat("about {0} minutes", Math.round(minutes));
 
   const hours = minutes / 60;
-  if (hours < 2) return "about an hour and a half";
-  if (hours < 24) return `about ${Math.round(hours)} hours`;
+  if (hours < 2) return tr("about an hour and a half");
+  if (hours < 24) return trFormat("about {0} hours", Math.round(hours));
 
   const days = hours / 24;
-  if (days < 365) return `about ${Math.round(days)} days`;
+  if (days < 365) return trFormat("about {0} days", Math.round(days));
   const years = days / 365;
-  return years < 2 ? "well over a year" : `about ${Math.round(years)} years`;
+  return years < 2 ? tr("well over a year") : trFormat("about {0} years", Math.round(years));
 }
 
 /** Short form for the lens, where there is no room for a sentence. */
@@ -137,11 +138,11 @@ export function expectedDepth(patternLength: number): number {
 export function describeWorkload(workload: MathWorkload): string {
   switch (workload.kind) {
     case "constantDigits":
-      return `${formatInt(workload.count)} digits of ${constantSpokenName(workload.constant)}`;
+      return trFormat("{0} digits of {1}", formatInt(workload.count), constantSpokenName(workload.constant));
     case "digitSearch":
-      return `searching ${constantSpokenName(workload.constant)} for ${workload.pattern}`;
+      return trFormat("searching {0} for {1}", constantSpokenName(workload.constant), workload.pattern);
     case "digitCount":
-      return `counting ${workload.pattern} in ${constantSpokenName(workload.constant)}`;
+      return trFormat("counting {0} in {1}", workload.pattern, constantSpokenName(workload.constant));
   }
 }
 
@@ -172,15 +173,17 @@ export type LongRunOffer = {
 
 /** The sentence the answer view shows. */
 export function offerPrompt(offer: LongRunOffer): string {
-  return (
-    `${offer.reason}. This phone can keep going to ${formatInt(offer.depth)} digits — ` +
-    `${describeDuration(offer.estimatedSeconds)}. Run it anyway?`
+  return trFormat(
+    "{0}. This phone can keep going to {1} digits — {2}. Run it anyway?",
+    offer.reason,
+    formatInt(offer.depth),
+    describeDuration(offer.estimatedSeconds),
   );
 }
 
 /** Two short rows for the lens. */
 export function offerGlassesPrompt(offer: LongRunOffer): string {
-  return `Keep going? ${compactDuration(offer.estimatedSeconds)}\n${formatInt(offer.depth)} digits on phone`;
+  return trFormat("Keep going? {0}\n{1} digits on phone", compactDuration(offer.estimatedSeconds), formatInt(offer.depth));
 }
 
 /** Progress from a long local run, so a four-minute grind is not a dead screen. */
@@ -193,9 +196,11 @@ export type LongRunProgress = {
   elapsedSeconds: number;
 };
 
+/** The stage reads in the app's language: its English is a table key (constant-digits.ts, coordinator.ts). */
 export function progressText(progress: LongRunProgress): string {
-  if (progress.fraction === null) return progress.stage;
-  return `${Math.round(progress.fraction * 100)}%  ${progress.stage}`;
+  const stage = tr(progress.stage);
+  if (progress.fraction === null) return stage;
+  return `${Math.round(progress.fraction * 100)}%  ${stage}`;
 }
 
 /**

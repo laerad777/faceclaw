@@ -20,7 +20,6 @@ import {
   negate,
   num,
   relation as relationExpr,
-  spokenRelation,
   subtractExpr,
   variable as variableExpr,
   variablesOf,
@@ -45,6 +44,7 @@ import {
 } from "./math-number";
 import { type EvaluatorContext, evaluateExact, evaluateValue, radiansContext } from "./evaluator";
 import { simplify } from "./simplifier";
+import { tr, trFormat } from "./copy";
 import { Polynomial } from "./polynomial";
 import { plain, renderNumber } from "./text-renderer";
 
@@ -119,12 +119,12 @@ export function solutionHeadline(solution: MathSolution): string {
   const kind = solution.kind;
   switch (kind.kind) {
     case "roots":
-      if (kind.roots.length === 0) return "No real solution";
+      if (kind.roots.length === 0) return tr("No real solution");
       return kind.roots.map((root) => `${solution.variable ?? "x"} = ${plain(root)}`).join(",  ");
     case "identity":
-      return "True for every value";
+      return tr("True for every value");
     case "contradiction":
-      return "No solution";
+      return tr("No solution");
     case "value":
       return plain(kind.value);
     case "simplified":
@@ -144,7 +144,7 @@ function intervalText(
   if (lower && !upper) return `${name} ${relation} ${plain(lower)}`;
   if (upper && !lower) return `${name} ${relation} ${plain(upper)}`;
   if (lower && upper) return `${plain(lower)} < ${name} < ${plain(upper)}`;
-  return `all ${name}`;
+  return trFormat("all {0}", name);
 }
 
 // ---------------------------------------------------------------------------
@@ -172,15 +172,15 @@ export function solve(
     return checkClaim(relation, lhs, rhs, expression, context);
   }
 
-  steps.add("Start", simplified, `Solve for ${variable}.`);
+  steps.add(tr("Start"), simplified, trFormat("Solve for {0}.", variable));
 
   // Move everything to the left: lhs - rhs (relation) 0.
   const difference = simplify(subtractExpr(lhs, rhs));
   if (!(rhs.type === "number" && isZero(rhs.value))) {
     steps.add(
-      "Move every term to one side",
+      tr("Move every term to one side"),
       relationExpr(relation, difference, ZERO),
-      `Subtract ${plain(rhs)} from both sides.`,
+      trFormat("Subtract {0} from both sides.", plain(rhs)),
     );
   }
 
@@ -199,11 +199,11 @@ export function solve(
       const constant = polynomial.at(0);
       const kind: MathSolutionKind = isZero(constant) ? { kind: "identity" } : { kind: "contradiction" };
       steps.add(
-        isZero(constant) ? "Every value works" : "No value works",
+        tr(isZero(constant) ? "Every value works" : "No value works"),
         relationExpr("=", num(constant), ZERO),
         isZero(constant)
-          ? `${variable} cancelled out and the statement is true.`
-          : `${variable} cancelled out and ${describeNumber(constant)} ≠ 0.`,
+          ? trFormat("{0} cancelled out and the statement is true.", variable)
+          : trFormat("{0} cancelled out and {1}.", variable, `${describeNumber(constant)} ≠ 0`),
       );
       return { kind, variable, steps: steps.steps, restatement: simplified };
     }
@@ -228,9 +228,9 @@ function evaluateExpression(
   context: EvaluatorContext,
   steps: SolutionStepRecorder,
 ): MathSolution {
-  steps.add("Start", original, "Evaluate the expression.");
+  steps.add(tr("Start"), original, tr("Evaluate the expression."));
   if (!expressionEquals(simplified, original)) {
-    steps.add("Simplify", simplified, "Combine like terms and constants.");
+    steps.add(tr("Simplify"), simplified, tr("Combine like terms and constants."));
   }
   let value: MathNumber | null = null;
   try {
@@ -241,7 +241,7 @@ function evaluateExpression(
   if (value !== null) {
     const result = num(value);
     if (!expressionEquals(result, simplified)) {
-      steps.add("Result", result, "Evaluate what is left.");
+      steps.add(tr("Result"), result, tr("Evaluate what is left."));
     }
     return { kind: { kind: "value", value: result }, variable: null, steps: steps.steps, restatement: original };
   }
@@ -262,7 +262,7 @@ function checkClaim(
   context: EvaluatorContext,
 ): MathSolution {
   const steps = new SolutionStepRecorder();
-  steps.add("Start", original, "Check whether this is true.");
+  steps.add(tr("Start"), original, tr("Check whether this is true."));
   let left: MathNumber;
   let right: MathNumber;
   try {
@@ -277,9 +277,9 @@ function checkClaim(
     };
   }
   steps.add(
-    "Evaluate both sides",
+    tr("Evaluate both sides"),
     relationExpr(relation, num(left), num(right)),
-    `${describeNumber(left)} ${spokenRelation(relation)} ${describeNumber(right)}?`,
+    relationQuestion(relation, describeNumber(left), describeNumber(right)),
   );
   let holds: boolean;
   switch (relation) {
@@ -319,14 +319,14 @@ function solveLinear(
   const a = polynomial.at(1);
   const b = polynomial.at(0);
   steps.add(
-    `Isolate the ${variable} term`,
+    trFormat("Isolate the {0} term", variable),
     relationExpr("=", multiplyExpr([num(a), variableExpr(variable)]), num(negated(b))),
-    `Move the constant across: ${renderNumber(a)}${variable} = ${renderNumber(negated(b))}.`,
+    trFormat("Move the constant across: {0}.", `${renderNumber(a)}${variable} = ${renderNumber(negated(b))}`),
   );
   const root = divideNumber(negated(b), a);
   const rootExpression = num(root);
   steps.add(
-    `Divide by ${renderNumber(a)}`,
+    trFormat("Divide by {0}", renderNumber(a)),
     relationExpr("=", variableExpr(variable), rootExpression),
     `${variable} = ${renderNumber(negated(b))} ÷ ${renderNumber(a)} = ${renderNumber(root)}.`,
   );
@@ -351,23 +351,23 @@ function solveQuadratic(
   const b = polynomial.at(1);
   const c = polynomial.at(0);
   steps.add(
-    "Read off the coefficients",
+    tr("Read off the coefficients"),
     polynomial.expression(),
     `a = ${renderNumber(a)}, b = ${renderNumber(b)}, c = ${renderNumber(c)}.`,
   );
 
   const discriminant = subtract(multiply(b, b), multiply(multiply(integer(4), a), c));
   steps.add(
-    "Discriminant",
+    tr("Discriminant"),
     num(discriminant),
     `b² − 4ac = ${renderNumber(b)}² − 4·${renderNumber(a)}·${renderNumber(c)} = ${renderNumber(discriminant)}.`,
   );
 
   if (isNegative(discriminant)) {
     steps.add(
-      "No real roots",
+      tr("No real roots"),
       num(discriminant),
-      "The discriminant is negative, so the parabola never crosses the axis.",
+      tr("The discriminant is negative, so the parabola never crosses the axis."),
     );
     return { kind: { kind: "roots", roots: [] }, variable, steps: steps.steps, restatement: original };
   }
@@ -380,9 +380,9 @@ function solveQuadratic(
   if (isZero(discriminant)) {
     const root = divideNumber(negated(b), multiply(integer(2), a));
     steps.add(
-      "One repeated root",
+      tr("One repeated root"),
       relationExpr("=", variableExpr(variable), num(root)),
-      `With a zero discriminant, ${variable} = −b / 2a = ${renderNumber(root)}.`,
+      trFormat("With a zero discriminant, {0}.", `${variable} = −b / 2a = ${renderNumber(root)}`),
     );
     return {
       kind: { kind: "roots", roots: [num(root)] },
@@ -393,7 +393,7 @@ function solveQuadratic(
   }
 
   steps.add(
-    "Quadratic formula",
+    tr("Quadratic formula"),
     relationExpr(
       "=",
       variableExpr(variable),
@@ -410,9 +410,9 @@ function solveQuadratic(
     const ordered = [first, second].sort((x, y) => doubleValue(x) - doubleValue(y));
     rootExpressions = ordered.map((value) => num(value));
     steps.add(
-      "Exact roots",
+      tr("Exact roots"),
       addExpr(rootExpressions),
-      `√${renderNumber(discriminant)} = ${renderNumber(squareRoot)}, so the roots are exact.`,
+      trFormat("{0}, so the roots are exact.", `√${renderNumber(discriminant)} = ${renderNumber(squareRoot)}`),
     );
   } else {
     // Keep the surd symbolic: (−b ± √D) / 2a is the exact answer, and
@@ -431,11 +431,11 @@ function solveQuadratic(
       }
     }
     steps.add(
-      "Roots",
+      tr("Roots"),
       addExpr(rootExpressions),
       approximate.length === 2
-        ? `≈ ${formatApprox(approximate[0]!)} and ${formatApprox(approximate[1]!)}.`
-        : "The discriminant is not a perfect square, so the roots keep their radical.",
+        ? trFormat("≈ {0} and {1}.", formatApprox(approximate[0]!), formatApprox(approximate[1]!))
+        : tr("The discriminant is not a perfect square, so the roots keep their radical."),
     );
   }
 
@@ -457,9 +457,9 @@ function solvePolynomial(
   steps: SolutionStepRecorder,
 ): MathSolution {
   steps.add(
-    `Degree ${polynomial.degree} polynomial`,
+    trFormat("Degree {0} polynomial", polynomial.degree),
     polynomial.expression(),
-    "Look for rational roots, then solve what is left.",
+    tr("Look for rational roots, then solve what is left."),
   );
 
   let remaining = polynomial;
@@ -475,9 +475,9 @@ function solvePolynomial(
     found.push(root);
     remaining = remaining.dividingByRoot(root);
     steps.add(
-      `Factor out (${variable} − ${renderNumber(root)})`,
+      trFormat("Factor out {0}", `(${variable} − ${renderNumber(root)})`),
       remaining.expression(),
-      `${variable} = ${renderNumber(root)} is a root; divide it out.`,
+      trFormat("{0} is a root; divide it out.", `${variable} = ${renderNumber(root)}`),
     );
   }
 
@@ -498,9 +498,9 @@ function solvePolynomial(
         }
       }
       steps.add(
-        "Solve the quadratic factor",
+        tr("Solve the quadratic factor"),
         remaining.expression(),
-        "What is left is a quadratic; apply the formula.",
+        tr("What is left is a quadratic; apply the formula."),
       );
       break;
     }
@@ -509,11 +509,11 @@ function solvePolynomial(
       const numeric = numericRoots(remaining);
       found.push(...numeric.map((root) => fromDecimal(root)));
       steps.add(
-        "Numeric roots",
+        tr("Numeric roots"),
         remaining.expression(),
         numeric.length === 0
-          ? "No further real roots were found."
-          : "No exact factorisation remains, so the rest are found numerically.",
+          ? tr("No further real roots were found.")
+          : tr("No exact factorisation remains, so the rest are found numerically."),
       );
       break;
     }
@@ -641,9 +641,9 @@ function solveInequality(
     // the roots rather than pretending to a full solution.
     const solution = solvePolynomial(polynomial, variable, original, steps);
     steps.add(
-      "Critical points",
+      tr("Critical points"),
       polynomial.expression(),
-      "The sign can only change at these values; test a point in each interval.",
+      tr("The sign can only change at these values; test a point in each interval."),
     );
     return { kind: solution.kind, variable, steps: steps.steps, restatement: original };
   }
@@ -655,10 +655,10 @@ function solveInequality(
   // mistake in this whole topic, so it gets its own visible step.
   const finalRelation = isNegative(a) ? flippedRelation(relation) : relation;
   steps.add(
-    `Divide by ${renderNumber(a)}`,
+    trFormat("Divide by {0}", renderNumber(a)),
     relationExpr(finalRelation, variableExpr(variable), num(bound)),
     isNegative(a)
-      ? `Dividing by a negative flips the inequality to ${finalRelation}.`
+      ? trFormat("Dividing by a negative flips the inequality to {0}.", finalRelation)
       : `${variable} ${finalRelation} ${renderNumber(bound)}.`,
   );
 
@@ -688,9 +688,9 @@ function solveNumerically(
   steps: SolutionStepRecorder,
 ): MathSolution {
   steps.add(
-    "Not a polynomial",
+    tr("Not a polynomial"),
     difference,
-    `${variable} appears inside a function, so the roots are found numerically.`,
+    trFormat("{0} appears inside a function, so the roots are found numerically.", variable),
   );
   let roots: number[] = [];
   const lower = -100;
@@ -761,11 +761,11 @@ function solveNumerically(
   roots.sort((a, b) => a - b);
 
   steps.add(
-    "Roots found",
+    tr("Roots found"),
     difference,
     roots.length === 0
-      ? "No sign change was found between −100 and 100."
-      : "Searched between −100 and 100 for sign changes.",
+      ? tr("No sign change was found between −100 and 100.")
+      : tr("Searched between −100 and 100 for sign changes."),
   );
   return {
     kind: { kind: "roots", roots: roots.map((root) => num(fromDecimal(root))) },
@@ -777,4 +777,20 @@ function solveNumerically(
 
 function formatApprox(value: number): string {
   return describeNumber(real(value));
+}
+
+/** "3 equals 3?": the question a claim check asks, in words. */
+function relationQuestion(relation: MathRelation, left: string, right: string): string {
+  switch (relation) {
+    case "=":
+      return trFormat("{0} equals {1}?", left, right);
+    case "<":
+      return trFormat("{0} is less than {1}?", left, right);
+    case "<=":
+      return trFormat("{0} is at most {1}?", left, right);
+    case ">":
+      return trFormat("{0} is greater than {1}?", left, right);
+    case ">=":
+      return trFormat("{0} is at least {1}?", left, right);
+  }
 }

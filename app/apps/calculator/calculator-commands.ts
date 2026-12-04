@@ -4,6 +4,7 @@
 // speech is worth answering, and how the modes map onto the shared session.
 
 import { type MathBranchMode } from "./math/coordinator";
+import { tr } from "./math/copy";
 import { parseCommand } from "./math/session";
 
 /**
@@ -23,22 +24,34 @@ export const CALCULATOR_MODES: readonly CalculatorMode[] = ["solve", "explain", 
 export function modeLabel(mode: CalculatorMode): string {
   switch (mode) {
     case "solve":
-      return "Solve";
+      return tr("Solve");
     case "explain":
-      return "Explain";
+      return tr("Explain");
     case "graph":
-      return "Graph";
+      return tr("Graph");
+  }
+}
+
+/** The window menu's entry that re-runs the standing problem in this mode. */
+export function modeActionLabel(mode: CalculatorMode): string {
+  switch (mode) {
+    case "solve":
+      return tr("Solve it");
+    case "explain":
+      return tr("Explain it");
+    case "graph":
+      return tr("Graph it");
   }
 }
 
 export function modeDetail(mode: CalculatorMode): string {
   switch (mode) {
     case "solve":
-      return "Answer it, exactly. 3/2 stays 3/2.";
+      return tr("Answer it, exactly. 3/2 stays 3/2.");
     case "explain":
-      return "Show the working step by step; scroll walks the rest.";
+      return tr("Show the working step by step; scroll walks the rest.");
     case "graph":
-      return "Plot it.";
+      return tr("Plot it.");
   }
 }
 
@@ -75,9 +88,9 @@ export type CalculatorListening = "tap" | "continuous";
 export function listeningLabel(listening: CalculatorListening): string {
   switch (listening) {
     case "tap":
-      return "Tap to talk";
+      return tr("Tap to talk");
     case "continuous":
-      return "Continuous";
+      return tr("Continuous");
   }
 }
 

@@ -1014,7 +1014,7 @@ test('the AI chat menu, Calculator and Developer screens paint in Korean, and th
   assert.deepEqual(text(ko.chatMenu).slice(1), ['새 대화', '대화 전환', '모델: Auto', '추론: 기본', '응답 취소']);
   assert.deepEqual(text(en.chatMenu).slice(1), ['New session', 'Switch session', 'Model: Auto', 'Reasoning: default', 'Cancel response']);
 
-  assert.deepEqual(text(ko.calculator), ['풀기', '설명', '그래프', '탭하여 문제를 말하거나 음성 입력으로 입력하세요', '스크롤 모드   탭 마이크   더블탭 뒤로']);
+  assert.deepEqual(text(ko.calculator), ['계산', '풀이', '그래프', '탭하여 문제를 말하거나 음성 입력으로 입력하세요', '스크롤 모드   탭 마이크   더블탭 뒤로']);
   assert.deepEqual(text(en.calculator), ['Solve', 'Explain', 'Graph', 'Tap to say a problem \u2014 or use Voice input to type one',
     '\u25b2\u25bc mode   \u25cf mic   \u25cf\u25cf back']);
 

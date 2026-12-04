@@ -21,6 +21,7 @@ import {
   saveRecentScriptPosition,
   touchRecentScript,
 } from "./recent-files";
+import { tr, trFormat } from "../../i18n/ko";
 
 export const TELEPROMPTER_WINDOW_ID = "teleprompter";
 export const TELEPROMPTER_SURFACE_ID = "window:teleprompter";
@@ -64,7 +65,7 @@ export function createTeleprompterAppWindow(options: TeleprompterAppOptions): In
     const text = readTextFile(path);
     if (text === null) {
       removeRecentScript(path);
-      notice = `Could not read ${name}`;
+      notice = trFormat("Could not read {0}", name);
       options.appendLog(`teleprompter: could not read ${path}`);
       refreshHome();
       return;
@@ -94,7 +95,7 @@ export function createTeleprompterAppWindow(options: TeleprompterAppOptions): In
       onLeave: () => stack.pop(),
       onFilePicked: (entry: DirectoryEntry, pickCtx) => {
         if (!SCRIPT_FILE.test(entry.name)) {
-          notice = "Pick a text file (.txt, .md)";
+          notice = tr("Pick a text file (.txt, .md)");
           return;
         }
         pickCtx.stack.pop();
