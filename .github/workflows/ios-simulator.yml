@@ -153,6 +153,9 @@ jobs:
             find platforms/ios -maxdepth 4 -type d | head -n 80
             exit 1
           fi
+          # Xcode may compile the source .strings files to a binary plist.
+          plutil -lint "${app}/en.lproj/InfoPlist.strings" "${app}/ko.lproj/InfoPlist.strings"
+          plutil -extract NSBluetoothAlwaysUsageDescription raw -o - "${app}/ko.lproj/InfoPlist.strings"
           mkdir -p ci-artifacts
           # ditto keeps the bundle, symlinks, and extended attributes.
           ditto "${app}" "ci-artifacts/$(basename "${app}")"
