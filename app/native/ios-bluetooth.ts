@@ -1,5 +1,6 @@
 import { ApplicationSettings } from '@nativescript/core'
 import { loadPairedGlassesIdentity } from '../g2/device-addresses'
+import { tr, trFormat } from '../i18n/ko'
 import { g2ManufacturerData } from '../g2/even-advertisement'
 import { serialKey } from '../g2/glasses-hardware-identity'
 import { identifyIosPeripheral, type IosAdvertisement, type IosDevice } from '../g2/ios-peripheral-identity'
@@ -146,11 +147,11 @@ export class IosBluetooth {
       const off = this.onEvent(event => {
         if (event.kind !== 'state') return
         if (event.state === BLE_STATE_POWERED_ON) finish()
-        else if (event.state === BLE_STATE_UNSUPPORTED) finish(new Error('Bluetooth is unavailable on this device. Use the physical iPhone.'))
-        else if (event.state === BLE_STATE_UNAUTHORIZED) finish(new Error('Allow Faceclaw to use Bluetooth in iPhone Settings.'))
-        else if (event.state === BLE_STATE_POWERED_OFF) finish(new Error('Turn on Bluetooth, then try again.'))
+        else if (event.state === BLE_STATE_UNSUPPORTED) finish(new Error(tr('Bluetooth is unavailable on this device. Use the physical iPhone.')))
+        else if (event.state === BLE_STATE_UNAUTHORIZED) finish(new Error(tr('Allow Faceclaw to use Bluetooth in iPhone Settings.')))
+        else if (event.state === BLE_STATE_POWERED_OFF) finish(new Error(tr('Turn on Bluetooth, then try again.')))
       })
-      const timer = setTimeout(() => finish(new Error('Waiting for Bluetooth permission timed out. Try again after allowing Bluetooth.')), 30_000)
+      const timer = setTimeout(() => finish(new Error(tr('Waiting for Bluetooth permission timed out. Try again after allowing Bluetooth.'))), 30_000)
       this.ensureCentral()
     })
   }
@@ -158,7 +159,7 @@ export class IosBluetooth {
     this.stopScan()
     const generation = this.scanGeneration
     await this.ensureReady()
-    if (generation !== this.scanGeneration) throw new Error('Bluetooth scan cancelled')
+    if (generation !== this.scanGeneration) throw new Error(tr('Bluetooth scan cancelled'))
     this.scanning = true; this.native.startScan()
     this.scanTimer = setTimeout(() => this.stopScan(), durationMs)
     this.emit({ kind: 'scan-started' })
@@ -174,13 +175,13 @@ export class IosBluetooth {
   async resolveDevices(addresses: { left: string; right: string; ring: string }): Promise<Record<string, string>> {
     const generation = this.scanGeneration
     await this.ensureReady()
-    if (generation !== this.scanGeneration) throw new Error('Bluetooth connection cancelled')
+    if (generation !== this.scanGeneration) throw new Error(tr('Bluetooth connection cancelled'))
     const result: Record<string, string> = {}
     for (const role of ['left', 'right', 'ring'] as const) {
       const address = addresses[role]
       if (!address) continue
       const live = this.devices.get(address)
-      if (live && live.role !== role) throw new Error(`${address} advertises as ${live.role}, not ${role}. Check Configure devices.`)
+      if (live && live.role !== role) throw new Error(trFormat('{0} advertises as {1}, not {2}. Check Configure devices.', address, tr(live.role), tr(role)))
       try {
         const saved = JSON.parse(ApplicationSettings.getString(`${PERIPHERAL_KEY_PREFIX}${address}`, '{}'))
         if (saved.role === role && typeof saved.identifier === 'string') result[role] = saved.identifier
@@ -202,7 +203,7 @@ export class IosBluetooth {
           if (!missing().length && (!addresses.ring || result.ring)) { off(); this.stopScan(); resolve() }
         } else if (event.kind === 'scan-stopped') {
           off()
-          if (missing().length) reject(new Error(`Could not find the ${missing().join(' and ')} arm. Wake the glasses, disconnect other apps, and scan again.`))
+          if (missing().length) reject(new Error(trFormat('Could not find the {0} arm. Wake the glasses, disconnect other apps, and scan again.', missing().map(side => tr(side)).join(tr(' and ')))))
           else resolve() // An optional missing ring must not block the glasses.
         }
       })

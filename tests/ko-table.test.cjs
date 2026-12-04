@@ -101,7 +101,8 @@ test('every key of the Korean table is a string the app draws, character for cha
   // A rendered template (e.g. "Below 50%") counts when the template's fixed text is most of the key.
   const unknown = baseline.map(([key]) => key).filter((key) => !literals.has(key)
     && !templates.some((template) => template.fixed >= key.length * 0.4 && template.pattern.test(key)));
-  assert.deepEqual(unknown, ['Yes'].filter((key) => unknown.includes(key)), 'keys not found in app/');
+  // "Ring battery" was only matched by the Configure Devices card's `Ring ${name}` template, now trFormat("Ring {0}").
+  assert.deepEqual(unknown, ['Yes', 'Ring battery'].filter((key) => unknown.includes(key)), 'keys not found in app/');
   assert.deepEqual(extra.map(([key]) => key).filter(key => !literals.has(key)), [], 'new keys must match source literals exactly');
 });
 
@@ -526,4 +527,73 @@ test('Settings > Keyboard paints the scan results and the code check in Korean, 
       for (const row of rows) assert.ok(row.right <= (view.width + 320) / 2 && row.bottom <= view.height, row.value);
     }
   }
+});
+
+test('Disconnect Other Apps reads in Korean with the Korean button names; English is the original copy', () => {
+  const page = (language, { ios = false, glasses = 'g2', ring = false } = {}) => {
+    const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
+      '@nativescript/core': { Frame: { topmost: () => null }, Observable: class { notifyPropertyChange() {} }, Screen: { mainScreen: { widthDIPs: 400 } } },
+      '../i18n/ko': i18n(language),
+      '../native/even-app-conflict': { openEvenAppSettings() {} },
+      '../ui/dashboard-settings': { glassesTypeSetting: { get: () => glasses } },
+      './onboarding-state': { hasCompletedOnboarding: () => false, ownsRing: () => ring },
+    });
+    const model = new (load('app/phone-ui/onboarding-unpair-view-model.ts').OnboardingUnpairViewModel)();
+    return [model.otherAppsInstructions, model.evenAppInstructions];
+  };
+  const cases = [{ ios: true, ring: true }, { glasses: 'rayneo-io', ring: true }, {}];
+  assert.deepEqual(cases.map((options) => page('en', options)), [
+    ["Your glasses can only be connected to one app or phone at a time. If they're connected to another app (such as Even Realities or MentraOS) or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.",
+      'If you use the Even Realities app, go to Home, select your glasses, open the Connection submenu, and press Disconnect. Then go back to Home and disconnect your R1 ring the same way.'],
+    ["Your glasses can only be connected to one app or phone at a time. If they're connected to another app or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.",
+      'If your R1 ring is connected to the Even Realities app, go to Home, select the ring, open the Connection submenu, and press Disconnect (or disable the Even app\'s "nearby devices" permission).'],
+    ["Your glasses can only be connected to one app or phone at a time. If they're connected to another app (such as Even Realities or MentraOS) or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.",
+      'If you use the Even Realities app, go to Home, select your glasses, open the Connection submenu, and press Disconnect (or disable the Even app\'s "nearby devices" permission).'],
+  ]);
+  const { tr } = i18n('ko');
+  const korean = cases.map((options) => page('ko', options));
+  assert.deepEqual(korean[0], [
+    '안경은 한 번에 하나의 앱이나 휴대폰에만 연결할 수 있습니다. 다른 앱(Even Realities, MentraOS 등)이나 다른 휴대폰에 연결되어 있다면 계속하기 전에 그곳에서 연결을 해제하세요. 다른 곳에 연결되어 있지 않다면 계속할 수 있습니다.',
+    'Even Realities 앱을 사용한다면 홈에서 안경을 선택하고 연결 하위 메뉴를 열어 연결 해제를 누르세요. 그런 다음 홈으로 돌아가 같은 방법으로 R1 링의 연결도 해제하세요.',
+  ]);
+  for (const text of korean.flat()) {
+    assert.doesNotMatch(text.replace(/Even Realities|MentraOS|Even|R1/g, ''), /[A-Za-z]/, text);
+    if (text.includes('누르세요')) assert.ok(text.includes(`${tr('Disconnect')}를 누르세요`), text);
+  }
+});
+
+test('Configure Devices status, identity card and errors read in Korean; English is the original copy', () => {
+  const screen = (language, { ios = false, onboarding = true } = {}) => {
+    const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
+      '@nativescript/core': { Frame: { topmost: () => null }, Observable: class { notifyPropertyChange() {} } },
+      '../i18n/ko': i18n(language),
+      './onboarding-navigation': { finishOnboardingNavigation() {} },
+      '../native/ble-permissions': { ensureBlePermissions: async () => {} },
+      '../g2/device-addresses': {
+        isValidMacAddress: () => false, normalizeMacAddress: (address) => address, saveDeviceAddresses() {},
+        loadDeviceAddresses: () => ({ right: '', left: '', ring: '' }),
+        loadPairedGlassesIdentityForAddresses: () => ({ serial: 'S1', leftName: 'L1', rightName: 'R1', ringName: 'Ring1' }),
+      },
+      '../g2/glasses-artwork': { glassesImagePath: () => '' },
+      '../g2/glasses-hardware-identity': { GlassesHardwareIdentity: { decode: () => null } },
+      '../native/device-discovery': { buildAddressSet: () => ({}), DeviceDiscoveryBridge: class {} },
+    });
+    const model = new (load('app/phone-ui/config-view-model.ts').ConfigViewModel)({ onboarding });
+    const shown = [model.status, model.saveLabel, model.identitySerial, model.identityDetail];
+    model.onSaveTap();
+    return [...shown, model.status];
+  };
+  assert.deepEqual(screen('en', { ios: true }), [
+    'Scan for glasses to pick yours by model and serial, or enter the addresses by hand, then Continue.',
+    'Continue', 'Serial S1', 'Left L1 \u00b7 Right R1 \u00b7 Ring Ring1', 'Right arm MAC address is invalid.',
+  ]);
+  assert.equal(screen('en', { onboarding: false })[0], 'Edit addresses manually, scan for glasses, or load them from paired devices.');
+  assert.deepEqual(screen('ko', { ios: true }), [
+    '안경 찾기로 모델과 일련번호를 보고 내 안경을 고르거나 주소를 직접 입력한 다음 계속을 탭하세요.',
+    '계속', '일련번호 S1', '왼쪽 L1 \u00b7 오른쪽 R1 \u00b7 링 Ring1', '오른쪽 안경다리 MAC 주소가 올바르지 않습니다.',
+  ]);
+  // The buttons the instructions name are the page's own Korean labels.
+  const { tr } = i18n('ko');
+  const android = screen('ko')[0];
+  for (const button of ['Scan for glasses', 'Load paired devices', 'Continue']) assert.ok(android.includes(tr(button)), `${tr(button)} in ${android}`);
 });

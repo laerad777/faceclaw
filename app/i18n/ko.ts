@@ -1268,6 +1268,63 @@ const TABLE: Record<string, string> = {
   "The install failed.": "설치에 실패했습니다.",
   "The glasses' answer couldn't be read.": "안경의 응답을 읽지 못했습니다.",
   "Faceclaw supports the RayNeo iO only on Android so far.": "Faceclaw는 현재 Android에서만 RayNeo iO를 지원합니다.",
+
+  // ---- Bluetooth errors (native/ios-bluetooth.ts, native/device-discovery*.ts) ----
+  "Bluetooth is unavailable on this device. Use the physical iPhone.": "이 기기에서는 Bluetooth를 사용할 수 없습니다. 실제 iPhone에서 실행하세요.",
+  "Allow Faceclaw to use Bluetooth in iPhone Settings.": "iPhone 설정에서 Faceclaw의 Bluetooth 사용을 허용하세요.",
+  "Turn on Bluetooth, then try again.": "Bluetooth를 켠 다음 다시 시도하세요.",
+  "Waiting for Bluetooth permission timed out. Try again after allowing Bluetooth.": "Bluetooth 권한을 기다리다 시간이 초과됐습니다. Bluetooth를 허용한 뒤 다시 시도하세요.",
+  "Bluetooth scan cancelled": "Bluetooth 검색을 취소했습니다.",
+  "Bluetooth scan cancelled.": "Bluetooth 검색을 취소했습니다.",
+  "Bluetooth connection cancelled": "Bluetooth 연결을 취소했습니다.",
+  "{0} advertises as {1}, not {2}. Check Configure devices.": "{0} 주소의 기기가 {1} 역할로 광고하지만 설정된 역할은 {2}입니다. 기기 설정을 확인하세요.",
+  "Could not find the {0} arm. Wake the glasses, disconnect other apps, and scan again.": "{0} 안경 다리를 찾지 못했습니다. 안경을 깨우고 다른 앱의 연결을 해제한 뒤 다시 검색하세요.",
+  " and ": " 및 ",
+  "ring": "링",
+  "Bluetooth is unavailable. Turn it on, then tap Scan.": "Bluetooth를 사용할 수 없습니다. 켠 다음 검색을 탭하세요.",
+  "Bluetooth is unavailable.": "Bluetooth를 사용할 수 없습니다.",
+  "Bluetooth scan failed: {0} ({1})": "Bluetooth 검색 실패: {0} ({1})",
+  "Bluetooth is off or BLE scanning is unavailable.": "Bluetooth가 꺼져 있거나 BLE 검색을 사용할 수 없습니다.",
+  "No matching devices found.": "일치하는 기기를 찾지 못했습니다.",
+
+  // ---- Disconnect Other Apps (onboarding-unpair-view-model.ts, native/even-app-conflict.ts) ----
+  "Your glasses can only be connected to one app or phone at a time. If they're connected to another app or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.":
+    "안경은 한 번에 하나의 앱이나 휴대폰에만 연결할 수 있습니다. 다른 앱이나 다른 휴대폰에 연결되어 있다면 계속하기 전에 그곳에서 연결을 해제하세요. 다른 곳에 연결되어 있지 않다면 계속할 수 있습니다.",
+  "Your glasses can only be connected to one app or phone at a time. If they're connected to another app (such as Even Realities or MentraOS) or another phone, disconnect them there before continuing. If nothing else is connected, you can continue.":
+    "안경은 한 번에 하나의 앱이나 휴대폰에만 연결할 수 있습니다. 다른 앱(Even Realities, MentraOS 등)이나 다른 휴대폰에 연결되어 있다면 계속하기 전에 그곳에서 연결을 해제하세요. 다른 곳에 연결되어 있지 않다면 계속할 수 있습니다.",
+  "If your R1 ring is connected to the Even Realities app, go to Home, select the ring, open the Connection submenu, and press Disconnect":
+    "R1 링이 Even Realities 앱에 연결되어 있다면 홈에서 링을 선택하고 연결 하위 메뉴를 열어 연결 해제를 누르세요",
+  "If you use the Even Realities app, go to Home, select your glasses, open the Connection submenu, and press Disconnect":
+    "Even Realities 앱을 사용한다면 홈에서 안경을 선택하고 연결 하위 메뉴를 열어 연결 해제를 누르세요",
+  ". Then go back to Home and disconnect your R1 ring the same way": ". 그런 다음 홈으로 돌아가 같은 방법으로 R1 링의 연결도 해제하세요",
+  " (or disable the Even app's \"nearby devices\" permission).": " (또는 Even 앱의 \"근처 기기\" 권한을 끄세요).",
+  "Even app not installed": "Even 앱 미설치",
+  "Unable to open Even app settings": "Even 앱 설정을 열 수 없음",
+  "The official Even Realities app isn't installed on this phone. If your glasses are connected to another app or phone, disconnect them there. Otherwise, you can continue.":
+    "이 휴대폰에는 Even Realities 공식 앱이 설치되어 있지 않습니다. 안경이 다른 앱이나 휴대폰에 연결되어 있다면 그곳에서 연결을 해제하세요. 그렇지 않다면 계속할 수 있습니다.",
+  "Open your phone's settings manually to manage the Even app, or disconnect your glasses from within the app that's connected to them.":
+    "휴대폰 설정을 직접 열어 Even 앱을 관리하거나, 안경이 연결된 앱에서 안경의 연결을 해제하세요.",
+
+  // ---- Configure Devices (config-view-model.ts) ----
+  "Scan for glasses to pick yours by model and serial, load the addresses of devices paired with this phone, or enter them by hand, then Continue.":
+    "안경 찾기로 모델과 일련번호를 보고 내 안경을 고르거나, 페어링된 기기 불러오기로 이 휴대폰에 페어링된 기기의 주소를 불러오거나, 주소를 직접 입력한 다음 계속을 탭하세요.",
+  "Edit addresses manually, scan for glasses, or load them from paired devices.": "주소를 직접 수정하거나, 안경 찾기 또는 페어링된 기기 불러오기로 주소를 가져올 수 있습니다.",
+  "Scan for glasses to pick yours by model and serial, or enter the addresses by hand, then Continue.":
+    "안경 찾기로 모델과 일련번호를 보고 내 안경을 고르거나 주소를 직접 입력한 다음 계속을 탭하세요.",
+  "Edit addresses manually or scan for glasses.": "주소를 직접 수정하거나 안경 찾기로 가져올 수 있습니다.",
+  "Serial {0}": "일련번호 {0}",
+  "Left {0}": "왼쪽 {0}",
+  "Right {0}": "오른쪽 {0}",
+  "Ring {0}": "링 {0}",
+  "paired {0}": "{0} 페어링",
+  "Loaded paired devices.": "페어링된 기기를 불러왔습니다.",
+  "Right arm MAC address is invalid.": "오른쪽 안경다리 MAC 주소가 올바르지 않습니다.",
+  "Left arm MAC address is invalid.": "왼쪽 안경다리 MAC 주소가 올바르지 않습니다.",
+  "Ring MAC address is invalid.": "링 MAC 주소가 올바르지 않습니다.",
+  "Each device must have a different MAC address.": "기기마다 MAC 주소가 달라야 합니다.",
+  "Saved. Continuing...": "저장했습니다. 계속하는 중...",
+  "Saved device addresses.": "기기 주소를 저장했습니다.",
+  "Discovery is only available on Android.": "기기 검색은 Android에서만 할 수 있습니다.",
 };
 
 /** Gesture glyphs (ui/gestures.ts) spelled out in Korean hints, where words read better than the glyphs. */
