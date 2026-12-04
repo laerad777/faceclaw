@@ -32,6 +32,7 @@ import * as frameTimings from "../../native/frame-timings";
 import { playWorkerBuzzerSequence } from "../../native/worker-buzzer";
 import { getActiveDisplay } from "../../native/active-display";
 import { getStringSetting, setStringSetting } from "../../native/settings-store";
+import { tr, trFormat, trHints, uiLanguage, type UiLanguage } from "../../i18n/ko";
 import { buildSoundSequencePayload, type Step } from "../../ui/sound-effects";
 import { loadSoundEnabled, saveSoundEnabled } from "../../ui/sound-setting";
 import { type MenuItem } from "../../ui/menu";
@@ -498,7 +499,7 @@ function windowMenuItems(window: PinballWindow): MenuItem[] {
       },
     },
     {
-      label: window.soundOn ? "Sound: on" : "Sound: off",
+      label: trFormat("Sound: {0}", tr(window.soundOn ? "On" : "Off").toLowerCase()),
       onSelect: (ctx) => {
         ctx.stack.pop();
         window.soundOn = !window.soundOn;
@@ -914,11 +915,12 @@ function ballDrained(window: PinballWindow): void {
 
 // --- Painting ---------------------------------------------------------------
 
-let staticBackground: { image: GrayImage; width: number; view: TableView } | null = null;
+let staticBackground: { image: GrayImage; width: number; view: TableView; language: UiLanguage } | null = null;
 
 /** Everything that never changes: walls, guides, slings, outlines, labels. */
 function getStaticBackground(window: PinballWindow, view: TableView): GrayImage {
-  if (staticBackground && staticBackground.width === window.viewportWidth
+  const language = uiLanguage();
+  if (staticBackground && staticBackground.width === window.viewportWidth && staticBackground.language === language
     && staticBackground.view.scale === view.scale && staticBackground.view.height === view.height) {
     return staticBackground.image;
   }
@@ -932,9 +934,9 @@ function getStaticBackground(window: PinballWindow, view: TableView): GrayImage 
   const panel = panelLayout(view);
   const panelX = onScreen(view, PANEL_X);
   ["Score", "Ball", "High"].forEach((label, index) => {
-    image.drawText(smallFont, panelX + panel.stats[index]!.x, panel.stats[index]!.y, label, 140);
+    image.drawText(smallFont, panelX + panel.stats[index]!.x, panel.stats[index]!.y, tr(label), 140);
   });
-  staticBackground = { image, width: window.viewportWidth, view };
+  staticBackground = { image, width: window.viewportWidth, view, language };
   return image;
 }
 
@@ -1022,14 +1024,14 @@ function paintContent(window: PinballWindow): GrayImage {
   paintPanel(image, window, view);
 
   if (window.toastUntilMs > now && window.toast) {
-    drawCenteredIn(image, mediumFont, onScreen(view, LEFT), onScreen(view, LANE_X - LEFT), onScreen(view, 150), window.toast, 245);
+    drawCenteredIn(image, mediumFont, onScreen(view, LEFT), onScreen(view, LANE_X - LEFT), onScreen(view, 150), tr(window.toast), 245);
   }
   if (window.phase === "paused") {
-    paintDialog(image, view, "PAUSED", [`${GESTURE_CLICK} resume`, `${GESTURE_DOUBLE_CLICK} leave`]);
+    paintDialog(image, view, tr("PAUSED"), [trFormat("{0} resume", GESTURE_CLICK), trFormat("{0} leave", GESTURE_DOUBLE_CLICK)]);
   } else if (window.phase === "game-over") {
-    paintDialog(image, view, "GAME OVER", [
-      `score ${window.score}`,
-      `${GESTURE_CLICK} new game`,
+    paintDialog(image, view, tr("GAME OVER"), [
+      trFormat("score {0}", window.score),
+      trFormat("{0} new game", GESTURE_CLICK),
     ]);
   }
   return centeredInViewport(window, image);
@@ -1069,11 +1071,11 @@ function paintPanel(image: GrayImage, window: PinballWindow, view: TableView): v
 
   const [hintA, hintB] = panel.hintYs as [number, number];
   if (window.phase === "playing" && window.ballState === "ready") {
-    image.drawText(smallFont, panelX, hintA, `${GESTURE_SCROLL} power   ${GESTURE_CLICK} launch`, 115);
-    image.drawText(smallFont, panelX, hintB, `${GESTURE_DOUBLE_CLICK} pause`, 115);
+    image.drawText(smallFont, panelX, hintA, trFormat("{0} power   {1} launch", GESTURE_SCROLL, GESTURE_CLICK), 115);
+    image.drawText(smallFont, panelX, hintB, trHints(`${GESTURE_DOUBLE_CLICK} pause`), 115);
   } else {
-    image.drawText(smallFont, panelX, hintA, "Touch ring: both flippers", 115);
-    image.drawText(smallFont, panelX, hintB, `${GESTURE_DOUBLE_CLICK} pause`, 115);
+    image.drawText(smallFont, panelX, hintA, tr("Touch ring: both flippers"), 115);
+    image.drawText(smallFont, panelX, hintB, trHints(`${GESTURE_DOUBLE_CLICK} pause`), 115);
   }
 }
 

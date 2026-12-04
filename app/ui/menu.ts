@@ -388,6 +388,7 @@ export class MenuLayer implements Layer {
       width: DEFAULT_MENU_WIDTH,
     },
     public readonly paintOverBase = false,
+    private readonly titleOptions: { rawTitle?: boolean } = {},
   ) {
     this.menu = new Menu<MenuItem>({
       items,
@@ -480,7 +481,7 @@ export class MenuLayer implements Layer {
       else image.drawRoundedRect(x, y, width, height, 72);
     }
     if (this.title) {
-      const title = tr(this.title);
+      const title = this.titleOptions.rawTitle ? this.title : tr(this.title);
       image.drawText(font, x + MENU_ROW_INSET, y + 8,
         uiLanguage() === "ko" ? truncateText(font, title, width - 2 * MENU_ROW_INSET) : title, 220);
     }
@@ -515,7 +516,7 @@ export class MenuLayer implements Layer {
     let fixedTop = padding.top;
     if (this.title) {
       const titleY = padding.top + PAGE_TITLE_OFFSET_Y;
-      image.drawText(font, x + MENU_ROW_TEXT_INSET, titleY, tr(this.title), 220);
+      image.drawText(font, x + MENU_ROW_TEXT_INSET, titleY, this.titleOptions.rawTitle ? this.title : tr(this.title), 220);
       top = fixedTop = titleY + menuTitleHeight(font) + PAGE_TITLE_GAP;
     }
     let bottom = height;

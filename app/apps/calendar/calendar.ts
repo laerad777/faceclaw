@@ -11,6 +11,7 @@ import { lineStep } from "../../ui/metrics";
 import type { Viewport } from "../../ui/viewport";
 import { formatHourMinute, MONTH_ABBREVIATIONS, WEEKDAY_ABBREVIATIONS } from "../../util/date-util";
 import { carriedOverLabel, listingDayMs, spanLabel, spansDays, type DayEvent } from "./event-days";
+import { koreanDate, tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 
 /** How far a row's text sits inside its selection box; the title lines up with it. */
 const ROW_TEXT_INSET = 10;
@@ -65,17 +66,17 @@ export class CalendarLayer implements Layer {
     const titleY = padding.top + TITLE_OFFSET_Y;
 
     if (!hasCalendarPermission()) {
-      image.drawText(font, titleX, titleY, "Calendar", 220);
+      image.drawText(font, titleX, titleY, tr("Calendar"), 220);
       this.paintPermissionPrompt(image, font, viewport);
       return image;
     }
 
     const events = readUpcomingEvents(MAX_EVENTS);
     if (!events.length) {
-      image.drawText(font, titleX, titleY, "Calendar", 220);
+      image.drawText(font, titleX, titleY, tr("Calendar"), 220);
       const state = getCalendarReadState();
-      image.drawText(font, titleX + MESSAGE_INDENT, padding.top + MESSAGE_OFFSET_Y, state === "loading" ? "Loading calendar..."
-        : state === "error" ? "Calendar unavailable. Try again shortly." : "No upcoming events.", 190);
+      image.drawText(font, titleX + MESSAGE_INDENT, padding.top + MESSAGE_OFFSET_Y, tr(state === "loading" ? "Loading calendar..."
+        : state === "error" ? "Calendar unavailable. Try again shortly." : "No upcoming events."), 190);
       return image;
     }
 
@@ -92,7 +93,7 @@ export class CalendarLayer implements Layer {
     // (composited above raster fills), so a fixed title would show through
     // rows scrolled over it.
     if (titleY - scrollY + font.lineHeight > 0) {
-      image.drawText(font, titleX, titleY - scrollY, "Calendar", 220);
+      image.drawText(font, titleX, titleY - scrollY, tr("Calendar"), 220);
     }
     const rowWidth = width - padding.left - padding.right;
     let cursorY = listTop - scrollY;
@@ -123,7 +124,7 @@ export class CalendarLayer implements Layer {
 
   private paintPermissionPrompt(image: GrayImage, font: UiFont, viewport: Viewport): void {
     const { width, height, padding } = viewport;
-    const message = "Grant calendar permission on your phone to see your events on the glasses.";
+    const message = tr("Grant calendar permission on your phone to see your events on the glasses.");
     // Indented under the title, and as far short of the right padding.
     const indent = ROW_TEXT_INSET + MESSAGE_INDENT;
     const x = padding.left + indent;
@@ -135,7 +136,7 @@ export class CalendarLayer implements Layer {
     for (let index = 0; index < Math.min(lines.length, maxLines); index++) {
       image.drawText(font, x, top + index * lineStep(font), lines[index]!, 190);
     }
-    image.drawText(font, x, hintY, `${GESTURE_CLICK} request`, 110);
+    image.drawText(font, x, hintY, trHints(`${GESTURE_CLICK} request`), 110);
   }
 }
 
@@ -151,7 +152,7 @@ function buildEventRows(font: UiFont, events: CalendarEvent[]): EventRow[] {
     previousDayKey = dayKey;
 
     const lines: string[] = [];
-    lines.push(`${eventTimeLabel(event, nowMs)}  ${event.title || "(untitled)"}`);
+    lines.push(`${eventTimeLabel(event, nowMs)}  ${event.title || tr("(untitled)")}`);
     if (spansDays(event)) {
       lines.push(spanLabel(event));
     }
@@ -226,9 +227,10 @@ export function dayHeaderLabel(timestampMs: number): string {
   const now = new Date();
   const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const dayDelta = Math.round((midnight(date) - midnight(now)) / (24 * 60 * 60 * 1000));
-  const base = `${WEEKDAY_ABBREVIATIONS[date.getDay()]} ${date.getDate()} ${MONTH_ABBREVIATIONS[date.getMonth()]}`;
-  if (dayDelta === 0) return `Today  ${base}`;
-  if (dayDelta === 1) return `Tomorrow  ${base}`;
+  const base = uiLanguage() === "ko" ? koreanDate(date, "short")
+    : `${WEEKDAY_ABBREVIATIONS[date.getDay()]} ${date.getDate()} ${MONTH_ABBREVIATIONS[date.getMonth()]}`;
+  if (dayDelta === 0) return trFormat("Today  {0}", base);
+  if (dayDelta === 1) return trFormat("Tomorrow  {0}", base);
   return base;
 }
 
@@ -241,6 +243,6 @@ export function formatEventTime(timestampMs: number): string {
  * for a timed event carried over from an earlier day, when it ends ("Until 02:00").
  */
 export function eventTimeLabel(event: DayEvent, nowMs: number): string {
-  if (event.allDay) return "All day";
+  if (event.allDay) return tr("All day");
   return carriedOverLabel(event, nowMs, formatEventTime) ?? formatEventTime(event.startMs);
 }

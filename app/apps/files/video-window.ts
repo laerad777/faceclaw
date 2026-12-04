@@ -1,6 +1,7 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
 import { truncateText, wrapText } from "../../graphics/textwrap";
+import { tr, trFormat } from "../../i18n/ko";
 import { PHOTO_GAMMA } from "../../native/image-files";
 import { probeVideo, VideoPlayer, type VideoInfo, type VideoPlaybackState } from "../../native/video-player";
 import { ConfigSettingBoolean, ConfigSettingEnum } from "../../ui/dashboard-settings";
@@ -32,7 +33,7 @@ export const videoSizeSetting = new ConfigSettingEnum<VideoSize>({
   storageKey: "video.size",
   defaultValue: "large",
   values: VIDEO_SIZES,
-  formatValue: videoSizeLabel,
+  formatValue: (size) => tr(videoSizeLabel(size)),
 });
 
 export const videoAudioSetting = new ConfigSettingBoolean({
@@ -241,11 +242,11 @@ class VideoSettingsLayer implements Layer {
 
     const info = this.session.info;
     const errors: string[] = [];
-    if (!info) errors.push(`Can't play this video: ${(this.session.probe as { error: string }).error}`);
-    if (this.session.error) errors.push(`Playback stopped: ${this.session.error}`);
+    if ("error" in this.session.probe) errors.push(trFormat("Can't play this video: {0}", this.session.probe.error));
+    if (this.session.error) errors.push(trFormat("Playback stopped: {0}", this.session.error));
     if (info) {
-      const facts = [`${info.width}x${info.height}`, formatMediaTime(info.durationMs), info.hasAudio ? "sound" : "no sound"];
-      image.drawText(font, textX, y, facts.join(" · "), 130);
+      const facts = [`${info.width}x${info.height}`, formatMediaTime(info.durationMs), tr(info.hasAudio ? "sound" : "no sound")];
+      image.drawText(font, textX, y, facts.join(tr(" · ")), 130);
       y += step;
     }
     for (const error of errors) {
@@ -312,7 +313,7 @@ class VideoSettingsLayer implements Layer {
         // The picture size this choice gets in its own band (full screen plays in the tall window).
         const rect = this.session.rectFor(size, appViewportSize(videoHeightMode(size)));
         drawRightValueMenuItem(image, font, textX, y, textWidth, "Size",
-          `${videoSizeLabel(size)} ${rect.width}x${rect.height}`);
+          `${videoSizeSetting.displayValue(size)} ${rect.width}x${rect.height}`);
         return;
       }
       case "audio": {
@@ -326,7 +327,9 @@ class VideoSettingsLayer implements Layer {
         return;
       case "play": {
         const resumeMs = this.session.resumeMs;
-        const label = item.fromStart ? "Play from start" : resumeMs > 0 ? `Resume from ${formatMediaTime(resumeMs)}` : "Play";
+        const label = resumeMs > 0 && !item.fromStart
+          ? trFormat("Resume from {0}", formatMediaTime(resumeMs))
+          : tr(item.fromStart ? "Play from start" : "Play");
         image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, label, selected ? 255 : 200);
         return;
       }
@@ -396,7 +399,7 @@ class VideoPlaybackLayer implements Layer {
     const font = getDefaultSmallFont();
     const duration = this.session.info?.durationMs ?? 0;
     const position = this.session.positionMs();
-    const text = loading ? "Loading..." : `Paused ${formatMediaTime(position)} / ${formatMediaTime(duration)}`;
+    const text = loading ? tr("Loading...") : trFormat("Paused {0} / {1}", formatMediaTime(position), formatMediaTime(duration));
     const boxWidth = Math.min(image.width - 8, font.measureText(text) + 24);
     const boxHeight = font.lineHeight + 14;
     const rect = this.rect;

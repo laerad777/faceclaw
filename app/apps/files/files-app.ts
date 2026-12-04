@@ -4,6 +4,7 @@ import { installFontFile, isFontInstalled } from "../../graphics/installed-fonts
 import { isDecodableImageFile } from "../../native/image-files";
 import { isMicRecordingFile } from "../../native/mic-recording";
 import { isPlayableVideoFile } from "../../native/video-player";
+import { tr } from "../../i18n/ko";
 import { readEvenHubPackageManifest } from "../evenhub/installed-apps";
 import { EvenHubPermissionDialogLayer } from "../evenhub/permission-dialog";
 import { FileBrowserLayer } from "./file-browser";
@@ -186,7 +187,7 @@ function fileOpenActions(entry: DirectoryEntry, options: FilesAppOptions): FileI
         onSelect: (ctx) => {
           const text = readTextFile(entry.path);
           ctx.stack.pop();
-          ctx.stack.push(new TextViewerLayer(text ?? "(could not read file)", entry.name));
+          ctx.stack.push(new TextViewerLayer(text ?? tr("(could not read file)"), entry.name));
         },
       },
       {
@@ -194,7 +195,7 @@ function fileOpenActions(entry: DirectoryEntry, options: FilesAppOptions): FileI
         onSelect: (ctx) => {
           const text = readTextFile(entry.path);
           ctx.stack.pop();
-          options.openDocumentWindow(entry.name, text ?? "(could not read file)");
+          options.openDocumentWindow(entry.name, text ?? tr("(could not read file)"));
         },
       },
     ];

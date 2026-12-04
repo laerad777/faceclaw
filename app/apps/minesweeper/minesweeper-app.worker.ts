@@ -28,6 +28,7 @@ import { getStringSetting, setStringSetting } from "../../native/settings-store"
 import * as frameTimings from "../../native/frame-timings";
 import { playWorkerBuzzerSequence } from "../../native/worker-buzzer";
 import { getActiveDisplay } from "../../native/active-display";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 import { buildSoundSequencePayload, type Step } from "../../ui/sound-effects";
 import { loadSoundEnabled, saveSoundEnabled } from "../../ui/sound-setting";
 import { type MenuItem } from "../../ui/menu";
@@ -332,7 +333,7 @@ function windowMenuItems(window: MinesweeperWindow): MenuItem[] {
       },
     },
     {
-      label: `Difficulty: ${DIFFICULTIES[window.difficultyIndex]!.name} → ${nextDifficulty.name}`,
+      label: trFormat("Difficulty: {0} → {1}", tr(DIFFICULTIES[window.difficultyIndex]!.name), tr(nextDifficulty.name)),
       onSelect: (ctx) => {
         ctx.stack.pop();
         window.difficultyIndex = (window.difficultyIndex + 1) % DIFFICULTIES.length;
@@ -342,7 +343,7 @@ function windowMenuItems(window: MinesweeperWindow): MenuItem[] {
       },
     },
     {
-      label: window.soundOn ? "Sound: on" : "Sound: off",
+      label: trFormat("Sound: {0}", tr(window.soundOn ? "On" : "Off").toLowerCase()),
       onSelect: (ctx) => {
         ctx.stack.pop();
         window.soundOn = !window.soundOn;
@@ -709,9 +710,9 @@ function paintContent(window: MinesweeperWindow): GrayImage {
   if (window.phase === "paused") {
     // Hide the board so pausing can't be used to study it off the clock.
     const middle = board.y + Math.round(boardHeight / 2);
-    drawCenteredIn(image, mediumFont, board.x, boardWidth, middle - 37, "PAUSED", 230);
-    drawCenteredIn(image, smallFont, board.x, boardWidth, middle + 3, `${GESTURE_CLICK} resume`, 150);
-    drawCenteredIn(image, smallFont, board.x, boardWidth, middle + 23, `${GESTURE_DOUBLE_CLICK} leave`, 150);
+    drawCenteredIn(image, mediumFont, board.x, boardWidth, middle - 37, tr("PAUSED"), 230);
+    drawCenteredIn(image, smallFont, board.x, boardWidth, middle + 3, trFormat("{0} resume", GESTURE_CLICK), 150);
+    drawCenteredIn(image, smallFont, board.x, boardWidth, middle + 23, trFormat("{0} leave", GESTURE_DOUBLE_CLICK), 150);
   } else {
     paintBoard(image, window, board);
   }
@@ -816,24 +817,24 @@ function paintPanel(image: GrayImage, window: MinesweeperWindow, board: BoardOri
   const over = window.phase === "won" || window.phase === "lost";
   const layout = panelLayout(board.cell, smallFont.lineHeight, mediumFont.lineHeight, over);
   const valueFont = layout.largeValues ? largeFont : mediumFont;
-  drawStat(image, valueFont, x + layout.mines.x, board.y + layout.mines.y, "Mines", String(mineCount(window) - window.flagCount));
-  drawStat(image, valueFont, x + layout.time.x, board.y + layout.time.y, "Time", formatElapsed(elapsedMs(window)));
+  drawStat(image, valueFont, x + layout.mines.x, board.y + layout.mines.y, tr("Mines"), String(mineCount(window) - window.flagCount));
+  drawStat(image, valueFont, x + layout.time.x, board.y + layout.time.y, tr(uiLanguage() === "ko" ? "Elapsed time" : "Time"), formatElapsed(elapsedMs(window)));
   if (layout.difficultyY !== null) {
-    image.drawText(smallFont, x, board.y + layout.difficultyY, DIFFICULTIES[window.difficultyIndex]!.name, 140);
+    image.drawText(smallFont, x, board.y + layout.difficultyY, tr(DIFFICULTIES[window.difficultyIndex]!.name), 140);
   }
 
   const [hintA, hintB] = layout.hintYs.map((y) => board.y + y) as [number, number];
   if (over) {
     const [resultY, lineA, lineB] = layout.resultYs.map((y) => board.y + y) as [number, number, number];
-    image.drawText(mediumFont, x, resultY, window.phase === "won" ? "CLEARED!" : "BOOM!", 250);
-    image.drawText(smallFont, x, lineA, `${GESTURE_CLICK} new game`, 150);
-    image.drawText(smallFont, x, lineB, `${GESTURE_LONG_PRESS} menu`, 150);
+    image.drawText(mediumFont, x, resultY, tr(window.phase === "won" ? "CLEARED!" : "BOOM!"), 250);
+    image.drawText(smallFont, x, lineA, trFormat("{0} new game", GESTURE_CLICK), 150);
+    image.drawText(smallFont, x, lineB, trHints(`${GESTURE_LONG_PRESS} menu`), 150);
   } else if (window.selectMode === "row") {
-    image.drawText(smallFont, x, hintA, `${GESTURE_SCROLL} row   ${GESTURE_CLICK} pick`, 115);
-    image.drawText(smallFont, x, hintB, `${GESTURE_DOUBLE_CLICK} pause`, 115);
+    image.drawText(smallFont, x, hintA, trFormat("{0} row   {1} pick", GESTURE_SCROLL, GESTURE_CLICK), 115);
+    image.drawText(smallFont, x, hintB, trHints(`${GESTURE_DOUBLE_CLICK} pause`), 115);
   } else {
-    image.drawText(smallFont, x, hintA, `${GESTURE_SCROLL} cell   ${GESTURE_CLICK} dig`, 115);
-    image.drawText(smallFont, x, hintB, `${GESTURE_LONG_PRESS} flag   ${GESTURE_DOUBLE_CLICK} rows`, 115);
+    image.drawText(smallFont, x, hintA, trFormat("{0} cell   {1} dig", GESTURE_SCROLL, GESTURE_CLICK), 115);
+    image.drawText(smallFont, x, hintB, trFormat("{0} flag   {1} rows", GESTURE_LONG_PRESS, GESTURE_DOUBLE_CLICK), 115);
   }
 }
 

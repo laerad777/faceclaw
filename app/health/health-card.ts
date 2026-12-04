@@ -11,17 +11,18 @@ export type HealthCardData =
  * a RayNeo iO's 269 x 109); a value takes the medium font where its cell has
  * the width and height for it. `pad` is the card's padding.
  */
-export function drawHealthCard(image: GrayImage, data: HealthCardData, small: UiFont, medium: UiFont, pad: number): void {
-  image.drawText(small, pad, pad, "Health", 180);
-  const today = "Today";
+export function drawHealthCard(image: GrayImage, data: HealthCardData, small: UiFont, medium: UiFont, pad: number,
+  tr: (source: string) => string = (source) => source): void {
+  image.drawText(small, pad, pad, tr("Health"), 180);
+  const today = tr("Today");
   image.drawText(small, image.width - pad - small.measureText(today), pad, today, 130);
 
   const top = pad + small.lineHeight + 6;
   if (data.kind !== "live") {
-    const title = data.kind === "fixture" ? "Sample data"
-      : data.kind === "error" ? "Health unavailable" : "No health data today";
-    const subtitle = data.kind === "fixture" ? "Open Health for details"
-      : data.kind === "error" ? "Open Health to retry" : "Open Health to sync";
+    const title = tr(data.kind === "fixture" ? "Sample data"
+      : data.kind === "error" ? "Health unavailable" : "No health data today");
+    const subtitle = tr(data.kind === "fixture" ? "Open Health for details"
+      : data.kind === "error" ? "Open Health to retry" : "Open Health to sync");
     const font = medium.measureText(title) <= image.width - pad * 2 ? medium : small;
     const y = Math.round(top + (image.height - pad - top - font.lineHeight - small.lineHeight - 6) / 2);
     const text = truncateText(font, title, image.width - pad * 2);
@@ -48,9 +49,10 @@ export function drawHealthCard(image: GrayImage, data: HealthCardData, small: Ui
     const left = pad + Math.floor((index % 3) * columnWidth);
     const y = top + Math.floor(Math.floor(index / 3) * rowHeight);
     const width = Math.floor(columnWidth) - 6;
+    const shownLabel = tr(label);
     const font = medium.measureText(value) <= width
       && small.lineHeight + 2 + medium.lineHeight <= rowHeight - 2 ? medium : small;
-    const fittedLabel = label === "Cal (kcal)" && small.measureText(label) > width ? "kcal" : label;
+    const fittedLabel = label === "Cal (kcal)" && small.measureText(shownLabel) > width ? "kcal" : shownLabel;
     image.drawText(small, left, y, truncateText(small, fittedLabel, width), 140);
     image.drawText(font, left, y + small.lineHeight + 2, truncateText(font, value, width), 235);
   });

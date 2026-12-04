@@ -1,4 +1,5 @@
 import { type AppContext, type AppDefinition } from "../app-definition";
+import { tr } from "../../i18n/ko";
 import { openEvenHubPackage } from "../evenhub";
 import {
   installEvenHubPackageFile,
@@ -77,7 +78,7 @@ const filesApp: AppDefinition = {
         openEhpkApp: (path) => {
           void openEvenHubPackage(ctx, path).catch((error) => {
             ctx.appendLog(`evenhub launch failed: ${error}`);
-            openTextDocumentWindow(ctx, 'Could not run app', String(error));
+            openTextDocumentWindow(ctx, tr("Could not run app"), String(error));
           });
         },
         installEhpkApp: async (path) => {

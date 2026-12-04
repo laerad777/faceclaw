@@ -165,13 +165,13 @@ function screenFixture() {
     'graphics/textwrap': { truncateText: (_font, text) => text, wrapText: (_font, text) => [text] },
     'native/calendar': f.api, 'native/calendar-permissions': f.permissions, 'ui/metrics': { lineStep: () => 14 },
     'ui/dashboard-settings': { timeFormatSetting: { get: () => '24h' } }, 'ui/gestures': { GESTURE_CLICK: 'Tap' },
+    'i18n/ko': englishCopy,
     'util/numeric-util': { clamp: (n, min, max) => Math.max(min, Math.min(max, n)) }, 'util/date-util': dateUtil,
   };
   const modules = depth => Object.fromEntries(Object.entries(common).map(([key, value]) => [depth + key, value]));
-  const eventDays = load('app/apps/calendar/event-days.ts', { '../../util/date-util': dateUtil });
+  const eventDays = load('app/apps/calendar/event-days.ts', { '../../util/date-util': dateUtil, '../../i18n/ko': englishCopy });
   const calendar = load('app/apps/calendar/calendar.ts', { ...modules('../../'), './event-days': eventDays }, f.clock);
   const widget = load('app/apps/glanceboard/widgets/calendar-widget.ts', {
-    '../../../i18n/ko': englishCopy,
     ...modules('../../../'), '../../calendar/calendar': calendar, '../../calendar/event-days': eventDays,
     '../glance-font': { glanceFont: { small: () => font, medium: () => font } },
   }, { ...f.clock, setInterval: fn => { timers.set(++nextTimer, fn); return nextTimer; }, clearInterval: id => timers.delete(id) });

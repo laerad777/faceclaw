@@ -17,6 +17,7 @@
  * phone (dismiss / snooze) into its own state.
  */
 import { ConfigSettingBoolean, ConfigSettingEnum, timeFormatSetting } from "../../ui/dashboard-settings";
+import { tr, trFormat } from "../../i18n/ko";
 import { getStringSetting, setStringSetting } from "../../native/settings-store";
 import {
   acknowledgePhoneAlarm,
@@ -97,7 +98,7 @@ export const timersSnoozeSetting = new ConfigSettingEnum<SnoozeMinutes>({
   storageKey: "timers.snoozeMinutes",
   defaultValue: "10",
   values: ["5", "10", "15"],
-  formatValue: (value) => `${value} min`,
+  formatValue: (value) => trFormat("{0} min", value),
 });
 
 export type RingingItem = { kind: "timer"; timer: CountdownTimer } | { kind: "alarm"; alarm: Alarm };
@@ -223,7 +224,7 @@ export class TimerEngine {
       this.state.alarms.some((alarm) => alarm.enabled) ||
       this.state.timers.some((timer) => timer.endsAtMs !== null && timer.rungAtMs === null);
     if (!armed) return "";
-    return `The phone may not ring for alarms: ${this.reliabilityIssues[0]!.message}`;
+    return trFormat("The phone may not ring for alarms: {0}", tr(this.reliabilityIssues[0]!.message));
   }
 
   /** Open the system screen for the most serious fixable issue, if any. */
@@ -517,7 +518,7 @@ export class TimerEngine {
       // its own schedule; only a fresh expiry starts the phone flow here.
       const late = now - timer.rungAtMs > RING_GRACE_MS;
       if (!late) {
-        ringPhoneAlarm(timer.id, "Timer finished", timerNotificationText(timer), "timer", snoozeMinutes());
+        ringPhoneAlarm(timer.id, tr("Timer finished"), timerNotificationText(timer), "timer", snoozeMinutes());
         this.startRinging({ kind: "timer", timer });
       }
     }
@@ -536,7 +537,7 @@ export class TimerEngine {
         if (alarm.days === 0) alarm.enabled = false;
         this.schedulePhoneAlarm(alarm);
       } else {
-        ringPhoneAlarm(alarm.id, "Alarm", alarmNotificationText(alarm), "alarm", snoozeMinutes());
+        ringPhoneAlarm(alarm.id, tr("Alarm"), alarmNotificationText(alarm), "alarm", snoozeMinutes());
         this.startRinging({ kind: "alarm", alarm });
       }
     }
@@ -628,7 +629,7 @@ export class TimerEngine {
 
   private schedulePhoneNotification(timer: CountdownTimer): void {
     if (timer.endsAtMs === null) return;
-    schedulePhoneAlarm(timer.id, timer.endsAtMs, "Timer finished", timerNotificationText(timer), "timer", snoozeMinutes());
+    schedulePhoneAlarm(timer.id, timer.endsAtMs, tr("Timer finished"), timerNotificationText(timer), "timer", snoozeMinutes());
   }
 
   /** (Re)arm or cancel the phone alarm for an alarm's next occurrence. */
@@ -638,7 +639,7 @@ export class TimerEngine {
       cancelPhoneAlarm(alarm.id);
       return;
     }
-    schedulePhoneAlarm(alarm.id, due, "Alarm", alarmNotificationText(alarm), "alarm", snoozeMinutes());
+    schedulePhoneAlarm(alarm.id, due, tr("Alarm"), alarmNotificationText(alarm), "alarm", snoozeMinutes());
   }
 
   // -------------------------------------------------------------------------
@@ -675,13 +676,13 @@ function snoozeMinutes(): number {
 }
 
 function timerNotificationText(timer: CountdownTimer): string {
-  const duration = formatDurationWords(timer.durationMs);
-  return timer.label ? `${timer.label} (${duration}) is up` : `${duration} timer is up`;
+  const duration = formatDurationWords(timer.durationMs, trFormat);
+  return timer.label ? trFormat("{0} ({1}) is up", timer.label, duration) : trFormat("{0} timer is up", duration);
 }
 
 function alarmNotificationText(alarm: Alarm): string {
   const time = formatTimeOfDay(alarm.hour, alarm.minute, timeFormatSetting.get() === "12h");
-  return alarm.label ? `${time} · ${alarm.label}` : time;
+  return alarm.label ? trFormat("{0} · {1}", time, alarm.label) : time;
 }
 
 /** Remaining time of the timer that ends soonest, for the tray icon; null when none runs. */
