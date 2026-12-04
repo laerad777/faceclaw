@@ -377,7 +377,7 @@ export class NightscoutLayer implements Layer {
       {
         text: "", shade: 150,
         fields: [
-          { text: "Pump" },
+          { text: tr("Pump") },
           { text: nightscout.reservoirUnits === null ? "--U" : `${Math.round(nightscout.reservoirUnits)}U`, warning: alerts.cartridge },
           { text: nightscout.batteryVoltage === null ? "--V" : `${nightscout.batteryVoltage.toFixed(2)}V`, warning: alerts.battery },
           { text: nightscout.pumpStatus || "--" },
