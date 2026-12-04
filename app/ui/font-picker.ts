@@ -41,7 +41,9 @@ const ROW_TEXT_INSET = 10;
 /** The title: below the window's top padding, and the gap under its line. */
 const TITLE_OFFSET_Y = 2;
 const TITLE_GAP = 10;
+/** The preview's sample (English source, through tr()), and the shorter one for a narrow preview. */
 const PREVIEW_TEXT = "The quick brown fox jumps over 0123456789";
+const SHORT_PREVIEW_TEXT = "The quick brown fox 0123";
 const INHERIT_UI_FONT_LABEL = "Same as UI font";
 const UI_BITMAP_FACES: FontPickerOptions["bitmapFaces"] = [
   { face: "terminus", label: "Terminus" },
@@ -161,8 +163,9 @@ export class FontPickerLayer implements Layer {
     if (previewTop + 8 + preview.lineHeight + 6 + font.lineHeight <= bottom) {
       this.menu.paint(image, { x: rowX - ROW_TEXT_INSET, y: rowsTop, width: rowWidth + 2 * ROW_TEXT_INSET, height: rowsHeight }, focused);
       image.drawLine(rowX - ROW_TEXT_INSET, previewTop, rowX + rowWidth + ROW_TEXT_INSET, previewTop, 60);
+      const sampleText = tr(PREVIEW_TEXT);
       const sample =
-        preview.measureText(PREVIEW_TEXT) <= rowWidth + 2 * ROW_TEXT_INSET ? PREVIEW_TEXT : "The quick brown fox 0123";
+        preview.measureText(sampleText) <= rowWidth + 2 * ROW_TEXT_INSET ? sampleText : tr(SHORT_PREVIEW_TEXT);
       preview.drawText(image, rowX - 4, previewTop + 8, sample, 230);
       image.drawText(font, rowX - 4, previewTop + 8 + preview.lineHeight + 6, info, 110);
       return image;
@@ -175,7 +178,7 @@ export class FontPickerLayer implements Layer {
     const dividerX = rowX + columnWidth + 2 * ROW_TEXT_INSET;
     image.drawLine(dividerX, rowsTop, dividerX, Math.min(rowsTop + rowsHeight, bottom), 60);
     const previewX = dividerX + 12;
-    const lines = wrapText(preview, PREVIEW_TEXT, width - padding.right - previewX);
+    const lines = wrapText(preview, tr(PREVIEW_TEXT), width - padding.right - previewX);
     const infoY = bottom - font.lineHeight;
     let y = rowsTop + 4;
     for (const line of lines) {
@@ -264,7 +267,7 @@ export class FontPickerLayer implements Layer {
     }
     for (const bitmap of this.options.bitmapFaces) {
       items.push({
-        label: `${bitmap.label} (bitmap)`,
+        label: trFormat("{0} (bitmap)", bitmap.label),
         onSelect: (innerCtx) => {
           this.draft = { kind: "bitmap", face: bitmap.face };
           innerCtx.stack.pop();

@@ -1,5 +1,6 @@
 import { GrayImage, imageFromAsciiArt, type UiFont } from "../graphics/image";
 import { truncateText } from "../graphics/textwrap";
+import { tr } from "../i18n/ko";
 import { voiceControlBridge, type VoiceEventSource } from "../native/voice-control";
 import { lineStep } from "./metrics";
 import type { Edges } from "./viewport";
@@ -101,11 +102,12 @@ export class MicLevelMeter {
 
 /**
  * The one-line header of the listening views (Transcribe, Translate):
- * "Title · status", the status truncated to fit, then the mic level meter at
- * the line's end when one is given (while listening), with the recording
- * circle before it while the audio it shows is being saved. It spans the
- * image inside `padding`, the padding suggested for the window's edges
- * (viewport.ts). Returns the y at which the view's body starts.
+ * "Title · status", the title English source drawn through tr() and the
+ * status truncated to fit, then the mic level meter at the line's end when
+ * one is given (while listening), with the recording circle before it while
+ * the audio it shows is being saved. It spans the image inside `padding`, the
+ * padding suggested for the window's edges (viewport.ts). Returns the y at
+ * which the view's body starts.
  */
 export function paintListeningHeader(
   image: GrayImage,
@@ -132,9 +134,10 @@ export function paintListeningHeader(
       textRight = iconX - METER_GAP;
     }
   }
-  image.drawText(font, x, y, title, TITLE_GRAY);
+  const shownTitle = tr(title);
+  image.drawText(font, x, y, shownTitle, TITLE_GRAY);
   if (status) {
-    const statusX = x + Math.ceil(font.measureText(title));
+    const statusX = x + Math.ceil(font.measureText(shownTitle));
     image.drawText(font, statusX, y, truncateText(font, ` · ${status}`, textRight - statusX), STATUS_GRAY);
   }
   return y + lineStep(font) + 2;

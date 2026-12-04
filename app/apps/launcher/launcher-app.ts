@@ -448,7 +448,7 @@ class LauncherFolderLayer implements Layer {
   private drawName(image: GrayImage, x: number, y: number, panelWidth: number): void {
     const font = getDefaultSmallFont();
     image.drawText(font, x + FOLDER_NAME_X, y + FOLDER_BORDER + FOLDER_NAME_Y,
-      truncateText(font, this.name, panelWidth - 2 * FOLDER_NAME_X), FOLDER_NAME_VALUE);
+      truncateText(font, tr(this.name), panelWidth - 2 * FOLDER_NAME_X), FOLDER_NAME_VALUE);
   }
 
   paint(ctx: LayerContext, paintBelow: PaintBelow): GrayImage {

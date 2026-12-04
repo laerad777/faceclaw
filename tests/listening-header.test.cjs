@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { englishCopy } = require('./helpers/i18n.cjs');
 
 const { pcmLevel } = loader()('app/util/audio-level.ts');
 
@@ -11,6 +12,7 @@ function harness() {
     setInterval(fn) { tick = fn; return 1; },
     clearInterval() { tick = null; },
   }, {
+    '../i18n/ko': englishCopy,
     '../native/voice-control': { voiceControlBridge: {
       onMicLevel(listener) { levelListeners.add(listener); return () => levelListeners.delete(listener); },
     } },

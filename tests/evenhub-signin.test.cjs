@@ -9,6 +9,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const { bordered } = require('./helpers/viewport.cjs');
 
 const setting = (initial = '') => {
@@ -42,6 +43,7 @@ const loadStoreLayer = ({ configured = false, api = {} } = {}) => {
     '../../ui/menu-core': require('../.test-build/app/ui/menu-core.js'),
     '../../ui/shell/shell': { shell: { yieldFocusToSidebar() {} } },
     '../../ui/metrics': { lineStep: () => 12 },
+    '../../i18n/ko': englishCopy,
     '../../ui/dashboard-settings': {
       ConfigSettingString: class { constructor(options) { this.value = options.defaultValue ?? ''; }
         get() { return this.value; } set(next) { this.value = next; } },

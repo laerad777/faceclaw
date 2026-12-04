@@ -1459,6 +1459,26 @@ const TABLE: Record<string, string> = {
   "Ready to send": "보낼 준비 됨",
   "Listening on phone\u2026 {0}s": "휴대폰에서 듣는 중... {0}초",
   "Listening on glasses\u2026 {0}s": "안경에서 듣는 중... {0}초",
+
+  // ---- Shell, launcher folders, phone keyboard panel, EvenHub sign-in, font picker ----
+  "Games": "게임",
+  "Prototypes": "프로토타입",
+  "To Assistant": "어시스턴트에게",
+  "To App": "앱에 입력",
+  "Shown on phone and glasses": "휴대폰과 안경에 표시",
+  "Shown on phone only": "휴대폰에만 표시",
+  "Shown on glasses only": "안경에만 표시",
+  "Sign in to browse public apps.": "공개 앱을 둘러보려면 로그인하세요.",
+  "Enter your Even account email and password in the phone app.": "휴대폰 앱에서 Even 계정 이메일과 비밀번호를 입력하세요.",
+  "Signing in...": "로그인하는 중...",
+  "log in": "로그인",
+  "Signed out.": "로그아웃되었습니다.",
+  "Signed out: {0}": "로그아웃되었습니다: {0}",
+  "Email and password are required.": "이메일과 비밀번호를 모두 입력하세요.",
+  "Login failed: {0}": "로그인 실패: {0}",
+  "The quick brown fox jumps over 0123456789": "다람쥐 헌 쳇바퀴에 타고파 0123456789",
+  "The quick brown fox 0123": "다람쥐 헌 쳇바퀴 0123",
+  "{0} (bitmap)": "{0} (비트맵)",
 };
 
 /** Gesture glyphs (ui/gestures.ts) spelled out in Korean hints, where words read better than the glyphs. */
