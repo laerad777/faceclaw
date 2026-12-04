@@ -251,6 +251,7 @@ export class IosPreviewController {
     const launcher = createLauncherWindow({
       actions: this.actions,
       apps: () => launcherEntries(ALL_APPS),
+      builtInApps: ALL_APPS,
       launchApp: id => this.launchApp(id),
       uninstallApp: id => this.uninstallApp(id),
       submitFrame: planes => this.submit(LAUNCHER_SURFACE_ID, planes),
