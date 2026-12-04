@@ -20,7 +20,7 @@ import type { MainPageParts, ShellContext, ShellMode, ShellScreen } from "./cont
 import { createHomeScreen } from "./home-screen.ios";
 import { createRingScreen } from "./ring-screen.ios";
 import { createAppsScreen, createSettingsScreen } from "./settings-screen.ios";
-import { ICON_PT, TOP_ICON_STROKE_PT } from "./tokens";
+import { ICON_PT, TAB_LABEL_MIN_SCALE, TOP_ICON_STROKE_PT } from "./tokens";
 import { icon, text } from "./ui.ios";
 
 type Tab = { mode: ShellMode; label: string };
@@ -111,6 +111,13 @@ export function installForkShell(parts: MainPageParts): Page {
     const cell = new StackLayout();
     cell.className = "a-tab";
     const label = text("", "a-tab-label");
+    // One line, like the system tab bar: past its capped Dynamic Type scale (fork-shell.css)
+    // a long word (어시스턴트) shrinks to its column instead of breaking a syllable per line.
+    label.textWrap = false;
+    label.on("loaded", () => {
+      label.ios.adjustsFontSizeToFitWidth = true;
+      label.ios.minimumScaleFactor = TAB_LABEL_MIN_SCALE;
+    });
     cell.addChild(label);
     const line = new ContentView();
     line.className = "a-tab-line";

@@ -165,7 +165,10 @@ Page.main-page.a-page {
 }
 
 /* ---- tabs: text and the launcher's selection underline ---- */
+/* Tabs grow with Dynamic Type only so far, like the system tab bar (the
+ * VoiceOver label carries the word at any size); see TAB_LABEL_MIN_SCALE. */
 .a-tabs {
+  ios-a11y-max-font-scale: 1.3;
   margin: 0 16;
   border-top-width: 1;
   border-top-color: #4A4A4A;

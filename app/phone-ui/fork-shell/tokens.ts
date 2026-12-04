@@ -33,5 +33,8 @@ export const ICON_COLUMN_PT = 24;
  */
 export const MARK_UNIT_PT = 1.25;
 
+/** How far a tab label may shrink to stay on one line in its quarter of the bar. */
+export const TAB_LABEL_MIN_SCALE = 0.6;
+
 /** On/off switches drawn smaller than UIKit's, about 38 x 17 pt (item 712). */
 export const SWITCH_SCALE = 0.6;
