@@ -1,5 +1,6 @@
 import { EventData, Frame, Observable, View } from "@nativescript/core";
 
+import { tr } from "../i18n/ko";
 import { glassesTypeSetting, type GlassesType } from "../ui/dashboard-settings";
 import { watchAppInstall } from "../native/watch-app-install";
 import { ownsRing, ownsWatch, setOwnsRing, setOwnsWatch, setPreviewOnlyMode } from "./onboarding-state";
@@ -73,11 +74,11 @@ export class OnboardingDevicesViewModel extends Observable {
     const options = OFFER_RAYNEO_IO ? GLASSES_OPTIONS : GLASSES_OPTIONS.filter(({ choice }) => choice !== "rayneo-io");
     return options.map(({ choice, label, description }) => {
       const reason = unavailableReason(choice);
-      const note = reason || description || "";
+      const note = tr(reason || description || "");
       const isSelected = choice === selected;
       return {
         choice,
-        label,
+        label: tr(label),
         selectable: !reason,
         note,
         noteVisibility: note ? "visible" : "collapse",
@@ -122,7 +123,7 @@ export class OnboardingDevicesViewModel extends Observable {
   }
 
   get watchLabel(): string {
-    return global.isIOS ? "Apple Watch" : "Wear OS watch";
+    return global.isIOS ? "Apple Watch" : tr("Wear OS watch");
   }
 
   // ---- installing the watch app, under the watch switch while it's on ----
@@ -130,7 +131,7 @@ export class OnboardingDevicesViewModel extends Observable {
   /** "Installed", or how to install; nothing while the switch is off or no watch is paired. */
   get watchAppNote(): string {
     if (!ownsWatch() || !this.watchApp.visible) return "";
-    return this.watchApp.installed ? "Faceclaw is installed on your watch." : this.watchApp.hint;
+    return this.watchApp.installed ? tr("Faceclaw is installed on your watch.") : this.watchApp.hint;
   }
 
   get watchAppNoteVisibility(): "visible" | "collapse" {

@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
+const { i18n } = require('./helpers/i18n.cjs');
 
 // dashboard-settings.ts over an in-memory settings store (as in brightness-curve.test.cjs).
 function settingsFixture(store = new Map()) {
@@ -13,6 +14,7 @@ function settingsFixture(store = new Map()) {
     // The paired glasses' screen: a RayNeo iO's 220 rows, else a G2's 480.
     if (id.includes('screen-size')) return { screenHeight: () => (store.get('deviceType') === 'rayneo-io' ? 220 : 480) };
     if (id.includes('brightness-curve')) return require('../.test-build/app/g2/brightness-curve.js');
+    if (id.includes('i18n/ko')) return i18n();
     if (id.includes('animation-speed')) return require('../.test-build/app/ui/animation-speed.js');
     return { Layer: class {}, ASSISTANT_MODEL_CHOICES: [] };
   }};

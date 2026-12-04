@@ -5,6 +5,7 @@ import type { GrayImage } from "../../graphics/image";
 import { getDashboardLogo } from "../../graphics/logo";
 import { wrapText } from "../../graphics/textwrap";
 import { FACECLAW_VERSION } from "../../version";
+import { tr, trFormat } from "../../i18n/ko";
 import {
   cancelLocalModelDownload,
   deleteLocalModel,
@@ -531,7 +532,7 @@ function localModelStatusText(): string {
   if (state.status === "ready") return "downloaded";
   if (state.status === "downloading") {
     const pct = state.totalBytes > 0 ? Math.floor((state.bytesDownloaded / state.totalBytes) * 100) : 0;
-    return `${pct}% of ${LOCAL_MODEL_GB}`;
+    return trFormat("{0}% of {1}", pct, LOCAL_MODEL_GB);
   }
   return "not downloaded";
 }
@@ -563,11 +564,16 @@ function systemModelMenuItem(): MenuItem {
 function localModelMenuItem(): MenuItem {
   return {
     label: "On-phone model",
-    description:
-      `${LOCAL_MODEL.label} (${LOCAL_MODEL_GB} download over Wi-Fi recommended). ` +
-      "Answers assistant queries on the phone itself, with no API key or cloud service. " +
-      "Slower and simpler than the cloud models, but free and private. " +
-      "Used automatically when no API key is set. An interrupted download resumes where it left off.",
+    // A getter, so a language change while Settings is open shows on the next paint.
+    get description() {
+      return trFormat(
+        "{0} ({1} download over Wi-Fi recommended). " +
+          "Answers assistant queries on the phone itself, with no API key or cloud service. " +
+          "Slower and simpler than the cloud models, but free and private. " +
+          "Used automatically when no API key is set. An interrupted download resumes where it left off.",
+        LOCAL_MODEL.label, LOCAL_MODEL_GB,
+      );
+    },
     onSelect: (ctx) => {
       const state = localModelState();
       const action: MenuItem =
@@ -588,7 +594,7 @@ function localModelMenuItem(): MenuItem {
                 },
               }
             : {
-                label: `Download (${LOCAL_MODEL_GB})`,
+                label: trFormat("Download ({0})", LOCAL_MODEL_GB),
                 onSelect: (innerCtx) => {
                   startLocalModelDownload();
                   watchLocalModelDownload(innerCtx);
@@ -625,7 +631,7 @@ function asrModelStatusText(id: AsrModelId): string {
   if (state.status === "ready") return "downloaded";
   if (state.status === "downloading") {
     const pct = state.totalBytes > 0 ? Math.floor((state.bytesDownloaded / state.totalBytes) * 100) : 0;
-    return `${pct}% of ${asrModelMb(id)}`;
+    return trFormat("{0}% of {1}", pct, asrModelMb(id));
   }
   return "not downloaded";
 }
@@ -633,14 +639,21 @@ function asrModelStatusText(id: AsrModelId): string {
 /** Download/cancel/delete management for one on-device transcription model. */
 function asrModelMenuItem(id: AsrModelId): MenuItem {
   const def = ASR_MODELS[id];
-  const rowLabel = `On-device model: ${def.label}`;
+  // Getters, so a language change while Settings is open shows on the next paint.
+  const rowLabel = (): string => trFormat("On-device model: {0}", def.label);
   return {
-    label: rowLabel,
-    description:
-      `${def.label} (${asrModelMb(id)} download). ` +
-      "Transcribes voice input on the phone itself, with no API key or cloud service. " +
-      "Required for its matching Transcription Provider option; the other providers work without it. " +
-      "An interrupted download resumes where it left off.",
+    get label() {
+      return rowLabel();
+    },
+    get description() {
+      return trFormat(
+        "{0} ({1} download). " +
+          "Transcribes voice input on the phone itself, with no API key or cloud service. " +
+          "Required for its matching Transcription Provider option; the other providers work without it. " +
+          "An interrupted download resumes where it left off.",
+        def.label, asrModelMb(id),
+      );
+    },
     onSelect: (ctx) => {
       const state = asrModelState(id);
       const action: MenuItem =
@@ -661,17 +674,17 @@ function asrModelMenuItem(id: AsrModelId): MenuItem {
                 },
               }
             : {
-                label: `Download (${asrModelMb(id)})`,
+                label: trFormat("Download ({0})", asrModelMb(id)),
                 onSelect: (innerCtx) => {
                   startAsrModelDownload(id);
                   watchAsrModelDownload(id, innerCtx);
                   innerCtx.stack.pop();
                 },
               };
-      openModalMenu(ctx, rowLabel, [action], 0);
+      openModalMenu(ctx, rowLabel(), [action], 0);
     },
     render: ({ image, x, y, width }) => {
-      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, rowLabel, asrModelStatusText(id));
+      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, rowLabel(), asrModelStatusText(id));
     },
   };
 }
@@ -732,11 +745,11 @@ function renderWatchStatus(args: { image: GrayImage; x: number; y: number; width
       else status = "No Apple Watch is paired with this iPhone.";
     } else {
       status = connection.reachable
-        ? `Connected to ${connection.watchName || "a watch"}.`
+        ? trFormat("Connected to {0}.", connection.watchName || tr("a watch"))
         : "No watch connected. Install the Faceclaw watch app (wear/ in the source tree) on a Wear OS watch paired with this phone.";
     }
   }
-  const lines = wrapText(font, status, width);
+  const lines = wrapText(font, tr(status), width);
   for (let i = 0; i < lines.length; i++) {
     image.drawText(font, x, y + i * font.lineHeight, lines[i]!, 170);
   }
