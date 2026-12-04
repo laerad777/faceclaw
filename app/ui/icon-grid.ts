@@ -62,8 +62,6 @@ export type IconGridOptions<T> = {
   items: () => readonly T[];
   /** Columns per grid row. Default 5. A function is read on each paint. */
   columns?: number | (() => number);
-  /** Whether to draw the selection highlight; read on each paint. Default true (a host that marks the selection in `describe` turns it off). */
-  showHighlight?: () => boolean;
   /** How to draw an item. `selected` is true while it alone is selected (item mode, or a wide row). */
   describe: (item: T, selected: boolean) => IconGridCell;
   /**
@@ -266,7 +264,7 @@ export class IconGrid<T> {
     const layout: GridLayout = { box, rowH, colW: box.width / this.columns, lead, scrollOffset: scrollOffsetFor(this.scrollRow, rowH, lead) };
     this.layout = layout;
 
-    const highlight = this.options.showHighlight?.() === false ? null : this.highlight(rows, layout, font, focused);
+    const highlight = this.highlight(rows, layout, font, focused);
     const bottom = box.y + box.height;
     for (let rowIndex = this.scrollRow; rowIndex < rows.length; rowIndex++) {
       const y = rowTop(layout, rowIndex);

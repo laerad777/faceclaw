@@ -92,7 +92,7 @@ import {
 import { calibrateHeading, normalizeHeading } from "../compass/calibration";
 import { bearingDegrees, haversineMeters, RouteFollower, type RouteProgress } from "./route-follower";
 import { drawManeuverGlyph } from "./maneuver-icons";
-import { forkHudEnabled } from "../../ui/fork-hud/hud";
+import { forkHudEnabled, hudClock } from "../../ui/fork-hud/hud";
 import { paintNavigateHud, type NavigateHudState } from "../../ui/fork-hud/navigate-hud";
 
 declare const global: any;
@@ -1614,9 +1614,9 @@ const INSTRUCTION_Y = 70;
 const PANEL_STATUS_GAP = 10;
 const PANEL_ETA_GAP = 6;
 
-/** What the compact HUD's guidance screen shows now (ui/fork-hud/navigate-hud.ts). */
+/** What the compact HUD's guidance screen shows now (ui/fork-hud/navigate-hud.ts); this worker has no battery levels. */
 function navigateHudState(): NavigateHudState {
-  const status = formatClock(Date.now());
+  const status = { glasses: null, ring: null, clock: hudClock(new Date()) };
   if (phase === "arrived") return { kind: "arrived", destination: destinationName, status };
   const step = follower && progress ? follower.route.steps[progress.nextStepIndex] : null;
   if (!follower || !progress || !step) return { kind: "waiting", status };
@@ -1628,16 +1628,15 @@ function navigateHudState(): NavigateHudState {
     distance: formatDistanceShort(progress.metersToNextManeuver),
     road: step.name || step.instruction,
     next: after ? { maneuverType: after.maneuverType, modifier: after.maneuverModifier, distance: formatDistanceShort(step.distanceMeters) } : null,
-    remaining: formatDistance(progress.remainingMeters),
     remainingSec: progress.remainingSec,
-    arrival: formatClock(Date.now() + progress.remainingSec * 1000),
+    arrival: hudClock(new Date(Date.now() + progress.remainingSec * 1000)),
     status,
   };
 }
 
 function paintNavigating(image: GrayImage, win: NavWindow): void {
   if (forkHudEnabled() && !hudMapView) {
-    paintNavigateHud(image, { small: smallFont, large: mediumFont }, navigateHudState());
+    paintNavigateHud(image, navigateHudState());
     return;
   }
   // Map pane (left).

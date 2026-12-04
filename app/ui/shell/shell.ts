@@ -76,6 +76,8 @@ import { ALL_NOTIFICATIONS, readActiveNotifications } from "../../native/notific
 import { ToolDebugMenuLayer } from "./tool-debug-layer";
 import type { InProcessWindow } from "./in-process-window";
 import { BrightnessPickerLayer } from "./brightness-picker-layer";
+import { forkHudEnabled } from "../fork-hud/hud";
+import { RingMenuLayer } from "../fork-hud/ring-menu";
 import { toolRegistry } from "../../assistant/tool-registry";
 import { formatDateTime } from "../../assistant/date-format";
 import {
@@ -1987,11 +1989,6 @@ class Shell {
     this.openEscapeMenu();
   }
 
-  /** Open the glasses Settings app through the host (ShellConfig.openSettings), e.g. from the R1 quick menu. */
-  openSettings(): void {
-    this.config.openSettings?.();
-  }
-
   /**
    * The system/escape menu: the entries every window shares (Focus app
    * switcher, Voice input, Brightness, Close window) plus Debug. Shell-owned and
@@ -2004,6 +2001,20 @@ class Shell {
     if (!this.screenOn || this.activeVoiceLayer || !this.stack.isAtBase()) return;
     const foreground = this.foregroundWindow();
     if (!foreground) return;
+    if (forkHudEnabled()) {
+      // Compact HUD (fork): the same entries as the ring menu in the HUD's design.
+      this.stack.push(new RingMenuLayer({
+        voiceInput: this.config.voiceInputEnabled === false ? null : () => this.startVoiceInput(),
+        closeWindow: foreground.closeable ? () => this.closeForegroundWindow() : null,
+        openSettings: this.config.openSettings ?? null,
+        openDebug: () => this.openToolDebugDialog(),
+        batteries: () => this.battery,
+        onClosed: () => this.yieldFocusToSidebar(),
+      }));
+      void foreground.handleInput(makeInputEvent({ type: "system-menu-opened" }), 0);
+      this.config.requestShellRender();
+      return;
+    }
     const items: MenuItem[] = [];
     if (foreground.closeable) {
       items.push({

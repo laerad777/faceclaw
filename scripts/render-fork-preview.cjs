@@ -28,6 +28,7 @@ const UPNG = require('upng-js');
 const { createAppLoader, inert } = require('./fork-preview/app-loader.cjs');
 const { rasterizeSvgCoverage } = require('./fork-preview/svg-raster.cjs');
 const lvgl = require('../tests/helpers/lvgl-font.cjs');
+const { fontRenderer } = require('../tests/helpers/ttf-raster.cjs');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 /** The glasses' stock window band (G2 Band display mode). */
@@ -54,28 +55,30 @@ class PreviewDate extends Date {
   static now() { return PREVIEW_NOW_MS; }
 }
 
-/** Synthetic data for the "after" screens. */
+/** Synthetic data for the "after" screens: the same content as the final HUD design's mock-ups. */
 const SAMPLE_NOTIFICATIONS = [
-  ['n1', '김민지', '메시지', '오늘 저녁 7시에 회의실에서 봬요', 2],
-  ['n2', '택배', '배송', '오늘 도착 예정입니다', 15],
-  ['n3', '캘린더', '캘린더', '10:30 주간 회의', 42],
-  ['n4', '은행', '은행', '카드 결제 12,000원', 180],
-  ['n5', '날씨', '날씨', '오후에 비 소식이 있습니다', 300],
-].map(([key, title, appName, text, minutesAgo]) => ({
-  key, title, appName, packageName: `example.${key}`, text, bigText: '', subText: '', infoText: '', summaryText: '',
-  category: '', lines: [], postTime: PREVIEW_NOW_MS - minutesAgo * MINUTE_MS, when: PREVIEW_NOW_MS - minutesAgo * MINUTE_MS, actions: [],
+  ['n1', '김대리', '메시지', 'com.example.messages', 'msg', '3월 정산서 최종본 확인 부탁드립니다', 2],
+  ['n2', '택배', '우체국', 'kr.co.epost', '', '우체국 반품 수거 14시 방문 예정', 15],
+  ['n3', '슬랙', 'Slack', 'com.Slack', '', 'iOS 빌드 통과, PR 확인 대기 중', 28],
+  ['n4', '캘린더', '캘린더', 'com.example.calendar', 'event', '오전 10시 30분 주간 회의', 60],
+].map(([key, title, appName, packageName, category, text, minutesAgo]) => ({
+  key, title, appName, packageName, text, bigText: '', subText: '', infoText: '', summaryText: '',
+  category, lines: [], postTime: PREVIEW_NOW_MS - minutesAgo * MINUTE_MS, when: PREVIEW_NOW_MS - minutesAgo * MINUTE_MS, actions: [],
 }));
-const SAMPLE_EVENT = { id: 1, title: '주간 회의', startMs: PREVIEW_NOW_MS + 49 * MINUTE_MS, endMs: PREVIEW_NOW_MS + 109 * MINUTE_MS,
-  allDay: false, location: '본사 3층 회의실', calendarName: 'work' };
+/** The notification already opened (read). */
+const READ_NOTIFICATION = 'n4';
+const SAMPLE_EVENT = { id: 1, title: '팀 주간 미팅', startMs: PREVIEW_NOW_MS + 49 * MINUTE_MS, endMs: PREVIEW_NOW_MS + 109 * MINUTE_MS,
+  allDay: false, location: '회의실 A', calendarName: 'work' };
 const SAMPLE_BATTERY = { headset: 88, headsetCharging: false, ring: 74, ringCharging: false, watch: null, watchCharging: null,
   case: null, caseCharging: null };
-const SAMPLE_WEATHER = { current: { condition: 'clear', isDaytime: true, temperatureF: 41 }, lastUpdatedMs: PREVIEW_NOW_MS - MINUTE_MS };
+/** 4°C, clear, in Seoul. */
+const SAMPLE_WEATHER = { current: { condition: 'clear', isDaytime: true, temperatureF: 39.2 }, lastUpdatedMs: PREVIEW_NOW_MS - MINUTE_MS,
+  locationName: '서울' };
 const SAMPLE_TRANSCRIPT = [
-  { role: 'user', text: '오늘 일정 알려 줘' },
-  { role: 'assistant', text: '오늘은 10시 30분에 주간 회의가 있고, 오후 3시에 치과 예약이 있습니다. 회의 장소는 본사 3층 회의실입니다.' },
-  { role: 'user', text: '회의 전에 알림 맞춰 줘' },
-  { role: 'assistant', text: '10시 20분에 알림을 맞췄습니다. 회의 자료는 메일함에 있습니다.' },
+  { role: 'user', text: '오늘 오후 일정 뭐 있어?' },
+  { role: 'assistant', text: '오후 2시 반, 강남역에서 팀 미팅\n지금 출발하면 20분 일찍 도착해요.' },
 ];
+const SAMPLE_DRAFT = '내일 날씨도 알려';
 
 /** An override module: `values`, with anything else an inert stub. */
 function partial(name, values) {
@@ -90,7 +93,8 @@ function partial(name, values) {
  * (e.g. "native/font-renderer").
  */
 function createEnv(root, { language = null, settings = [], overrides: extraOverrides = {} } = {}) {
-  const store = new Map([...(language ? [['ui.language', language]] : []), ...settings]);
+  // Celsius, as a Korean wearer sets it (the app's default unit is Fahrenheit).
+  const store = new Map([['display.temperatureUnit', 'celsius'], ...(language ? [['ui.language', language]] : []), ...settings]);
   const listeners = [];
   const changed = (key) => { for (const listener of listeners) listener(key); };
   const settingsStore = {
@@ -111,6 +115,8 @@ function createEnv(root, { language = null, settings = [], overrides: extraOverr
   const overrides = {
     'native/settings-store': settingsStore,
     'native/lvgl-font': { lvglMetrics: lvgl.lvglMetrics, lvglGlyph: lvgl.lvglGlyph },
+    // TrueType faces (the HUD's Roboto, Hangul from Noto Sans KR) as the phone's native renderer draws them.
+    'native/font-renderer': { fontRenderer },
     get 'native/svg-rasterizer'() {
       const { GrayImage } = load('app/graphics/image.ts');
       return {
@@ -134,14 +140,13 @@ function createEnv(root, { language = null, settings = [], overrides: extraOverr
   const face = (file) => BdfFont.parse(fs.readFileSync(path.join(appDir, 'fonts/terminus', file), 'utf8'));
   const small = face('ter-u16n.bdf');
   const large = face('ter-u24n.bdf');
-  const huge = face('ter-u32n.bdf');
   const hangul = path.join(appDir, 'graphics/hangul-glyphs.ts');
   if (fs.existsSync(hangul)) load('app/graphics/hangul-glyphs.ts').installHangulGlyphs();
   fonts = new Proxy({
     getDefaultSmallFont: () => small, getDefaultMediumFont: () => small, getDefaultLargeFont: () => large,
     defaultUiFontSize: () => 16,
   }, { get: (target, property) => (property in target ? target[property] : inert(`ui-fonts.${String(property)}`)) });
-  return { root, load, store, small, large, huge, isFork: fs.existsSync(path.join(appDir, 'i18n/ko.ts')) };
+  return { root, load, store, small, large, isFork: fs.existsSync(path.join(appDir, 'i18n/ko.ts')) };
 }
 
 /** The app registry's launcher fields, read from app/apps/<id>/index.ts in all-apps.ts order. */
@@ -185,7 +190,8 @@ function context(env, focused = true) {
   return { stack: { getBaseSize: () => base, isFocused: () => focused }, actions: inert('actions') };
 }
 
-function framed(env, image) {
+/** The window frame the shell draws around a glasses window (ui/shell/chrome-layer.ts CHROME_LINE). */
+function framed(image) {
   image.drawRect(0, 0, image.width, image.height, WINDOW_BORDER);
   return image;
 }
@@ -198,9 +204,8 @@ function renderLauncher(env) {
     const layer = new LauncherGridLayer({
       actions: inert('actions'), launchApp() {}, uninstallApp() {}, submitFrame: async () => {}, setSurfaceVisible() {},
       apps: () => apps.map((app) => ({ appId: app.appId, label: app.title, icon: app.icon, uninstallable: false })),
-      builtInApps: appDefinitions(env.root),
     });
-    return { image: framed(env, layer.paint(context(env))), apps };
+    return { image: layer.paint(context(env)), apps, layer };
   }
   return renderGridLauncher(env);
 }
@@ -223,7 +228,7 @@ function renderGridLauncher(env) {
   const image = new GrayImage(width, height, 0);
   grid.paint(image, { x: padding.left, y: 0, width: width - padding.left - padding.right, height,
     padTop: padding.top, padBottom: padding.bottom }, true, { animate: false });
-  return { image: framed(env, image), apps };
+  return { image, apps };
 }
 
 /** The Settings window: the real settings-menus.ts sections in SettingsPanelLayer. */
@@ -236,78 +241,70 @@ function renderSettings(env, { section = null, openRight = false } = {}) {
   if (openRight) panel.handleInput({ type: 'click', timestampMs: 0 }, ctx);
   const overlay = new SettingsDescriptionOverlayLayer(panel);
   const image = overlay.paint(ctx, () => panel.paint(ctx));
-  return { image: framed(env, image), panel };
+  return { image, panel };
 }
 
 /**
- * The system menu (shell.ts openEscapeMenu) over the launcher: the same rows,
- * MenuLayer layout and footer the shell builds for a window without its own
- * menu, with Settings offered because the host wires ShellConfig.openSettings.
+ * The ring menu (ui/fork-hud/ring-menu.ts) as a long press opens it over a
+ * window, moved up to Screen brightness as in the design. `closeable: false`
+ * is the launcher, which Close window cannot close.
  */
-function renderSystemMenu(env) {
-  const { MenuLayer, CONTEXT_MENU_DIM } = env.load('app/ui/menu.ts');
-  const { GESTURE_DOUBLE_CLICK, gestureHints } = env.load('app/ui/gestures.ts');
-  const labels = ['Close window', 'Focus app switcher', 'Voice input', 'Settings', 'Debug'];
-  const items = labels.map((label) => ({ label, onSelect() {} }));
-  const width = 272;
-  const layer = new MenuLayer('System', items, {
-    x: ((WINDOW_WIDTH - width) / 2) | 0, y: 8, width, minHeight: 150, squareCorners: true,
-    footer: gestureHints([[GESTURE_DOUBLE_CLICK, 'back']]), dimUnderneath: CONTEXT_MENU_DIM, depth: 4,
-  }).selectItem(labels.indexOf('Settings'));
-  const below = renderLauncher(env).image;
-  const image = layer.paint(context(env), () => below.dimmed(CONTEXT_MENU_DIM));
-  return { image: framed(env, image), labels };
+function renderRingMenu(env, { closeable = true } = {}) {
+  const { RingMenuLayer } = env.load('app/ui/fork-hud/ring-menu.ts');
+  const runs = [];
+  const layer = new RingMenuLayer({
+    voiceInput: () => runs.push('voice'), closeWindow: closeable ? () => runs.push('close') : null,
+    openSettings: () => runs.push('settings'), openDebug: () => runs.push('debug'),
+    batteries: () => SAMPLE_BATTERY, onClosed: () => runs.push('closed'),
+  });
+  const ctx = context(env);
+  layer.handleInput({ type: 'scroll-up', timestampMs: 0 }, ctx);
+  return { image: layer.paint(ctx), layer, runs };
 }
 
-/** The R1 quick menu (ui/fork-hud/quick-menu.ts) as a double-tap at the launcher's root opens it. */
-function renderQuickMenu(env) {
-  const { QuickMenuLayer } = env.load('app/ui/fork-hud/quick-menu.ts');
-  return { image: framed(env, new QuickMenuLayer().paint(context(env))) };
-}
-
-/** The Notifications app's list (the real NotificationsListLayer) over the sample notifications, the second one opened. */
+/** The Notifications app's list (the real NotificationsListLayer) over the sample notifications, the last one opened. */
 function renderNotifications(env) {
   const { NotificationsListLayer } = env.load('app/ui/notifications.ts');
-  env.load('app/ui/fork-hud/notifications-hud.ts').markNotificationRead(SAMPLE_NOTIFICATIONS[3].key);
-  const layer = new NotificationsListLayer();
-  const ctx = context(env);
-  layer.handleInput({ type: 'scroll-down', timestampMs: 0 }, ctx);
-  return { image: framed(env, layer.paint(ctx)) };
+  env.load('app/ui/fork-hud/notifications-hud.ts').markNotificationRead(READ_NOTIFICATION);
+  return { image: new NotificationsListLayer().paint(context(env)) };
 }
 
 /** AI Chat's compact screen (ui/fork-hud/ai-chat-hud.ts) over a sample conversation, listening. */
 function renderAiChat(env) {
   const { GrayImage } = env.load('app/graphics/image.ts');
-  const { paintAiChatHud } = env.load('app/ui/fork-hud/ai-chat-hud.ts');
+  const { paintAiChatScreen } = env.load('app/ui/fork-hud/ai-chat-hud.ts');
   const image = new GrayImage(WINDOW_WIDTH, WINDOW_HEIGHT, 0);
-  paintAiChatHud(image, env.small, {
-    transcript: SAMPLE_TRANSCRIPT, answerOffset: 0, listening: true, draftText: '내일 날씨는 어때',
-    languageName: '한국어', status: '음성 한국어 | 9:41',
-  });
-  return { image: framed(env, image) };
+  paintAiChatScreen(image, SAMPLE_TRANSCRIPT, 0, true, SAMPLE_DRAFT);
+  return { image };
 }
 
-/** The compact Glanceboard (ui/fork-hud/glance-hud.ts) from glanceHudState over the sample data. */
+/** The compact Glanceboard (ui/fork-hud/glance-hud-data.ts) over the sample data. */
 function renderGlance(env) {
   const { GrayImage } = env.load('app/graphics/image.ts');
-  const { paintGlanceHud } = env.load('app/ui/fork-hud/glance-hud.ts');
-  const { glanceHudState } = env.load('app/ui/fork-hud/glance-hud-data.ts');
+  const { paintGlanceScreen } = env.load('app/ui/fork-hud/glance-hud-data.ts');
   const image = new GrayImage(WINDOW_WIDTH, WINDOW_HEIGHT, 0);
-  paintGlanceHud(image, { small: env.small, large: env.huge }, glanceHudState());
-  return { image: framed(env, image) };
+  paintGlanceScreen(image);
+  return { image };
 }
 
-/** Navigate's compact guidance (ui/fork-hud/navigate-hud.ts) on a sample route. */
+/**
+ * Navigate's compact guidance (ui/fork-hud/navigate-hud.ts) on a sample
+ * route, with the status Navigate's worker gives it: the clock alone (the
+ * battery levels live on the main thread).
+ */
 function renderNavigate(env) {
   const { GrayImage } = env.load('app/graphics/image.ts');
   const { paintNavigateHud } = env.load('app/ui/fork-hud/navigate-hud.ts');
+  const { hudClock } = env.load('app/ui/fork-hud/hud.ts');
   const image = new GrayImage(WINDOW_WIDTH, WINDOW_HEIGHT, 0);
-  paintNavigateHud(image, { small: env.small, large: env.large }, {
+  const remainingSec = 12 * 60;
+  paintNavigateHud(image, {
     kind: 'guiding', maneuverType: 'turn', modifier: 'right', distance: '180 m', road: '테헤란로 진입',
-    next: { maneuverType: 'turn', modifier: 'left', distance: '350 m' }, remaining: '2.4 km', remainingSec: 480,
-    arrival: '9:49', status: '9:41',
+    next: { maneuverType: 'turn', modifier: 'left', distance: '450 m' }, remainingSec,
+    arrival: hudClock(new Date(PREVIEW_NOW_MS + remainingSec * 1000)),
+    status: { glasses: null, ring: null, clock: hudClock(new Date(PREVIEW_NOW_MS)) },
   });
-  return { image: framed(env, image) };
+  return { image };
 }
 
 /** The copy of a phone page's `tags` elements, in document order (bindings and glyph-only text skipped). */
@@ -407,17 +404,21 @@ function main() {
     fs.mkdirSync(out, { recursive: true });
     const before = createEnv(beforeRoot);
     const after = createEnv(REPO_ROOT);
-    const written = {
+    // Glasses windows get the frame the shell draws around them; the phone mock-up is its own picture.
+    const glasses = {
       'glasses-launcher-before.png': renderLauncher(before).image,
       'glasses-launcher-after.png': renderLauncher(after).image,
       'glasses-settings-before.png': renderSettings(before).image,
       'glasses-settings-after.png': renderSettings(after, { section: 'Input & language', openRight: true }).image,
-      'glasses-menu-after.png': renderSystemMenu(after).image,
-      'glasses-quick-menu-after.png': renderQuickMenu(after).image,
+      'glasses-ring-menu-after.png': renderRingMenu(after).image,
+      'glasses-ring-menu-launcher-after.png': renderRingMenu(after, { closeable: false }).image,
       'glasses-ai-chat-after.png': renderAiChat(after).image,
       'glasses-notifications-after.png': renderNotifications(after).image,
       'glasses-glanceboard-after.png': renderGlance(after).image,
       'glasses-navigate-after.png': renderNavigate(after).image,
+    };
+    const written = {
+      ...Object.fromEntries(Object.entries(glasses).map(([name, image]) => [name, framed(image)])),
       'phone-ui-before-after.png': renderPhoneUi(before, after),
     };
     for (const [name, image] of Object.entries(written)) {
@@ -432,6 +433,6 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
-  createEnv, renderLauncher, renderSettings, renderSystemMenu, renderQuickMenu, renderAiChat, renderNotifications,
+  createEnv, renderLauncher, renderSettings, renderRingMenu, renderAiChat, renderNotifications,
   renderGlance, renderNavigate, renderPhoneUi, writePng, REPO_ROOT, WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_BORDER,
 };

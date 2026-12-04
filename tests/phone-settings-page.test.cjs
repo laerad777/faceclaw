@@ -240,7 +240,7 @@ test('the phone opens in Korean, and the Language buttons switch the page betwee
     assert.ok(xml.includes(`{{ ${binding} }}`), `settings-page.xml binds ${binding}`);
   }
   // The footer tells how to reach the glasses Settings app and the hidden apps.
-  assert.match(xml, /double-tap the ring in the launcher for the quick menu and pick Open all settings, or hold the ring for the system menu and pick Settings/);
+  assert.match(xml, /hold the ring for the menu and pick Settings/);
 });
 
 test('the phone Settings page switches the seven core apps on the glasses, in Korean', () => {

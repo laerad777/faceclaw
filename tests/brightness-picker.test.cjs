@@ -127,14 +127,22 @@ test('in a short window (a RayNeo iO\'s) the bar shrinks so the dialog stays ins
   }
 });
 
-test('system menu hides brightness in Auto and opens its picker between Voice input and Debug', async () => {
-  const f = fixture('auto');
-  const { shell } = load('app/ui/shell/shell.ts', {
+/** The shell over the fixture, with the fork's compact HUD on or off (and its ring menu, when on, a stand-in). */
+function loadShell(f, { compactHud = false, ringMenu = {} } = {}) {
+  return load('app/ui/shell/shell.ts', {
     '../../graphics/image': graphics, '../layers': layers, '../menu': menu, '../gestures': gestures,
     '../dashboard-settings': f.settings, './geometry': f.geometry, './brightness-picker-layer': f.picker,
     './chrome-layer': { ShellChromeLayer: class {} },
     './notification-modal-queue': load('app/ui/shell/notification-modal-queue.ts'),
+    '../fork-hud/hud': compactHud ? { forkHudEnabled: () => true } : require('./helpers/fork-hud.cjs').forkHudOff,
+    '../fork-hud/ring-menu': ringMenu,
   });
+}
+
+test('system menu hides brightness in Auto and opens its picker between Voice input and Debug', async () => {
+  const f = fixture('auto');
+  // The compact HUD off: the upstream system menu, unchanged.
+  const { shell } = loadShell(f);
   shell.registerWindow({ windowId: 'test', appId: 'test', closeable: true, handleInput() {} });
   shell.openSystemMenu('test');
   let opened = shell.stack.layers.at(-1);
@@ -153,4 +161,31 @@ test('system menu hides brightness in Auto and opens its picker between Voice in
   await shell.stack.handleInput(gestures.makeInputEvent({ type: 'double-click', source: 'ring' }));
   assert.ok(shell.stack.isAtBase());
   assert.equal(shell.focus, 'sidebar');
+});
+
+test('with the compact HUD on, a long press opens the ring menu in place of the system menu, with the same actions', async () => {
+  const f = fixture('auto');
+  const opened = [];
+  class RingMenuLayer {
+    constructor(actions) { this.actions = actions; opened.push(this); }
+    paint(_ctx, below) { return below(); }
+    handleInput(event, ctx) { if (event.type === 'double-click') ctx.stack.pop(); }
+    onRemoved() { this.actions.onClosed(); }
+  }
+  const { shell } = loadShell(f, { compactHud: true, ringMenu: { RingMenuLayer } });
+  const received = [];
+  shell.registerWindow({ windowId: 'launcher', appId: 'launcher', closeable: false, handleInput: (event) => received.push(event.type) });
+  shell.openSystemMenu('launcher');
+  assert.equal(opened.length, 1);
+  assert.ok(shell.stack.topMatches((layer) => layer === opened[0]));
+  assert.equal(opened[0].actions.closeWindow, null, 'the launcher cannot be closed, so its row is dimmed');
+  assert.equal(typeof opened[0].actions.openDebug, 'function', 'Debug stays reachable');
+  assert.ok(received.includes('system-menu-opened'), 'the window hears that the menu opened over it');
+  await shell.stack.handleInput(gestures.makeInputEvent({ type: 'double-click', source: 'ring' }));
+  assert.ok(shell.stack.isAtBase());
+  assert.equal(shell.focus, 'sidebar', 'closing it hands focus to the app switcher');
+  const other = loadShell(f, { compactHud: true, ringMenu: { RingMenuLayer } }).shell;
+  other.registerWindow({ windowId: 'test', appId: 'test', closeable: true, handleInput() {} });
+  other.openSystemMenu('test');
+  assert.equal(typeof opened[1].actions.closeWindow, 'function', 'a closeable window offers Close window');
 });

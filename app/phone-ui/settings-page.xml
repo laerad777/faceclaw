@@ -89,7 +89,7 @@
                 <Label text="{{ watchAppHint }}" textWrap="true" class="settings-form-hint" visibility="{{ watchAppHintVisibility }}" />
             </StackLayout>
 
-            <Label text="More settings are in the Settings app on the glasses: double-tap the ring in the launcher for the quick menu and pick Open all settings, or hold the ring for the system menu and pick Settings. Hidden apps are switched back on in Settings > Apps." textWrap="true" class="settings-form-hint settings-form-footer" />
+            <Label text="More settings are in the Settings app on the glasses: hold the ring for the menu and pick Settings. Hidden apps are switched back on in Settings > Apps." textWrap="true" class="settings-form-hint settings-form-footer" />
         </StackLayout>
     </ScrollView>
 </Page>

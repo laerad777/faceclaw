@@ -225,48 +225,105 @@ test('Hangul draws from the bundled LVGL font on the UI faces, scaled to the fac
   assert.ok(Math.ceil(font.measureText('설정')) <= 30);
 });
 
-test('the Korean launcher draws every label in one row of boxed cells, with the focus line under it', () => {
+/** The final HUD design's grid (/tmp/item687/final/design-spec.md §1): axes, top rule, hint baseline. */
+const X0 = 16;
+const X1 = 560;
+const RULE_Y = 30;
+const LEVEL_HI = 255;
+const LEVEL_LO = 80;
+
+/** Every compact screen, as the app paints it over the preview's sample data. */
+function hudScreens(env) {
+  return {
+    launcher: preview.renderLauncher(env).image,
+    'AI chat': preview.renderAiChat(env).image,
+    notifications: preview.renderNotifications(env).image,
+    glanceboard: preview.renderGlance(env).image,
+    navigate: preview.renderNavigate(env).image,
+    'ring menu': preview.renderRingMenu(env).image,
+  };
+}
+
+test('every compact screen keeps to the design grid: one left and right axis, a 1px top rule, nothing glowing past them', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
-  const { truncateText } = env.load('app/graphics/textwrap.ts');
-  const { tr } = env.load('app/i18n/ko.ts');
-  const { image, apps } = preview.renderLauncher(env);
-  assert.deepEqual(apps.map((app) => app.appId).sort(), ['ai-chat', 'evenhub', 'glanceboard', 'music', 'navigate', 'notifications', 'terminal']);
-  assert.deepEqual(apps.map((app) => tr(app.title)).sort(), ['AI 대화', 'EvenHub', '내비', '알림', '음악', '터미널', '한눈보드'].sort());
-  // Seven columns across the 548px content (14px insets); IconGrid leaves 8px of each cell to the label's margins.
-  const cellWidth = (576 - 28) / 7;
-  for (const app of apps) {
-    const label = tr(app.title);
-    assert.equal(truncateText(env.small, label, Math.floor(cellWidth) - 8), label, `${label} fits its cell`);
+  for (const [name, image] of Object.entries(hudScreens(env))) {
+    const pixels = image.withDrawsBaked().pixels;
+    const at = (x, y) => pixels[y * image.width + x];
+    for (let x = X0; x < X1; x++) assert.equal(at(x, RULE_Y), LEVEL_LO, `${name}: the top rule at x ${x}`);
+    assert.equal(litPixels(image, { x: X0, y: RULE_Y + 1, width: X1 - X0, height: 1 }), 0, `${name}: the rule is one pixel`);
+    // Antialiased ink may reach one pixel past an axis; a halo or an off-grid element would reach further.
+    assert.equal(litPixels(image, { x: 0, y: 0, width: X0 - 1, height: image.height }), 0, `${name}: nothing left of the axis`);
+    assert.equal(litPixels(image, { x: X1 + 1, y: 0, width: image.width - X1 - 1, height: image.height }), 0, `${name}: nothing right of the axis`);
+    assert.equal(litPixels(image, { x: 0, y: 240, width: image.width, height: 20 }), 0, `${name}: a clear band above the hints`);
+    assert.ok(litPixels(image, { x: X0, y: 262, width: 300, height: 20 }) > 60, `${name}: the gesture hints`);
   }
-  for (let column = 0; column < 7; column++) {
-    const x = Math.round(14 + column * cellWidth);
-    assert.ok(litPixels(image, { x: x + 4, y: 86, width: Math.floor(cellWidth) - 8, height: 22 }) > 20, `label ${column} is drawn`);
-    assert.ok(litPixels(image, { x, y: 42, width: Math.floor(cellWidth), height: 44 }) > 100, `icon box ${column} is drawn`);
-  }
-  assert.ok(litPixels(image, { x: 14, y: 118, width: 548, height: 20 }) > 200, 'the focus line under the row');
-  assert.equal(litPixels(image, { x: 1, y: 142, width: 574, height: 112 }), 0, 'nothing else between it and the hint bar');
 });
 
-test('a double-tap at the launcher root opens the R1 quick menu, whose rows switch the language and sensitivity', async () => {
+test('the launcher is one row of seven outline icons with names, the selected one lit and underlined, and nothing else', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
-  const { QuickMenuLayer } = env.load('app/ui/fork-hud/quick-menu.ts');
-  const { LauncherGridLayer } = env.load('app/apps/launcher/launcher-app.ts');
+  const { tr } = env.load('app/i18n/ko.ts');
+  const { image, apps, layer } = preview.renderLauncher(env);
+  assert.deepEqual(apps.map((app) => tr(app.title)).sort(), ['AI 대화', 'EvenHub', '내비', '알림', '음악', '터미널', '한눈보드'].sort());
+  const pixels = image.withDrawsBaked().pixels;
+  const pitch = (X1 - X0) / 7;
+  for (let column = 0; column < 7; column++) {
+    const x = Math.round(X0 + column * pitch);
+    assert.ok(litPixels(image, { x, y: 104, width: Math.floor(pitch), height: 48 }) > 100, `icon ${column}`);
+    assert.ok(litPixels(image, { x, y: 160, width: Math.floor(pitch), height: 22 }) > 20, `name ${column}`);
+  }
+  // The first cell (AI chat, the design's order) is selected: its underline, 20px at the name's baseline + 9.
+  const center = Math.round(X0 + pitch / 2);
+  for (let x = center - 10; x < center + 10; x++) assert.equal(pixels[187 * image.width + x], LEVEL_HI);
+  assert.equal(litPixels(image, { x: Math.round(X0 + pitch), y: 186, width: 400, height: 4 }), 0, 'only the selected cell is underlined');
+  assert.equal(litPixels(image, { x: 0, y: 31, width: image.width, height: 70 }), 0, 'no description or count line over the row');
+  assert.equal(litPixels(image, { x: 0, y: 190, width: image.width, height: 70 }), 0, 'and none under it');
+  // A double tap at the root is back (to the app switcher), never a menu of its own.
   const pushed = [];
   const stack = { getBaseSize: () => ({ width: 576, height: 288, padding: { top: 8, right: 8, bottom: 8, left: 8 } }), isFocused: () => true,
-    push: (layer) => pushed.push(layer), pop: () => pushed.pop() };
-  const launcher = new LauncherGridLayer({ actions: {}, launchApp() {}, uninstallApp() {}, submitFrame: async () => {}, setSurfaceVisible() {},
-    apps: () => [{ appId: 'music', label: 'Music', icon: 'music', uninstallable: false }], builtInApps: [] });
-  launcher.paint({ stack });
-  await launcher.handleInput({ type: 'double-click', timestampMs: 0 }, { stack });
-  assert.equal(pushed.length, 1);
-  assert.ok(pushed[0] instanceof QuickMenuLayer);
-  const menu = pushed[0];
-  menu.handleInput({ type: 'click', timestampMs: 0 }, { stack });
-  assert.equal(env.store.get('ui.language'), 'en', 'the first row switches the language');
-  menu.handleInput({ type: 'scroll-down', timestampMs: 0 }, { stack });
-  menu.handleInput({ type: 'click', timestampMs: 0 }, { stack });
-  assert.equal(env.store.get('voice.listenSensitivity'), '1');
-  // The stored level drives the speech-onset threshold of the real detector.
+    push: (layer) => pushed.push(layer), pop() {} };
+  return layer.handleInput({ type: 'double-click', timestampMs: 0 }, { stack }).then(() => assert.deepEqual(pushed, []));
+});
+
+test('the ring menu opens on the app switcher; scrolling skips Close window where nothing can close, and taps run each entry', () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const { layer, runs } = preview.renderRingMenu(env, { closeable: false });
+  let pops = 0;
+  const ctx = { stack: { getBaseSize: () => ({ width: 576, height: 288 }), pop: () => { pops++; layer.onRemoved(); } } };
+  const input = (type) => layer.handleInput({ type, timestampMs: 0 }, ctx);
+  // renderRingMenu moved up to Screen brightness: a tap steps it in place.
+  assert.equal(env.store.get('display.brightness'), undefined);
+  input('click');
+  assert.notEqual(env.store.get('display.brightness'), undefined, 'the brightness setting moved on');
+  assert.equal(pops, 0, 'the menu stays open on it');
+  input('scroll-down');
+  input('scroll-down');
+  input('click');
+  assert.deepEqual(runs, ['closed', 'settings'], 'Close window was skipped: the tap opened Settings');
+  input('scroll-down');
+  input('click');
+  assert.deepEqual(runs.slice(2), ['closed', 'debug'], 'Debug sits past the fold, still in reach');
+  const voice = preview.renderRingMenu(env);
+  const voiceCtx = { stack: { getBaseSize: () => ({ width: 576, height: 288 }), pop: () => voice.layer.onRemoved() } };
+  voice.layer.handleInput({ type: 'scroll-up', timestampMs: 0 }, voiceCtx);
+  voice.layer.handleInput({ type: 'click', timestampMs: 0 }, voiceCtx);
+  assert.deepEqual(voice.runs, ['voice'], 'Voice input keeps the window focused for its transcript');
+  const closing = preview.renderRingMenu(env);
+  closing.layer.handleInput({ type: 'double-click', timestampMs: 0 }, { stack: { pop: () => closing.layer.onRemoved() } });
+  assert.deepEqual(closing.runs, ['closed'], 'a double tap closes it, to the app switcher');
+});
+
+test('Close window is drawn dim over a window it cannot close', () => {
+  const env = preview.createEnv(preview.REPO_ROOT);
+  const brightest = (image, y) => Math.max(...image.withDrawsBaked().pixels.subarray(y * image.width + 62, y * image.width + 200));
+  // Row 4 (Close window): baseline 70 + 3 * 40; sample its glyphs' rows.
+  const rowBrightness = (image) => Math.max(...[180, 182, 184, 186].map((y) => brightest(image, y)));
+  const closeable = rowBrightness(preview.renderRingMenu(env).image);
+  const fixed = rowBrightness(preview.renderRingMenu(env, { closeable: false }).image);
+  assert.ok(fixed < closeable, `dim ${fixed} under ${closeable}`);
+  assert.ok(fixed <= LEVEL_LO, 'at the quiet level');
+});
+
+test('listening sensitivity drives the speech-onset threshold of the real detector', () => {
   const store = new Map([['voice.listenSensitivity', '2']]);
   const real = require('./helpers/load-typescript.cjs').loader({}, { '../native/settings-store': settingsStore(store) });
   real('app/ui/listen-sensitivity.ts');
@@ -276,59 +333,61 @@ test('a double-tap at the launcher root opens the R1 quick menu, whose rows swit
   assert.equal(hears(), true, 'at +2 quiet speech (2.3x the floor) counts');
   store.set('voice.listenSensitivity', '0');
   assert.equal(hears(), false, 'at 0 it needs 3x the floor');
-  menu.handleInput({ type: 'double-click', timestampMs: 0 }, { stack });
-  assert.equal(pushed.length, 0, 'its own double-tap closes it');
 });
 
-test('the compact Notifications list marks read and selected rows with shapes, and times them relatively', () => {
+test('the compact Notifications list: the selected row barred and lit, read ones dimmest, times short and in Korean', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
-  const { notificationTime, isNotificationRead } = env.load('app/ui/fork-hud/notifications-hud.ts');
+  const { notificationTime, isNotificationRead, notificationIcon } = env.load('app/ui/fork-hud/notifications-hud.ts');
   const now = Date.UTC(2026, 11, 4, 0, 41);
   assert.equal(notificationTime(now - 20_000, now), '방금');
-  assert.equal(notificationTime(now - 15 * 60_000, now), '15분 전');
+  assert.equal(notificationTime(now - 15 * 60_000, now), '15분');
+  assert.equal(notificationTime(now - 2 * 60 * 60_000, now), '2시간');
   const { image } = preview.renderNotifications(env);
   assert.equal(isNotificationRead('n4'), true);
   assert.equal(isNotificationRead('n1'), false, 'nothing opens by itself');
-  assert.ok(litPixels(image, { x: 14, y: 36, width: 200, height: 18 }) > 50, 'the badge line');
+  const pixels = image.withDrawsBaked().pixels;
+  // The bar: x 16-17, baseline 104 - 16 to + 5.
+  for (let y = 88; y < 109; y++) assert.equal(pixels[y * image.width + X0], LEVEL_HI, `bar at y ${y}`);
+  assert.equal(litPixels(image, { x: X0, y: 120, width: 2, height: 100 }), 0, 'only the selected row has one');
+  const rowMax = (baseline) => Math.max(...pixels.subarray((baseline - 6) * image.width + 136, (baseline - 6) * image.width + 400));
+  assert.ok(rowMax(212) < rowMax(140), 'the read row is dimmer than an unread one');
+  assert.equal(notificationIcon({ packageName: 'com.Slack', appName: 'Slack', category: '' }), 'hash');
+  assert.equal(notificationIcon({ packageName: 'x', appName: 'x', category: '' }), 'bell', 'an unknown app gets the bell');
 });
 
-test('Navigate and Glanceboard say turns and dates in Korean', () => {
+test('Navigate and Glanceboard say turns, dates and countdowns in Korean', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
-  const { maneuverText, tripMinutes } = env.load('app/ui/fork-hud/navigate-hud.ts');
+  const { maneuverText, tripMinutes, nextTurnText } = env.load('app/ui/fork-hud/navigate-hud.ts');
   assert.equal(maneuverText('turn', 'right'), '우회전');
   assert.equal(maneuverText('roundabout', ''), '회전교차로');
   assert.equal(tripMinutes(8 * 60), '8분');
   assert.equal(tripMinutes(65 * 60), '1시간 5분');
-  const { glanceDate } = env.load('app/ui/fork-hud/glance-hud.ts');
+  assert.equal(nextTurnText('450 m', 'turn', 'left'), '450m 후 좌회전');
+  const { glanceDate, eventCountdown } = env.load('app/ui/fork-hud/glance-hud.ts');
   assert.equal(glanceDate({ now: new Date(2026, 11, 4), englishDate: 'Fri 4 Dec' }), '12월 4일 금요일');
+  const now = Date.UTC(2026, 11, 4, 0, 41);
+  assert.equal(eventCountdown(now + 49 * 60_000, now), '49분 후');
+  assert.equal(eventCountdown(now + 65 * 60_000, now), '1시간 5분 후');
+  assert.equal(eventCountdown(now + 120 * 60_000, now), '2시간 후');
+  assert.equal(eventCountdown(now - 60_000, now), '진행 중');
+  const { formatClockDate } = env.load('app/ui/clock-format.ts');
+  assert.equal(formatClockDate(new Date(2026, 11, 4)), '12월 4일 (금)', 'the top bar date too');
 });
 
-test('the system menu offers Settings and its footer reads in Korean', () => {
+test('the gesture glyphs read as words in Korean menu footers', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
   const { trHints, tr } = env.load('app/i18n/ko.ts');
   const { GESTURE_DOUBLE_CLICK, GESTURE_SHORT_THEN_LONG_PRESS, gestureHints } = env.load('app/ui/gestures.ts');
   assert.equal(trHints(gestureHints([[GESTURE_DOUBLE_CLICK, 'back']])), '더블탭 뒤로');
   assert.equal(trHints(gestureHints([[GESTURE_DOUBLE_CLICK, 'back'], [GESTURE_SHORT_THEN_LONG_PRESS, 'app menu']])), '더블탭 뒤로   탭 후 길게 앱 메뉴');
   assert.equal(tr('Settings'), '설정');
-  const { image, labels } = preview.renderSystemMenu(env);
-  assert.ok(labels.includes('Settings'));
-  assert.ok(litPixels(image) > 1000);
   env.store.set('ui.language', 'en');
   assert.equal(trHints(gestureHints([[GESTURE_DOUBLE_CLICK, 'back']])), `${GESTURE_DOUBLE_CLICK} back`, 'English shows the glyphs');
 });
 
 test('every Korean HUD screen lights at most a quarter of the window', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
-  const screens = {
-    launcher: preview.renderLauncher(env).image,
-    settings: preview.renderSettings(env, { section: 'Input & language', openRight: true }).image,
-    'system menu': preview.renderSystemMenu(env).image,
-    'quick menu': preview.renderQuickMenu(env).image,
-    'AI chat': preview.renderAiChat(env).image,
-    notifications: preview.renderNotifications(env).image,
-    glanceboard: preview.renderGlance(env).image,
-    navigate: preview.renderNavigate(env).image,
-  };
+  const screens = { ...hudScreens(env), settings: preview.renderSettings(env, { section: 'Input & language', openRight: true }).image };
   // Lit: brighter than 12 (a 4bpp level of 1 or more), over all 576x288 pixels.
   for (const [name, image] of Object.entries(screens)) {
     const pixels = image.withDrawsBaked().pixels;
