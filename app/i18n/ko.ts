@@ -1459,6 +1459,27 @@ const TABLE: Record<string, string> = {
   "Ready to send": "보낼 준비 됨",
   "Listening on phone\u2026 {0}s": "휴대폰에서 듣는 중... {0}초",
   "Listening on glasses\u2026 {0}s": "안경에서 듣는 중... {0}초",
+
+  // ---- AI Chat menu, Calculator, Developer ----
+  "New session": "새 대화",
+  "Switch session": "대화 전환",
+  "Model: {0}": "모델: {0}",
+  "Reasoning: {0}": "추론: {0}",
+  "default": "기본",
+  "Cancel response": "응답 취소",
+  "Solve": "풀기",
+  "Explain": "설명",
+  "Graph": "그래프",
+  "Tap to say a problem \u2014 or use Voice input to type one": "탭하여 문제를 말하거나 음성 입력으로 입력하세요",
+  "mode": "모드",
+  "mic": "마이크",
+  "Load app from QR code": "QR 코드로 앱 불러오기",
+  "Show resource usage": "리소스 사용량 보기",
+  "Debug tests": "디버그 테스트",
+  // FaceclawQrScanner.m reports "No camera is available on this device." (ko.lproj/FaceclawNative.strings)
+  // after the same camera check, so the first sentence reads the same in Korean.
+  "No camera available. Scan using a physical iPhone.": "이 기기에는 쓸 수 있는 카메라가 없습니다. 실제 iPhone에서 스캔하세요.",
+  "scan again": "다시 스캔",
 };
 
 /** Gesture glyphs (ui/gestures.ts) spelled out in Korean hints, where words read better than the glyphs. */

@@ -48,6 +48,7 @@ function conversations(saved = '') {
   const { AssistantConversations } = load('app/assistant/conversations.ts', {
     './session': { AssistantSession: env.AssistantSession },
     './models': { supportedAssistantModel: value => value, ASSISTANT_MODEL_VALUES: ['auto', 'terra', 'sonnet'] },
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   });
   let stored = '';
   const store = new AssistantConversations((model, effort) => config(model, effort), () => 'terra', (value) => { stored = value; }, saved);
@@ -396,6 +397,7 @@ function chatLayerEnv() {
     '../../graphics/textwrap': textwrap, '../../assistant/models': { assistantModelLabel: (s) => s },
     '../../ui/dashboard-settings': { assistantBackendSetting: { get: () => 'direct' } },
     '../../ui/gestures': load('app/ui/gestures.ts', {}), '../../ui/window-menu': {},
+    '../../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     '../../ui/fork-hud/ai-chat-hud': require('./helpers/fork-hud.cjs').forkHudOff,
     '../../ui/shell/in-process-window': { createInProcessWindow(options) {
       windowOptions = options; return { requestRender() {} };

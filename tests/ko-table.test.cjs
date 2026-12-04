@@ -802,3 +802,69 @@ test('the native iOS sentences have Korean for every FaceclawLocalized() source,
     assert.equal(swift.match(new RegExp(`${swiftName} = "([^"]+)"`))[1], native.match(new RegExp(`${objc} = @"([^"]+)"`))[1], swiftName);
   }
 });
+
+test('the AI chat menu, Calculator and Developer screens paint in Korean, and the original English with "en"', () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const view = { width: 576, height: 288, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const screens = (language) => {
+    let window = null, conversations = null;
+    // An iPhone: the QR page's no-camera sentence is the iOS one.
+    const env = preview.createEnv(preview.REPO_ROOT, { language, globals: { global: { isAndroid: false, isIOS: true } }, overrides: {
+      'assistant/models': {
+        ASSISTANT_MODEL_VALUES: ['auto'], ASSISTANT_MODEL_CHOICES: ['auto'], supportedAssistantModel: (model) => model,
+        assistantModelLabel: () => 'Auto', resolveAssistantModel: () => null,
+      },
+      'native/voice-control': { voiceControlBridge: { onTranscript: () => () => {} } },
+      'native/qr-scan': { isQrScannerAvailable: () => false, scanQrCode: async () => null, cancelQrScan() {} },
+      'ui/shell/in-process-window': {
+        createInProcessWindow: (options) => { window = options; return { requestRender() {} }; },
+        YieldAtRootLayer: class { constructor(base) { this.base = base; } },
+      },
+      'ui/shell/shell': { shell: { getAssistantConversations: () => conversations, isWindowVisible: () => true } },
+    } });
+    const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push() {} }, actions: { requestRender() {} } };
+    const paint = (layer) => captureText(env, (GrayImage) => layer.paint(ctx, () => new GrayImage(view.width, view.height)));
+    const { MenuLayer } = env.load('app/ui/menu.ts');
+
+    // The chat menu while a reply streams in, on a conversation with nothing said yet.
+    const { AssistantConversations } = env.load('app/assistant/conversations.ts');
+    conversations = new AssistantConversations(() => null, () => 'auto', () => {}, '');
+    conversations.current().session = { isTurnActive: () => true, transcript: [] };
+    env.load('app/apps/ai-chat/ai-chat-app.ts').createAiChatWindow({ actions: {}, setSurfaceVisible() {}, onClosed() {} });
+    const chatMenu = paint(new MenuLayer('AI Chat', window.menuItems(), { page: true }));
+
+    // The calculator before a problem, listening on tap.
+    const { CalculatorLayer } = env.load('app/apps/calculator/calculator.ts');
+    const calculator = paint(new CalculatorLayer({ setUsesDegrees() {}, pendingLongRun: null, longRunProgress: null, stepPosition: null },
+      { requestRender() {} }));
+
+    // The Developer menu, and its QR page on an iPhone without a camera.
+    env.load('app/apps/developer/developer-app.ts').createDeveloperAppWindow({}, { actions: {} });
+    const developer = paint(window.baseLayer.base);
+    const { LoadAppFromQrLayer } = env.load('app/apps/developer/load-app.ts');
+    const qr = new LoadAppFromQrLayer({});
+    qr.open(ctx);
+    const qrPage = paint(qr);
+    return { title: conversations.title(), chatMenu, calculator, developer, qrPage };
+  };
+  const ko = screens('ko'), en = screens('en');
+  const text = (rows) => rows.map(({ value }) => value);
+
+  assert.equal(ko.title, '새 대화');
+  assert.equal(en.title, 'New session');
+  assert.deepEqual(text(ko.chatMenu).slice(1), ['새 대화', '대화 전환', '모델: Auto', '추론: 기본', '응답 취소']);
+  assert.deepEqual(text(en.chatMenu).slice(1), ['New session', 'Switch session', 'Model: Auto', 'Reasoning: default', 'Cancel response']);
+
+  assert.deepEqual(text(ko.calculator), ['풀기', '설명', '그래프', '탭하여 문제를 말하거나 음성 입력으로 입력하세요', '스크롤 모드   탭 마이크   더블탭 뒤로']);
+  assert.deepEqual(text(en.calculator), ['Solve', 'Explain', 'Graph', 'Tap to say a problem \u2014 or use Voice input to type one',
+    '\u25b2\u25bc mode   \u25cf mic   \u25cf\u25cf back']);
+
+  for (const label of ['QR 코드로 앱 불러오기', '리소스 사용량 보기', '디버그 테스트']) assert.ok(text(ko.developer).includes(label), label);
+  for (const label of ['Load app from QR code', 'Show resource usage', 'Debug tests']) assert.ok(text(en.developer).includes(label), label);
+  assert.deepEqual(text(ko.qrPage), ['QR 코드로 앱 불러오기', '이 기기에는 쓸 수 있는 카메라가 없습니다. 실제 iPhone에서 스캔하세요.', '탭 다시 스캔   더블탭 뒤로']);
+  assert.deepEqual(text(en.qrPage), ['Load app from QR code', 'No camera available. Scan using a physical iPhone.', '\u25cf scan again   \u25cf\u25cf back']);
+
+  for (const screen of [ko.chatMenu, ko.calculator, ko.developer, ko.qrPage]) {
+    for (const row of screen) assert.ok(row.right <= view.width - view.padding.right, row.value);
+  }
+});

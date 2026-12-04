@@ -13,6 +13,7 @@ import { createInProcessWindow, type InProcessAppOptions, type InProcessWindow }
 import { shell } from "../../ui/shell/shell";
 import { VoiceDraft } from "./voice-draft";
 import { forkHudEnabled, maxAnswerOffset, paintAiChatScreen } from "../../ui/fork-hud/ai-chat-hud";
+import { tr, trFormat } from "../../i18n/ko";
 
 /** The transcript's scrollbar, hugging the window's right padding, and the gap the text keeps from it. */
 const SCROLLBAR_WIDTH = 2;
@@ -153,13 +154,13 @@ class AiChatLayer implements Layer {
           label: `${item.id === record.id ? "✓ " : ""}${this.conversations.title(item)}`,
           onSelect: (pickCtx) => { if (this.conversations.select(item.id)) pickCtx.stack.clearToBase(); },
         }))) },
-      { label: `Model: ${assistantModelLabel(record.model)}`, disabled: () => external || busy(), onSelect: (ctx) => submenu(ctx, "Model",
+      { label: trFormat("Model: {0}", assistantModelLabel(record.model)), disabled: () => external || busy(), onSelect: (ctx) => submenu(ctx, "Model",
         ASSISTANT_MODEL_CHOICES.map((model) => ({
           label: `${model === record.model ? "✓ " : ""}${assistantModelLabel(model)}`,
           disabled: () => !this.conversations.available(model, record.reasoning),
           onSelect: (pickCtx) => { if (this.conversations.configure(model, record.reasoning)) pickCtx.stack.clearToBase(); },
         }))) },
-      { label: `Reasoning: ${record.reasoning}`, disabled: () => {
+      { label: trFormat("Reasoning: {0}", tr(record.reasoning)), disabled: () => {
         const llm = resolveAssistantModel(record.model, {
           anthropic: anthropicApiKeySetting.get(), openai: openAiApiKeySetting.get(),
           openAiCompatibleUrl: assistantOpenAiCompatibleUrlSetting.get(),

@@ -3,11 +3,12 @@ import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { wrapText } from "../../graphics/textwrap";
 import { type AppContext } from "../app-definition";
 import { isLoadableAppUrl, openEvenHubUrl } from "../evenhub";
-import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
+import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, gestureHints, type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { lineStep } from "../../ui/metrics";
 import { developerAppUrlSetting } from "../../ui/dashboard-settings";
 import { cancelQrScan, isQrScannerAvailable, scanQrCode } from "../../native/qr-scan";
+import { tr, trHints } from "../../i18n/ko";
 
 /**
  * "Load app from URL": the glasses side of the phone text editor. Entering the
@@ -153,14 +154,15 @@ export class LoadAppFromQrLayer implements Layer {
     const step = lineStep(font);
     const left = padding.left;
 
-    image.drawText(font, left, padding.top, "Load app from QR code", 220);
+    image.drawText(font, left, padding.top, tr("Load app from QR code"), 220);
     let y = padding.top + step + 6;
-    for (const line of wrapText(font, this.status, Math.max(0, width - padding.left - padding.right)).slice(0, 5)) {
+    for (const line of wrapText(font, tr(this.status), Math.max(0, width - padding.left - padding.right)).slice(0, 5)) {
       image.drawText(font, left, y, line, 170);
       y += step;
     }
 
-    const footer = this.busy ? `${GESTURE_DOUBLE_CLICK} back` : `${GESTURE_CLICK} scan again   ${GESTURE_DOUBLE_CLICK} back`;
+    const back: [string, string] = [GESTURE_DOUBLE_CLICK, "back"];
+    const footer = trHints(gestureHints(this.busy ? [back] : [[GESTURE_CLICK, "scan again"], back]));
     image.drawText(font, left, height - padding.bottom - font.lineHeight, footer, 110);
     return image;
   }

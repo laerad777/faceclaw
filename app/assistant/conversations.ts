@@ -1,5 +1,6 @@
 import { AssistantSession, type AssistantBackendConfig, type AssistantSessionHistory } from "./session";
 import { ASSISTANT_MODEL_VALUES, supportedAssistantModel, type AssistantModel } from "./models";
+import { tr } from "../i18n/ko";
 
 export type ReasoningLevel = "default" | "low" | "medium" | "high";
 export type Conversation = {
@@ -43,7 +44,7 @@ export class AssistantConversations {
   list(): readonly Conversation[] { return this.records; }
   title(record = this.current()): string {
     const transcript = record.session?.transcript ?? record.history?.transcript ?? [];
-    return transcript.find((entry) => entry.role === "user")?.text.replace(/\s+/g, " ").slice(0, 60) || "New session";
+    return transcript.find((entry) => entry.role === "user")?.text.replace(/\s+/g, " ").slice(0, 60) || tr("New session");
   }
   onChanged(listener: () => void): () => void {
     this.listeners.add(listener);

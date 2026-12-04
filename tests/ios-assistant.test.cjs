@@ -107,7 +107,9 @@ test('iOS without Apple Intelligence support only offers cloud assistant models 
   assert.equal(api.resolveAssistantModel('auto', { openai: 'key', anthropic: '' }).provider, 'openai');
   assert.equal(api.resolveAssistantModel('auto', { openai: '', anthropic: 'key' }).provider, 'anthropic');
   assert.equal(api.resolveAssistantModel('auto', { openai: '', anthropic: '' }), null);
-  const { AssistantConversations } = loader({}, { './models': api, './session': {} })('app/assistant/conversations.ts');
+  const { AssistantConversations } = loader({}, {
+    './models': api, './session': {}, '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
+  })('app/assistant/conversations.ts');
   const history = { messages: [], transcript: [{ role: 'user', text: 'Keep this conversation' }] };
   const saved = JSON.stringify({ selectedId: 'old', conversations: [{ id: 'old', model: 'qwen', reasoning: 'default', history }] });
   const conversations = new AssistantConversations(() => null, () => 'auto', () => {}, saved);
