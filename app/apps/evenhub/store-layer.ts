@@ -1,7 +1,7 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { truncateText, wrapText } from "../../graphics/textwrap";
-import { directionalFallback, GESTURE_CLICK, isDirectionalInput, type InputEvent } from "../../ui/gestures";
+import { directionalFallback, GESTURE_CLICK, gestureHints, isDirectionalInput, type InputEvent } from "../../ui/gestures";
 import { type Layer, type LayerActions, type LayerContext, type LayerStack } from "../../ui/layers";
 import { drawSelectionHighlight, type MenuItem } from "../../ui/menu";
 import { Menu } from "../../ui/menu-core";
@@ -16,6 +16,7 @@ import { checkForEvenHubUpdates, describeUpdate, type EvenHubAppUpdate } from ".
 import { lineStep } from "../../ui/metrics";
 import type { Viewport } from "../../ui/viewport";
 import { isEvenHubStoreAvailable } from "./glasses-compat";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 
 /** Horizontal inset of a row's text from its highlight box; the header's text lines up with it. */
 const ROW_TEXT_INSET = 6;
@@ -227,14 +228,15 @@ export class EvenHubStoreLayer implements Layer {
     image.drawText(font, textX, titleY, "EvenHub", 220);
 
     if (this.showingLogin) {
-      image.drawText(font, textX, titleY + lineStep(font), truncateText(font, this.loginStatus, textWidth), 125);
-      const message = this.loginBusy
+      image.drawText(font, textX, titleY + lineStep(font), truncateText(font, tr(this.loginStatus), textWidth), 125);
+      const message = tr(this.loginBusy
         ? "Signing in..."
-        : "Enter your Even account email and password in the phone app.";
+        : "Enter your Even account email and password in the phone app.");
       for (const [index, line] of wrapText(font, message, textWidth).entries()) {
         image.drawText(font, textX, headerBottom + 16 + index * lineStep(font), line, 190);
       }
-      image.drawText(font, textX, height - padding.bottom - font.lineHeight, `${GESTURE_CLICK} log in`, 105);
+      const hint = trHints(gestureHints([[GESTURE_CLICK, "log in"]]));
+      image.drawText(font, textX, height - padding.bottom - font.lineHeight, hint, 105);
       return image;
     }
 
@@ -745,7 +747,7 @@ export class EvenHubStoreLayer implements Layer {
     this.options.appendLog(`evenhub store: session rejected: ${message}`);
     if (this.closed) return true;
     ctx.stack.clearToBase();
-    this.enterLogin(ctx, `Signed out: ${message}`, false);
+    this.enterLogin(ctx, trFormat("Signed out: {0}", message), false);
     return true;
   }
 
@@ -843,7 +845,7 @@ export class EvenHubStoreLayer implements Layer {
       if (this.closed) return;
       const message = cleanError(error);
       this.options.appendLog(`evenhub store login failed: ${message}`);
-      this.loginStatus = `Login failed: ${message}`;
+      this.loginStatus = trFormat("Login failed: {0}", message);
       evenHubLoginPasswordSetting.set("");
       this.openCredentialEditor(ctx);
     } finally {

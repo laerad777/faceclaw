@@ -791,3 +791,114 @@ test('the native iOS sentences have Korean for every FaceclawLocalized() source,
     assert.equal(swift.match(new RegExp(`${swiftName} = "([^"]+)"`))[1], native.match(new RegExp(`${objc} = @"([^"]+)"`))[1], swiftName);
   }
 });
+
+test('the phone keyboard panel says its send targets, visibility and history in Korean, and the original English with "en"', async () => {
+  const expected = {
+    ko: { targets: ['어시스턴트에게', '앱에 입력', '보내기'], visibility: ['휴대폰과 안경에 표시', '휴대폰에만 표시', '안경에만 표시'], history: ['최근 입력', '취소'] },
+    en: { targets: ['To Assistant', 'To App', 'Send'], visibility: ['Shown on phone and glasses', 'Shown on phone only', 'Shown on glasses only'], history: ['Recent inputs', 'Cancel'] },
+  };
+  for (const language of ['ko', 'en']) {
+    class Observable { get(key) { return this[key]; } notifyPropertyChange() {} }
+    const dialogs = [];
+    const { KeyboardInputViewModel } = loader({ setTimeout: (callback) => callback() }, {
+      '@nativescript/core': { Observable, Dialogs: { action: async (options) => { dialogs.push(options); return options.cancelButtonText; } } },
+      '../i18n/ko': i18n(language),
+    })('app/phone-ui/keyboard-input-view-model.ts');
+    const model = new KeyboardInputViewModel();
+    const session = { targets: [{ id: 'assistant', label: 'Send to Assistant' }, { id: 'app', label: 'Type Into App' }],
+      visibility: 'both', setVisibility(value) { this.visibility = value; }, setText() {}, history: ['hello'] };
+    model.setSession(session);
+    const targets = [model.keyboardInputPrimaryTargetLabel, model.keyboardInputSecondaryTargetLabel];
+    model.setSession({ ...session, targets: [{ id: 'assistant', label: 'Send' }] });
+    targets.push(model.keyboardInputPrimaryTargetLabel);
+    model.setSession(session);
+    const visibility = [];
+    for (let step = 0; step < 3; step++) { visibility.push(model.keyboardInputVisibilityDescription); model.onKeyboardInputVisibilityTap(); }
+    await model.onKeyboardInputHistoryTap({ object: { page: { getViewById: () => undefined } } });
+    assert.deepEqual({ targets, visibility, history: [dialogs[0].title, dialogs[0].cancelButtonText] }, expected[language], language);
+  }
+});
+
+/** The glasses screens of the shell's leftover English, painted through the real fonts in one UI language. */
+function shellScreens(language) {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const env = preview.createEnv(preview.REPO_ROOT, { language, settings: [['hud.compactKorean', false]], overrides: {
+    'apps/evenhub/glasses-compat': { isEvenHubStoreAvailable: () => true },
+    'graphics/installed-fonts': { listInstalledFonts: () => [] },
+  } });
+  const narrow = { width: 576, height: 288, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const short = { width: 400, height: 150, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const pushed = [];
+  const ctx = (view) => ({ stack: { getBaseSize: () => view, isFocused: () => true, push: (layer) => pushed.push(layer) },
+    actions: { requestRender() {} } });
+
+  const { EvenHubStoreLayer } = env.load('app/apps/evenhub/store-layer.ts');
+  const store = new EvenHubStoreLayer({ launchApp: async () => {}, appendLog() {} });
+  const evenhub = captureText(env, () => store.paint(ctx(narrow)));
+
+  const { LauncherGridLayer } = env.load('app/apps/launcher/launcher-app.ts');
+  const apps = ['blocks', 'calculator', 'settings'].map((appId) => ({ appId, label: appId, icon: 'settings', uninstallable: false }));
+  const launcher = new LauncherGridLayer({ actions: { requestRender() {} }, launchApp() {}, uninstallApp() {}, submitFrame: async () => {},
+    setSurfaceVisible() {}, apps: () => apps });
+  const grid = captureText(env, () => launcher.paint(ctx(narrow)));
+  const entries = launcher.entries();
+  const prototypes = entries.findIndex((entry) => entry.name === 'Prototypes');
+  void launcher.openEntry(entries[prototypes], prototypes, ctx(narrow));
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const folder = captureText(env, () => pushed.pop().paint(ctx(narrow), () => new GrayImage(narrow.width, narrow.height)));
+
+  // An app's UI font override (font-picker.ts UI_BITMAP_FACES and INHERIT_UI_FONT_LABEL), previewing the UI font it inherits.
+  const { FontPickerLayer } = env.load('app/ui/font-picker.ts');
+  const picker = new FontPickerLayer({ title: 'UI font', monospaceOnly: false, inheritLabel: 'Same as UI font',
+    bitmapFaces: [{ face: 'terminus', label: 'Terminus' }, { face: 'terminusv', label: 'TerminusV' }],
+    get: () => null, set() {} });
+  // The sample draws through the previewed font itself (UiFont.drawText), not the image.
+  const sampleRows = (view) => {
+    const rows = [];
+    const font = env.small, drawText = font.drawText;
+    font.drawText = function(image, x, y, value, level) {
+      rows.push({ value, right: x + font.measureText(value) });
+      return drawText.call(this, image, x, y, value, level);
+    };
+    try { picker.paint(ctx(view)); } finally { font.drawText = drawText; }
+    return rows;
+  };
+  const fonts = { under: sampleRows(narrow), beside: sampleRows(short) };
+  picker.handleInput({ type: 'click' }, ctx(narrow));
+  const faces = Array.from(pushed.pop().items, (item) => item.label);
+
+  const { paintListeningHeader } = env.load('app/ui/listening-header.ts');
+  const headers = ['Translate', 'Transcribe'].map((title) => captureText(env, (Image) =>
+    paintListeningHeader(new Image(narrow.width, narrow.height), env.small, title, '', null, narrow.padding))[0].value);
+  return { narrow, short, evenhub, grid, folder, fonts, faces, headers };
+}
+
+test('the EvenHub sign-in pane, launcher folders, font picker and listening headers paint in Korean inside the window, and the original English with "en"', () => {
+  const text = (rows) => rows.map(({ value }) => value);
+  const inside = (rows, view) => { for (const row of rows) assert.ok(row.right <= view.width - view.padding.right, `${row.value} ends at ${row.right}`); };
+  const ko = shellScreens('ko'), en = shellScreens('en');
+
+  assert.deepEqual(text(ko.evenhub), ['EvenHub', '공개 앱을 둘러보려면 로그인하세요.', '휴대폰 앱에서 Even 계정 이메일과 비밀번호를 입력하세요.', '탭 로그인']);
+  inside(ko.evenhub, ko.narrow);
+  assert.deepEqual(text(en.evenhub), ['EvenHub', 'Sign in to browse public apps.', 'Enter your Even account email and password in the phone app.', '\u25cf log in']);
+
+  for (const name of ['게임', '프로토타입']) assert.ok(text(ko.grid).includes(name), text(ko.grid).join('|'));
+  for (const name of ['Games', 'Prototypes']) assert.ok(text(en.grid).includes(name), text(en.grid).join('|'));
+  assert.equal(text(ko.folder)[0], '프로토타입');
+  assert.equal(text(en.folder)[0], 'Prototypes');
+
+  // The preview sample: a Korean pangram under the rows (G2) or wrapped beside them (a short window), on the window either way.
+  // Every row draws through that font (GrayImage.drawText hands it the text): the sample is what follows Save, before the line height.
+  const sample = (rows, save) => { const values = rows.map(({ value }) => value); return values.slice(values.lastIndexOf(save) + 1, -1); };
+  assert.deepEqual(sample(ko.fonts.under, '저장'), ['다람쥐 헌 쳇바퀴에 타고파 0123456789']);
+  assert.ok(sample(ko.fonts.beside, '저장').length > 1, 'wrapped beside the rows');
+  assert.equal(sample(ko.fonts.beside, '저장').join(' '), '다람쥐 헌 쳇바퀴에 타고파 0123456789');
+  inside(ko.fonts.under, ko.narrow);
+  inside(ko.fonts.beside, ko.short);
+  assert.deepEqual(sample(en.fonts.under, 'Save'), ['The quick brown fox jumps over 0123456789']);
+  assert.deepEqual(ko.faces, ['Same as UI font', 'Terminus (비트맵)', 'TerminusV (비트맵)'], 'menu rows go through tr() as they draw');
+  assert.deepEqual(en.faces, ['Same as UI font', 'Terminus (bitmap)', 'TerminusV (bitmap)']);
+
+  assert.deepEqual(ko.headers, ['통역', '받아쓰기']);
+  assert.deepEqual(en.headers, ['Translate', 'Transcribe']);
+});
