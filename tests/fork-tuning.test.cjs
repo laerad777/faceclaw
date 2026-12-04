@@ -33,13 +33,7 @@ function settingsStore(initial = new Map()) {
 test('speech language defaults to Korean and is a stored choice', () => {
   const store = new Map();
   const { speechLanguageSetting, resolveSpeechLanguage, SPEECH_LANGUAGES } = load('app/ui/speech-language.ts', {
-    './dashboard-settings': {
-      ConfigSettingEnum: class {
-        constructor(options) { Object.assign(this, options); }
-        get() { return store.get(this.storageKey) ?? this.defaultValue; }
-        set(value) { store.set(this.storageKey, value); return value; }
-      },
-    },
+    '../native/settings-store': settingsStore(store),
   });
   assert.equal(speechLanguageSetting.defaultValue, 'ko');
   assert.equal(resolveSpeechLanguage(), 'ko');

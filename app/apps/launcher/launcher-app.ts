@@ -132,6 +132,7 @@ class LauncherGridLayer implements Layer {
   private readonly grid = new IconGrid<LauncherGridEntry>({
     columns: () => launcherColumns(this.entries().length),
     items: () => this.entries(),
+    describe: describeEntry,
     onActivate: (entry, index, ctx) => this.openEntry(entry, index, ctx),
     onBack: () => {
       shell.yieldFocusToSidebar();
