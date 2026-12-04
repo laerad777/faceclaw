@@ -1,8 +1,6 @@
 [
   ["app/apps/freecell/freecell-app.worker.ts","New game"],
   ["app/apps/freecell/freecell-app.worker.ts","Restart this deal"],
-  ["app/apps/freecell/freecell-app.worker.ts","Sound: off"],
-  ["app/apps/freecell/freecell-app.worker.ts","Sound: on"],
   ["app/apps/freecell/freecell-app.worker.ts","Undo ({0})"],
   ["app/apps/freecell/freecell-app.worker.ts","You win!"],
   ["app/apps/freecell/freecell-app.worker.ts","{0} menu"],

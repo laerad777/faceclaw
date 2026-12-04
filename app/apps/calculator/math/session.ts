@@ -21,6 +21,7 @@ import {
 import { type Graph, type GraphViewport, functionBody, plot } from "./plotter";
 import { differentiate, integrateNumeric } from "./derivative";
 import { plain } from "./text-renderer";
+import { tr, trFormat } from "./copy";
 import { type MathWorkload } from "./workload";
 
 // ---------------------------------------------------------------------------
@@ -351,7 +352,7 @@ export class MathSession {
         this.expression = null;
         this.solution = null;
         this.stepIndex = 0;
-        return result({ kind: "message", message: "Cleared" }, "Cleared", "Ready for a new problem.");
+        return result({ kind: "message", message: tr("Cleared") }, tr("Cleared"), tr("Ready for a new problem."));
     }
   }
 
@@ -364,7 +365,7 @@ export class MathSession {
     } catch (error) {
       const message =
         error instanceof MathParseError ? error.message : String((error as Error)?.message ?? error);
-      return result({ kind: "failure", message }, "Could not read that", message);
+      return result({ kind: "failure", message }, tr("Could not read that"), message);
     }
     const solved = solveExpression(parsed, null, this.context);
     this.expression = parsed;
@@ -389,17 +390,22 @@ export class MathSession {
     );
     if (pointCount <= 1) {
       return result(
-        { kind: "failure", message: "Nothing to plot" },
-        "Nothing to plot",
-        "That expression has no real values in the visible window.",
+        { kind: "failure", message: tr("Nothing to plot") },
+        tr("Nothing to plot"),
+        tr("That expression has no real values in the visible window."),
       );
     }
     const label = plotted.plots[0]?.label ?? "";
     return result(
       { kind: "graph", graph: plotted },
       `y = ${label}`,
-      `x from ${format(plotted.viewport.xMin)} to ${format(plotted.viewport.xMax)}, ` +
-        `y from ${format(plotted.viewport.yMin)} to ${format(plotted.viewport.yMax)}`,
+      trFormat(
+        "x from {0} to {1}, y from {2} to {3}",
+        format(plotted.viewport.xMin),
+        format(plotted.viewport.xMax),
+        format(plotted.viewport.yMin),
+        format(plotted.viewport.yMax),
+      ),
     );
   }
 
@@ -439,15 +445,15 @@ export class MathSession {
       steps: [
         {
           id: 0,
-          title: "Original",
+          title: tr("Original"),
           expression: body,
-          detail: `Differentiate with respect to ${variable}.`,
+          detail: trFormat("Differentiate with respect to {0}.", variable),
         },
         {
           id: 1,
-          title: "Derivative",
+          title: tr("Derivative"),
           expression: derived,
-          detail: "Apply the power, product, and chain rules, then simplify.",
+          detail: tr("Apply the power, product, and chain rules, then simplify."),
         },
       ],
       restatement: body,
@@ -458,7 +464,7 @@ export class MathSession {
     return result(
       { kind: "solution", solution: derivedSolution },
       `d/d${variable} = ${plain(derived)}`,
-      `The derivative of ${plain(body)} with respect to ${variable} is ${plain(derived)}.`,
+      trFormat("The derivative of {0} with respect to {1} is {2}.", plain(body), variable, plain(derived)),
     );
   }
 
@@ -469,17 +475,23 @@ export class MathSession {
     const area = integrateNumeric(body, variable, lower, upper);
     if (area === null) {
       return result(
-        { kind: "failure", message: "Could not integrate over that range" },
-        "Could not integrate",
-        `The function is undefined somewhere between ${format(lower)} and ${format(upper)}.`,
+        { kind: "failure", message: tr("Could not integrate over that range") },
+        tr("Could not integrate"),
+        trFormat("The function is undefined somewhere between {0} and {1}.", format(lower), format(upper)),
       );
     }
     const value = fromDecimal(area);
     return result(
       { kind: "message", message: describeNumber(value) },
       `∫ = ${describeNumber(value)}`,
-      `The definite integral of ${plain(body)} d${variable} ` +
-        `from ${format(lower)} to ${format(upper)} is ${describeNumber(value)}.`,
+      trFormat(
+        "The definite integral of {0} d{1} from {2} to {3} is {4}.",
+        plain(body),
+        variable,
+        format(lower),
+        format(upper),
+        describeNumber(value),
+      ),
     );
   }
 
@@ -497,9 +509,9 @@ export class MathSession {
 
   private noProblem(): MathSessionResult {
     return result(
-      { kind: "failure", message: "No problem yet" },
-      "No problem yet",
-      "Say an equation first, then ask to graph or explain it.",
+      { kind: "failure", message: tr("No problem yet") },
+      tr("No problem yet"),
+      tr("Say an equation first, then ask to graph or explain it."),
     );
   }
 }

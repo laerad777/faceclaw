@@ -1,6 +1,7 @@
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
 import { getDefaultMediumFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr } from "../../i18n/ko";
 import { voiceControlBridge, type VoiceTranscriptEvent } from "../../native/voice-control";
 import { type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
@@ -185,7 +186,7 @@ export class TeleprompterReaderLayer implements Layer {
   private paintFooter(image: GrayImage, font: UiFont, x: number, width: number, y: number): void {
     const total = this.script.words.length;
     const percent = total === 0 ? 0 : Math.round((100 * this.tracker.position) / total);
-    const right = `${this.tracking ? this.status || "Listening" : "Paused"}   ${percent}%`;
+    const right = `${tr(this.tracking ? this.status || "Listening" : "Paused")}   ${percent}%`;
     const rightWidth = font.measureText(right);
     image.drawText(font, x + width - rightWidth, y, right, 110);
     const titleMax = width - rightWidth - 12;

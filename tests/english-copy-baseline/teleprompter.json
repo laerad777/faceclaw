@@ -1,9 +1,0 @@
-[
-  ["app/apps/teleprompter/reader.ts","Pause voice tracking"],
-  ["app/apps/teleprompter/reader.ts","Restart from the top"],
-  ["app/apps/teleprompter/reader.ts","Resume voice tracking"],
-  ["app/apps/teleprompter/teleprompter-app.ts","Browse for a script..."],
-  ["app/apps/teleprompter/teleprompter-app.ts","Clear recent scripts"],
-  ["app/apps/teleprompter/teleprompter-app.ts","Could not read {0}"],
-  ["app/apps/teleprompter/teleprompter-app.ts","Pick a text file (.txt, .md)"]
-]

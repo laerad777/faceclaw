@@ -47,8 +47,9 @@ import {
   trianglePerimeter,
 } from "./geometry";
 import { TRIG_IDENTITIES, familyText, identityMatching, solveTrig } from "./trigonometry";
-import { criticalPointText, criticalPoints, limit, limitText, taylor } from "./calculus";
+import { criticalPointLabel, criticalPointText, criticalPoints, limit, limitText, taylor } from "./calculus";
 import { definite, integrateWithConstant } from "./symbolic-integral";
+import { tr, trFormat } from "./copy";
 
 // ---------------------------------------------------------------------------
 // Topics
@@ -171,23 +172,21 @@ function parseConstantDigits(text: string): AdvancedTopic | null {
 export function ordinalWord(value: number): string {
   switch (value) {
     case 1:
-      return "first";
+      return tr("first");
     case 2:
-      return "second";
+      return tr("second");
     case 3:
-      return "third";
+      return tr("third");
     default:
       break;
   }
-  let suffix: string;
   const mod100 = value % 100;
   const mod10 = value % 10;
-  if (mod100 === 11 || mod100 === 12 || mod100 === 13) suffix = "th";
-  else if (mod10 === 1) suffix = "st";
-  else if (mod10 === 2) suffix = "nd";
-  else if (mod10 === 3) suffix = "rd";
-  else suffix = "th";
-  return `${value}${suffix}`;
+  if (mod100 === 11 || mod100 === 12 || mod100 === 13) return trFormat("{0}th", value);
+  if (mod10 === 1) return trFormat("{0}st", value);
+  if (mod10 === 2) return trFormat("{0}nd", value);
+  if (mod10 === 3) return trFormat("{0}rd", value);
+  return trFormat("{0}th", value);
 }
 
 function ordinalIn(text: string): number | null {
@@ -392,20 +391,22 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
   switch (topic.kind) {
     case "integerReport": {
       const report = integerReport(topic.value);
+      const yes = tr("yes");
       const fields: [string, string][] = [
-        ["Prime", report.isPrime ? "yes" : "no"],
-        ["Factorisation", factorizationText(report)],
-        ["Divisors", String(report.divisorCount)],
-        ["Divisor sum", String(report.divisorSum)],
-        ["Totient", String(report.totient)],
-        ["Digit sum", String(report.digitSum)],
-        ["Digital root", String(report.digitalRoot)],
+        [tr("Prime"), report.isPrime ? yes : tr("no")],
+        [tr("Factorisation"), factorizationText(report)],
+        [tr("Divisors"), String(report.divisorCount)],
+        [tr("Divisor sum"), String(report.divisorSum)],
+        [tr("Totient"), String(report.totient)],
+        [tr("Digit sum"), String(report.digitSum)],
+        [tr("Digital root"), String(report.digitalRoot)],
       ];
-      if (report.isPerfect) fields.push(["Perfect", "yes"]);
+      if (report.isPerfect) fields.push([tr("Perfect"), yes]);
       return answer(
         `${topic.value} = ${factorizationText(report)}`,
-        `${topic.value} is ${report.isPrime ? "prime" : "composite"}, ` +
-          `with ${report.divisorCount} divisors summing to ${report.divisorSum}.`,
+        report.isPrime
+          ? trFormat("{0} is prime, with {1} divisors summing to {2}.", topic.value, report.divisorCount, report.divisorSum)
+          : trFormat("{0} is composite, with {1} divisors summing to {2}.", topic.value, report.divisorCount, report.divisorSum),
         fields,
       );
     }
@@ -414,9 +415,9 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const prime = isPrime(topic.value);
       const report = prime ? "" : factorizationText(integerReport(topic.value));
       return answer(
-        `${topic.value} is ${prime ? "prime" : "not prime"}`,
+        trFormat(prime ? "{0} is prime" : "{0} is not prime", topic.value),
         prime
-          ? `${topic.value} has no divisors other than 1 and itself.`
+          ? trFormat("{0} has no divisors other than 1 and itself.", topic.value)
           : `${topic.value} = ${report}.`,
       );
     }
@@ -425,7 +426,7 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const report = integerReport(topic.value);
       return answer(
         `${topic.value} = ${factorizationText(report)}`,
-        `${topic.value} factors into ${factorizationText(report)}.`,
+        trFormat("{0} factors into {1}.", topic.value, factorizationText(report)),
       );
     }
 
@@ -433,7 +434,7 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const gcd = greatestCommonDivisor(topic.a, topic.b);
       return answer(
         `gcd(${topic.a}, ${topic.b}) = ${gcd}`,
-        `The greatest common divisor of ${topic.a} and ${topic.b} is ${gcd}.`,
+        trFormat("The greatest common divisor of {0} and {1} is {2}.", topic.a, topic.b, gcd),
       );
     }
 
@@ -441,7 +442,7 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const lcm = leastCommonMultiple(topic.a, topic.b);
       return answer(
         `lcm(${topic.a}, ${topic.b}) = ${lcm}`,
-        `The least common multiple of ${topic.a} and ${topic.b} is ${lcm}.`,
+        trFormat("The least common multiple of {0} and {1} is {2}.", topic.a, topic.b, lcm),
       );
     }
 
@@ -449,8 +450,8 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const inverse = modularInverse(topic.value, topic.modulus);
       if (inverse === null) {
         return answer(
-          "No inverse",
-          `${topic.value} and ${topic.modulus} share a factor, so no modular inverse exists.`,
+          tr("No inverse"),
+          trFormat("{0} and {1} share a factor, so no modular inverse exists.", topic.value, topic.modulus),
         );
       }
       return answer(
@@ -462,19 +463,19 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
     case "fibonacci": {
       const value = fibonacci(topic.n);
       if (value === null) {
-        return answer("Too large", `F(${topic.n}) does not fit in an exact integer.`);
+        return answer(tr("Too large"), trFormat("F({0}) does not fit in an exact integer.", topic.n));
       }
-      return answer(`F(${topic.n}) = ${value}`, `The ${topic.n}th Fibonacci number is ${value}.`);
+      return answer(`F(${topic.n}) = ${value}`, trFormat("The {0}th Fibonacci number is {1}.", topic.n, value));
     }
 
     case "binomial": {
       const value = binomial(topic.n, topic.k);
       if (value === null) {
-        return answer("Undefined", `${topic.n} choose ${topic.k} is not defined.`);
+        return answer(tr("Undefined"), trFormat("{0} choose {1} is not defined.", topic.n, topic.k));
       }
       return answer(
         `C(${topic.n}, ${topic.k}) = ${value}`,
-        `There are ${value} ways to choose ${topic.k} from ${topic.n}.`,
+        trFormat("There are {0} ways to choose {1} from {2}.", value, topic.k, topic.n),
       );
     }
 
@@ -482,9 +483,11 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const antiderivative = integrateWithConstant(topic.expression, topic.variable);
       if (!antiderivative) {
         return answer(
-          "No closed form",
-          "This has no elementary antiderivative that this build can find. " +
-            "Ask for a definite integral and it will be computed numerically.",
+          tr("No closed form"),
+          tr(
+            "This has no elementary antiderivative that this build can find. " +
+              "Ask for a definite integral and it will be computed numerically.",
+          ),
         );
       }
       return answer(
@@ -499,48 +502,56 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
         case "exact":
           return answer(
             `∫ = ${describeNumber(result.value)}`,
-            `Using F = ${plain(result.antiderivative)}, the definite integral is ${describeNumber(result.value)}.`,
+            trFormat(
+              "Using F = {0}, the definite integral is {1}.",
+              plain(result.antiderivative),
+              describeNumber(result.value),
+            ),
           );
         case "numeric":
           return answer(
             `∫ ≈ ${describeNumber(fromDecimal(result.value))}`,
-            "No closed form was found, so this was integrated numerically.",
+            tr("No closed form was found, so this was integrated numerically."),
           );
         case "failed":
-          return answer("Could not integrate", result.reason);
+          return answer(tr("Could not integrate"), result.reason);
       }
       break;
     }
 
     case "limit": {
       const result = limit(topic.expression, topic.variable, topic.at);
-      let detail =
-        `As ${topic.variable} → ${format(topic.at)}, ` +
-        `${plain(topic.expression)} → ${limitText(result)}.`;
+      // The arrows go in as values: the sentence around them is what translates.
+      let detail = trFormat(
+        "As {0}, {1}.",
+        `${topic.variable} → ${format(topic.at)}`,
+        `${plain(topic.expression)} → ${limitText(result)}`,
+      );
       if (result.kind === "doesNotExist") {
-        detail =
-          `The one-sided limits disagree ` +
-          `(${format(result.left ?? 0)} from the left, ${format(result.right ?? 0)} from the right), ` +
-          `so the limit does not exist.`;
+        detail = trFormat(
+          "The one-sided limits disagree ({0} from the left, {1} from the right), so the limit does not exist.",
+          format(result.left ?? 0),
+          format(result.right ?? 0),
+        );
       }
-      return answer(`limit = ${limitText(result)}`, detail);
+      return answer(trFormat("limit = {0}", limitText(result)), detail);
     }
 
     case "taylor": {
       const series = taylor(topic.expression, topic.variable, topic.order);
       if (!series) {
-        return answer("No series", "Could not expand that about 0.");
+        return answer(tr("No series"), tr("Could not expand that about 0."));
       }
       return answer(
         plain(series),
-        `${plain(topic.expression)} ≈ ${plain(series)} to order ${topic.order}.`,
+        trFormat("{0} to order {1}.", `${plain(topic.expression)} ≈ ${plain(series)}`, topic.order),
       );
     }
 
     case "criticalPoints": {
       const points = criticalPoints(topic.expression, topic.variable);
       if (points.length === 0) {
-        return answer("No critical points", "The derivative never vanishes in the search window.");
+        return answer(tr("No critical points"), tr("The derivative never vanishes in the search window."));
       }
       return answer(
         points
@@ -548,10 +559,7 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
           .map(criticalPointText)
           .join(", "),
         points.map(criticalPointText).join("; "),
-        points.map((point) => [
-          point.kind.charAt(0).toUpperCase() + point.kind.slice(1),
-          `(${format(point.x)}, ${format(point.y)})`,
-        ]),
+        points.map((point) => [criticalPointLabel(point.kind), `(${format(point.x)}, ${format(point.y)})`]),
       );
     }
 
@@ -559,15 +567,15 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const solution = solveTrig(topic.fn, topic.value);
       switch (solution.kind) {
         case "none":
-          return answer("No solution", `${topic.fn} never reaches ${format(topic.value)}.`);
+          return answer(tr("No solution"), trFormat("{0} never reaches {1}.", topic.fn, format(topic.value)));
         case "all":
-          return answer("True for every angle", "Any value works.");
+          return answer(tr("True for every angle"), tr("Any value works."));
         case "families": {
           const text = solution.families.map(familyText).join(",  ");
           return answer(
             `x = ${text}`,
-            `${topic.fn} x = ${format(topic.value)} for x = ${text}, where n is any integer.`,
-            solution.families.map((family, index) => [`Family ${index + 1}`, familyText(family)]),
+            trFormat("{0} x = {1} for x = {2}, where n is any integer.", topic.fn, format(topic.value), text),
+            solution.families.map((family, index) => [trFormat("Family {0}", index + 1), familyText(family)]),
           );
         }
       }
@@ -578,33 +586,36 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const identity = identityMatching(topic.query);
       if (!identity) {
         return answer(
-          "Not in the sheet",
-          "Known identities: " + TRIG_IDENTITIES.map((entry) => entry.name).join(", "),
+          tr("Not in the sheet"),
+          trFormat("Known identities: {0}", TRIG_IDENTITIES.map((entry) => tr(entry.name)).join(", ")),
         );
       }
-      return answer(identity.plain, `${identity.name}: ${identity.plain}`);
+      return answer(identity.plain, `${tr(identity.name)}: ${identity.plain}`);
     }
 
     case "digitSearch": {
       const outcome = findDigits(topic.pattern, topic.constant, topic.occurrence);
       switch (outcome.kind) {
         case "invalidPattern":
-          return answer("Cannot search", outcome.reason);
+          return answer(tr("Cannot search"), outcome.reason);
         case "notFound": {
           // "Not in pi" and "not in the first 10,000 digits of pi" are very
           // different claims, and only the second one is true.
-          let detail =
-            `${topic.pattern} does not appear in the first ` +
-            `${formatInt(outcome.searchedDigits)} digits of ${constantSpokenName(topic.constant)}.`;
+          let detail = trFormat(
+            "{0} does not appear in the first {1} digits of {2}.",
+            topic.pattern,
+            formatInt(outcome.searchedDigits),
+            constantSpokenName(topic.constant),
+          );
           const expected = expectedFirstPosition(topic.pattern.length);
           if (expected !== null && expected > outcome.searchedDigits) {
-            const article = [8, 11, 18].includes(topic.pattern.length) ? "An" : "A";
-            detail +=
-              ` ${article} ${topic.pattern.length}-digit run turns up around the ` +
-              `${formatInt(expected)}th place on average, so this needs a deeper expansion.`;
+            const expectation = [8, 11, 18].includes(topic.pattern.length)
+              ? "An {0}-digit run turns up around the {1}th place on average, so this needs a deeper expansion."
+              : "A {0}-digit run turns up around the {1}th place on average, so this needs a deeper expansion.";
+            detail = `${detail} ${trFormat(expectation, topic.pattern.length, formatInt(expected))}`;
           }
           return {
-            headline: `Not in the first ${formatInt(outcome.searchedDigits)} digits`,
+            headline: trFormat("Not in the first {0} digits", formatInt(outcome.searchedDigits)),
             detail,
             fields: [],
             unresolvedWorkload: {
@@ -617,17 +628,25 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
         }
         case "found": {
           const match = outcome.match;
-          const ordinalText = ordinalWord(topic.occurrence);
           const places =
-            match.start === match.end ? `place ${match.start}` : `places ${match.start}–${match.end}`;
+            match.start === match.end
+              ? trFormat("place {0}", match.start)
+              : trFormat("places {0}–{1}", match.start, match.end);
           return answer(
             `${constantDisplayName(topic.constant)}: ${places}`,
-            `The ${ordinalText} appearance of ${topic.pattern} in ${constantSpokenName(topic.constant)} ` +
-              `is at decimal ${places}, in …${highlightedMatch(match)}…`,
+            trFormat(
+              "The {0} appearance of {1} in {2} is at decimal {3}, in …{4}…",
+              ordinalWord(topic.occurrence),
+              topic.pattern,
+              constantSpokenName(topic.constant),
+              places,
+              highlightedMatch(match),
+            ),
             [
-              ["Start", String(match.start)],
+              [tr("Start"), String(match.start)],
+              // Not tr(): the table's "End" would be the keyboard key's name.
               ["End", String(match.end)],
-              ["Context", highlightedMatch(match)],
+              [tr("Context"), highlightedMatch(match)],
             ],
           );
         }
@@ -637,34 +656,46 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
 
     case "digitCount": {
       const counted = countDigitsIn(topic.pattern, topic.constant);
+      const once = counted.occurrences === 1;
       return {
-        headline: `${counted.occurrences} time${counted.occurrences === 1 ? "" : "s"}`,
-        detail:
-          `${topic.pattern} appears ${counted.occurrences} time${counted.occurrences === 1 ? "" : "s"} ` +
-          `in the first ${formatInt(counted.searchedDigits)} digits of ${constantSpokenName(topic.constant)}.`,
-        fields: [["Searched", `${formatInt(counted.searchedDigits)} digits`]],
+        headline: trFormat(once ? "{0} time" : "{0} times", counted.occurrences),
+        detail: trFormat(
+          once
+            ? "{0} appears {1} time in the first {2} digits of {3}."
+            : "{0} appears {1} times in the first {2} digits of {3}.",
+          topic.pattern,
+          counted.occurrences,
+          formatInt(counted.searchedDigits),
+          constantSpokenName(topic.constant),
+        ),
+        fields: [[tr("Searched"), trFormat("{0} digits", formatInt(counted.searchedDigits))]],
         unresolvedWorkload: { kind: "digitCount", constant: topic.constant, pattern: topic.pattern },
       };
     }
 
     case "digitsAt": {
       if (topic.to - topic.from >= 200) {
-        return answer("Too many digits", "Ask for a span under 200 digits.");
+        return answer(tr("Too many digits"), tr("Ask for a span under 200 digits."));
       }
       const digits = digitsAt(topic.constant, topic.from, topic.to);
       if (!digits) {
         return {
-          headline: "Out of range",
-          detail:
-            `That is past the ${formatInt(MAXIMUM_COMPUTED_DIGITS)} ` +
-            `digits computed on device.`,
+          headline: tr("Out of range"),
+          detail: trFormat("That is past the {0} digits computed on device.", formatInt(MAXIMUM_COMPUTED_DIGITS)),
           fields: [],
           unresolvedWorkload: { kind: "constantDigits", constant: topic.constant, count: topic.to },
         };
       }
       return answer(
         digits,
-        `Decimal places ${topic.from}–${topic.to} of ${constantSpokenName(topic.constant)} are ${digits}.`,
+        trFormat(
+          "Decimal places {0}–{1} of {2} are {3}.",
+          topic.from,
+          topic.to,
+          constantSpokenName(topic.constant),
+          digits,
+        ),
+        // Not tr(): the table's "Places" would be the Files app's (locations).
         [["Places", `${topic.from}–${topic.to}`]],
       );
     }
@@ -672,13 +703,15 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
     case "shapeArea": {
       const parts = shapeSummary(topic.shape);
       if (parts.length === 0) {
-        return answer("Not enough measurements", "That shape needs more values.");
+        return answer(tr("Not enough measurements"), tr("That shape needs more values."));
       }
       return answer(
         parts.map(([label, value]) => `${label} ${format(value)}`).join(", "),
-        `For that ${shapeName(topic.shape)}: ` +
-          parts.map(([label, value]) => `${label.toLowerCase()} ${format(value)}`).join(", ") +
-          ".",
+        trFormat(
+          "For that {0}: {1}.",
+          shapeName(topic.shape),
+          parts.map(([label, value]) => `${label.toLowerCase()} ${format(value)}`).join(", "),
+        ),
         parts.map(([label, value]) => [label, format(value)]),
       );
     }
@@ -687,22 +720,28 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const result = triangleFromSides(topic.a, topic.b, topic.c);
       switch (result.kind) {
         case "impossible":
-          return answer("No such triangle", result.reason);
+          return answer(tr("No such triangle"), result.reason);
         case "one":
         case "two": {
           const triangle = result.kind === "one" ? result.triangle : result.first;
           const [angleA, angleB, angleC] = triangleAnglesInDegrees(triangle);
           return answer(
-            `Area ${format(triangleArea(triangle))}, ${triangleKind(triangle)}`,
-            `Angles ${format(angleA)}°, ${format(angleB)}°, ${format(angleC)}°; ` +
-              `area ${format(triangleArea(triangle))}; perimeter ${format(trianglePerimeter(triangle))}.`,
+            trFormat("Area {0}, {1}", format(triangleArea(triangle)), triangleKind(triangle)),
+            trFormat(
+              "Angles {0}°, {1}°, {2}°; area {3}; perimeter {4}.",
+              format(angleA),
+              format(angleB),
+              format(angleC),
+              format(triangleArea(triangle)),
+              format(trianglePerimeter(triangle)),
+            ),
             [
-              ["Angle A", `${format(angleA)}°`],
-              ["Angle B", `${format(angleB)}°`],
-              ["Angle C", `${format(angleC)}°`],
-              ["Area", format(triangleArea(triangle))],
-              ["Perimeter", format(trianglePerimeter(triangle))],
-              ["Type", triangleKind(triangle)],
+              [tr("Angle A"), `${format(angleA)}°`],
+              [tr("Angle B"), `${format(angleB)}°`],
+              [tr("Angle C"), `${format(angleC)}°`],
+              [tr("Area"), format(triangleArea(triangle))],
+              [tr("Perimeter"), format(trianglePerimeter(triangle))],
+              [tr("Type"), triangleKind(triangle)],
             ],
           );
         }
@@ -714,11 +753,11 @@ export function answerAdvanced(topic: AdvancedTopic): AdvancedAnswer {
       const missing = pythagoras(topic.a, topic.b, topic.c);
       if (missing === null) {
         return answer(
-          "Cannot solve",
-          "Give two of the three sides, and a leg must be shorter than the hypotenuse.",
+          tr("Cannot solve"),
+          tr("Give two of the three sides, and a leg must be shorter than the hypotenuse."),
         );
       }
-      return answer(format(missing), `The missing side is ${format(missing)}.`);
+      return answer(format(missing), trFormat("The missing side is {0}.", format(missing)));
     }
   }
 }

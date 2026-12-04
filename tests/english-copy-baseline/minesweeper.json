@@ -5,8 +5,6 @@
   ["app/apps/minesweeper/minesweeper-app.worker.ts","Mines"],
   ["app/apps/minesweeper/minesweeper-app.worker.ts","New game"],
   ["app/apps/minesweeper/minesweeper-app.worker.ts","PAUSED"],
-  ["app/apps/minesweeper/minesweeper-app.worker.ts","Sound: off"],
-  ["app/apps/minesweeper/minesweeper-app.worker.ts","Sound: on"],
   ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} cell   {1} dig"],
   ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} flag   {1} rows"],
   ["app/apps/minesweeper/minesweeper-app.worker.ts","{0} leave"],

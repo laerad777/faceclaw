@@ -19,6 +19,7 @@ import { differentiate } from "./derivative";
 import { simplify } from "./simplifier";
 import { Polynomial } from "./polynomial";
 import { numericRoots as polynomialNumericRoots } from "./solver";
+import { tr, trFormat } from "./copy";
 
 // ---------------------------------------------------------------------------
 // Limits
@@ -42,9 +43,9 @@ export function limitText(result: LimitResult): string {
     case "negativeInfinity":
       return "−∞";
     case "doesNotExist":
-      return "does not exist";
+      return tr("does not exist");
     case "indeterminate":
-      return "indeterminate";
+      return tr("indeterminate");
   }
 }
 
@@ -261,7 +262,30 @@ export type CriticalPoint = {
 export function criticalPointText(point: CriticalPoint): string {
   const xText = describeNumber(fromDecimal(point.x));
   const yText = describeNumber(fromDecimal(point.y));
-  return `${point.kind} at (${xText}, ${yText})`;
+  switch (point.kind) {
+    case "minimum":
+      return trFormat("minimum at ({0}, {1})", xText, yText);
+    case "maximum":
+      return trFormat("maximum at ({0}, {1})", xText, yText);
+    case "inflection":
+      return trFormat("inflection at ({0}, {1})", xText, yText);
+    case "undetermined":
+      return trFormat("undetermined at ({0}, {1})", xText, yText);
+  }
+}
+
+/** The kind as a row label: "Minimum". */
+export function criticalPointLabel(kind: CriticalPointKind): string {
+  switch (kind) {
+    case "minimum":
+      return tr("Minimum");
+    case "maximum":
+      return tr("Maximum");
+    case "inflection":
+      return tr("Inflection");
+    case "undetermined":
+      return tr("Undetermined");
+  }
 }
 
 /**

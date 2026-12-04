@@ -2,8 +2,6 @@
   ["app/apps/pinball/pinball-app.worker.ts","BALL LOST"],
   ["app/apps/pinball/pinball-app.worker.ts","GAME OVER"],
   ["app/apps/pinball/pinball-app.worker.ts","New game"],
-  ["app/apps/pinball/pinball-app.worker.ts","Sound: off"],
-  ["app/apps/pinball/pinball-app.worker.ts","Sound: on"],
   ["app/apps/pinball/pinball-app.worker.ts","Touch ring: both flippers"],
   ["app/apps/pinball/pinball-app.worker.ts","score {0}"],
   ["app/apps/pinball/pinball-app.worker.ts","{0} leave"],
