@@ -139,7 +139,7 @@ export function createMainPage(): Page {
   async function openDevices(): Promise<void> {
     const connected = ['connected', 'connecting', 'retrying'].includes(controller.connectionState?.phase ?? '')
     const actions = ['Pair glasses', 'Configure devices', connected ? 'Disconnect' : 'Connect', 'Check firmware', 'Install custom firmware', 'Uninstall custom firmware', 'Connection details']
-    const shown = actions.map(tr)
+    const shown = actions.map((action) => tr(action))
     const picked = await Dialogs.action({ title: tr('Connection status'), message: tr(controller.connectionState?.status ?? 'Preview only'), cancelButtonText: tr('Cancel'),
       actions: shown })
     const choice = actions[shown.indexOf(picked)] ?? picked

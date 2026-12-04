@@ -323,10 +323,15 @@ test('the glasses edit screens and Settings values read in Korean', () => {
   assert.equal(tr(settings.uiDepthSetting.displayValue('48')), '+48(가깝게)');
   assert.equal(tr(settings.menuAnimationSetting.displayValue('disabled')), '사용 안 함');
   assert.equal(tr(settings.phoneBatteryVisibilitySetting.description), '상단 바에 휴대폰 배터리를 표시할 때를 정합니다. 항상, 50% 미만일 때만, 또는 표시 안 함 중에서 고릅니다.');
+  assert.equal(tr(settings.newNotificationDisplaySetting.displayValue('5s')), '5초');
+  assert.equal(tr(settings.newNotificationDisplaySetting.displayValue('15s')), '15초');
+  assert.equal(tr(settings.screenTimeoutSetting.displayValue('30s')), '30초');
   env.store.set('ui.language', 'en');
   assert.equal(settings.assistantHermesUrlSetting.glassesEditTitle, 'Edit Hermes URL');
   assert.equal(settings.autoBrightnessCurveSetting.glassesEditTitle, 'Edit Auto light curve');
   assert.equal(settings.uiDepthSetting.displayValue('48'), '+48 (nearer)');
+  assert.equal(tr(settings.newNotificationDisplaySetting.displayValue('5s')), '5s');
+  assert.equal(tr(settings.screenTimeoutSetting.displayValue('30s')), '30s');
 });
 
 test('composed settings keep their Korean help and exact English, including the threshold units', () => {
@@ -1026,4 +1031,44 @@ test('the AI chat menu, Calculator and Developer screens paint in Korean, and th
   for (const screen of [ko.chatMenu, ko.calculator, ko.developer, ko.qrPage]) {
     for (const row of screen) assert.ok(row.right <= view.width - view.padding.right, row.value);
   }
+});
+
+test('Calculator labels a typed problem 입력됨 and a spoken one 인식, and Entered/Heard in English', async () => {
+  const preview = require('../scripts/render-fork-preview.cjs');
+  const view = { width: 576, height: 288, padding: { left: 8, right: 8, top: 8, bottom: 8 } };
+  const labels = async (language) => {
+    let transcript = null;
+    const env = preview.createEnv(preview.REPO_ROOT, { language, overrides: {
+      'native/voice-control': { voiceControlBridge: { onTranscript: (listener) => { transcript = listener; return () => {}; } } },
+    } });
+    const { CalculatorLayer } = env.load('app/apps/calculator/calculator.ts');
+    const coordinator = {
+      setUsesDegrees() {}, onChanged: null, pendingLongRun: null, longRunProgress: null, stepPosition: null,
+      hasProblem: false, handleLongRunUtterance: () => null,
+      answerSpoken: async () => ({ kind: 'failure', reason: 'entered' }),
+    };
+    const actions = {
+      requestRender() {}, startVoiceCapture: async () => {}, stopVoiceCapture: async () => {},
+      startContinuousVoiceCapture: async () => {}, stopContinuousVoiceCapture: async () => {},
+    };
+    const ctx = { stack: { getBaseSize: () => view, isFocused: () => true, push() {} }, actions };
+    const rows = (layer) => captureText(env, (GrayImage) => layer.paint(ctx, () => new GrayImage(view.width, view.height)))
+      .map(({ value }) => value);
+    const typed = new CalculatorLayer(coordinator, actions);
+    typed.receiveTextInput('2x+7=19');
+    await new Promise((resolve) => setImmediate(resolve));
+    const spoken = new CalculatorLayer(coordinator, actions);
+    spoken.beginDictation();
+    transcript({ isFinal: true, text: '2x+7=19' });
+    await new Promise((resolve) => setImmediate(resolve));
+    return { typed: rows(typed), spoken: rows(spoken) };
+  };
+  const ko = await labels('ko');
+  assert.ok(ko.typed.includes('입력됨'), ko.typed.join(' | '));
+  assert.ok(!ko.typed.includes('인식'), ko.typed.join(' | '));
+  assert.ok(ko.spoken.includes('인식'), ko.spoken.join(' | '));
+  assert.ok(!ko.spoken.includes('입력됨'), ko.spoken.join(' | '));
+  const en = await labels('en');
+  assert.ok(en.typed.includes('Entered'), en.typed.join(' | '));
+  assert.ok(en.spoken.includes('Heard'), en.spoken.join(' | '));
 });

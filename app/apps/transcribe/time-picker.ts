@@ -102,7 +102,7 @@ export class TimePickerLayer implements Layer {
       String(this.seconds % 60).padStart(2, "0"),
     ].slice(TIME_FIELDS.length - this.fields.length);
     const title = tr(this.options.title);
-    const captions = this.fields.map(tr);
+    const captions = this.fields.map((field) => tr(field));
     // Sized for the widest value a field can show, so the dialog holds still while the time changes.
     const fieldWidths = captions.map(
       (caption) => Math.max(medium.measureText("000"), small.measureText(caption)) + 2 * FIELD_PAD_X,

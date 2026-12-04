@@ -1544,6 +1544,18 @@ const TABLE: Record<string, string> = {
   ...weatherKo,
 };
 
+/** Places whose wording differs from the same English source elsewhere. */
+export type TrContext = "nav";
+
+/**
+ * Korean for a source whose wording depends on where it is drawn; the
+ * English source is the same everywhere. Navigate's saved destination is the
+ * nav app's 집, while the phone's Home tab stays 홈.
+ */
+const CONTEXT_TABLE: Record<TrContext, Record<string, string>> = {
+  nav: { Home: "집" },
+};
+
 /** Gesture glyphs (ui/gestures.ts) spelled out in Korean hints, where words read better than the glyphs. */
 const GESTURE_WORDS: Record<string, string> = {
   "\u25cf": "탭",
@@ -1565,10 +1577,14 @@ export function setUiLanguage(language: UiLanguage): void {
   setStringSetting(UI_LANGUAGE_KEY, language);
 }
 
-/** English source to the active language. Unknown strings and English mode pass through. */
-export function tr(source: string): string {
+/**
+ * English source to the active language. Unknown strings and English mode
+ * pass through. An optional context picks wording for that place first.
+ */
+export function tr(source: string, options?: { context?: TrContext }): string {
   if (uiLanguage() !== "ko") return source;
-  return TABLE[source] ?? source;
+  const scoped = options?.context ? CONTEXT_TABLE[options.context][source] : undefined;
+  return scoped ?? TABLE[source] ?? source;
 }
 
 /**

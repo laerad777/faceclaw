@@ -1742,6 +1742,12 @@ export function newNotificationDisplayTimeoutMs(value: NewNotificationDisplay): 
   }
 }
 
+/** A whole number of seconds ("5s"): "5초" in Korean, and "5s" unchanged in English. */
+function secondsValueLabel(value: string): string | null {
+  const seconds = /^(\d+)s$/.exec(value);
+  return seconds ? trFormat("{0}s", Number(seconds[1])) : null;
+}
+
 export function newNotificationDisplayLabel(value: NewNotificationDisplay): string {
   switch (value) {
     case "off":
@@ -1751,7 +1757,7 @@ export function newNotificationDisplayLabel(value: NewNotificationDisplay): stri
     case "1m":
       return "1min";
     default:
-      return value;
+      return secondsValueLabel(value) ?? value;
   }
 }
 
@@ -1765,7 +1771,7 @@ export function brightnessSettingToLevel(value: BrightnessSetting): number | nul
 }
 
 export function screenTimeoutLabel(value: ScreenTimeoutSetting): string {
-  return value === "never" ? "Never" : value;
+  return value === "never" ? "Never" : secondsValueLabel(value) ?? value;
 }
 
 export function batteryDisplayModeLabel(value: BatteryDisplayMode): string {

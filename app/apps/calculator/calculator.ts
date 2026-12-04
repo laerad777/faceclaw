@@ -98,6 +98,11 @@ export class CalculatorLayer implements Layer {
    * mis-heard problem from a wrong answer.
    */
   private lastInput = "";
+  /**
+   * Where lastInput came from: the phone keyboard (Entered) or the
+   * microphone (Heard). The view labels it; the maths is the same.
+   */
+  private lastInputOrigin: "voice" | "typed";
   private lastAnswer = "";
   private lastFailure: string | null = null;
   private working = false;
@@ -113,6 +118,7 @@ export class CalculatorLayer implements Layer {
     private readonly actions: LayerActions,
     private readonly textInput?: () => Promise<void>,
   ) {
+    this.lastInputOrigin = this.textInput ? "typed" : "voice";
     this.coordinator.setUsesDegrees(calculatorDegreesSetting.get());
     this.coordinator.onChanged = () => this.handleCoordinatorChanged();
     if (!this.textInput) this.unsubscribeTranscript = voiceControlBridge.onTranscript((event) => this.onTranscript(event));
@@ -189,10 +195,11 @@ export class CalculatorLayer implements Layer {
    * fail as an expression, and a wearer who says it expects the plot of what
    * is already on the lens rather than an error about the word "it".
    */
-  submit(text: string): void {
+  submit(text: string, origin: "voice" | "typed" = this.lastInputOrigin): void {
     const trimmed = text.trim();
     if (!trimmed) return;
     this.lastInput = trimmed;
+    this.lastInputOrigin = origin;
     this.lastFailure = null;
 
     const selected = modeCommand(trimmed);
@@ -331,14 +338,14 @@ export class CalculatorLayer implements Layer {
       return;
     }
     if (!armed && !isWorthAnswering(text)) return;
-    this.submit(text);
+    this.submit(text, "voice");
   }
 
   // -------------------------------------------------------------------------
   // Input
 
   receiveTextInput(text: string): void {
-    this.submit(text);
+    this.submit(text, "typed");
   }
 
   handleInput(event: InputEvent, _ctx: LayerContext): void {
@@ -578,7 +585,7 @@ export class CalculatorLayer implements Layer {
 
   private paintHeardLine(image: GrayImage, font: UiFont, column: Column, y: number): void {
     if (!this.lastInput) return;
-    const label = tr(this.textInput ? "Entered" : "Heard");
+    const label = tr(this.lastInputOrigin === "typed" ? "Entered" : "Heard");
     image.drawText(font, column.x, y, label, 110);
     const x = column.x + font.measureText(label) + 10;
     image.drawText(font, x, y, truncateText(font, this.lastInput, column.x + column.width - x), 160);

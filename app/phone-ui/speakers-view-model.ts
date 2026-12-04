@@ -99,7 +99,7 @@ export class SpeakersViewModel extends Observable {
       "View conversations",
       "Delete",
     ];
-    const labels = actions.map(tr);
+    const labels = actions.map((entry) => tr(entry));
     const choice = await action({
       title: profile.name,
       cancelButtonText: tr("Cancel"),

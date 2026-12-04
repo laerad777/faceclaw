@@ -474,7 +474,7 @@ global.onmessage = (event: { data: WorkerAppMessage }) => {
 function startNavigation(query: string, requestedProfile: RouteProfile): Promise<string> {
   const saved = findSavedDestinationByName(query);
   return startNavigationTo(
-    saved ? { kind: "query", query: saved.address, label: saved.builtin ? tr(saved.name) : saved.name } : { kind: "query", query },
+    saved ? { kind: "query", query: saved.address, label: saved.builtin ? savedDestinationLabel(saved.name) : saved.name } : { kind: "query", query },
     requestedProfile,
   );
 }
@@ -1121,14 +1121,22 @@ function windowMenuItems(): MenuItem[] {
   return items;
 }
 
+/**
+ * A builtin destination's name in this app's wording: Home is the destination
+ * 집 here, not the phone's 홈 tab.
+ */
+function savedDestinationLabel(name: string): string {
+  return tr(name, { context: "nav" });
+}
+
 /** Home, Work, each custom destination (its own action submenu), and Add. */
 function savedDestinationMenuItems(): MenuItem[] {
   const items: MenuItem[] = [];
   const saved = loadSavedDestinations();
   const home = saved.find((d) => d.id === HOME_DESTINATION_ID);
   const work = saved.find((d) => d.id === WORK_DESTINATION_ID);
-  items.push(addressMenuItem(tr("Home"), HOME_DESTINATION_ID, home?.address ?? ""));
-  items.push(addressMenuItem(tr("Work"), WORK_DESTINATION_ID, work?.address ?? ""));
+  items.push(addressMenuItem(savedDestinationLabel("Home"), HOME_DESTINATION_ID, home?.address ?? ""));
+  items.push(addressMenuItem(savedDestinationLabel("Work"), WORK_DESTINATION_ID, work?.address ?? ""));
   for (const dest of saved) {
     if (dest.builtin) continue;
     items.push({
@@ -1374,7 +1382,7 @@ function navigateToIdleEntry(entry: IdleEntry): void {
   }
   const target: NavTarget =
     entry.kind === "saved"
-      ? { kind: "query", query: entry.destination.address, label: entry.destination.builtin ? tr(entry.destination.name) : entry.destination.name }
+      ? { kind: "query", query: entry.destination.address, label: entry.destination.builtin ? savedDestinationLabel(entry.destination.name) : entry.destination.name }
       : {
           kind: "place",
           name: entry.destination.name,
@@ -1599,7 +1607,7 @@ function drawIdleRow({ image, item: entry, x, y, width, selected }: MenuDrawArgs
     label = tr(entry.label);
     detail = tr(entry.detail);
   } else if (entry.kind === "saved") {
-    label = entry.destination.builtin ? tr(entry.destination.name) : entry.destination.name;
+    label = entry.destination.builtin ? savedDestinationLabel(entry.destination.name) : entry.destination.name;
     detail = entry.destination.address;
   } else {
     label = entry.destination.name;
