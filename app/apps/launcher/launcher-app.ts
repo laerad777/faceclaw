@@ -25,6 +25,7 @@ import { shell, type ShellWindow } from "../../ui/shell/shell";
 import { folderTransitionList, type FolderTransition } from "./folder-transition";
 import { tr } from "../../i18n/ko";
 import { boxedLauncherCell, forkHudEnabled, paintLauncherHud, QuickMenuLayer } from "../../ui/fork-hud/launcher-hud";
+import type { AppDefinition } from "../app-definition";
 
 /** Columns for the daily grid: one row while seven or fewer apps are shown, else the stock five. */
 export function launcherColumns(count: number): number {
@@ -45,6 +46,8 @@ export type LauncherAppEntry = {
 export type LauncherOptions = {
   actions: LayerActions;
   apps: () => LauncherAppEntry[];
+  /** The host's full built-in app list, for the compact HUD's shown/hidden counts. */
+  builtInApps: readonly AppDefinition[];
   launchApp: (appId: string) => Promise<void> | void;
   uninstallApp: (appId: string) => Promise<void> | void;
   /** Submit a painted viewport-sized frame (as planes) to this window's surface. */
@@ -344,7 +347,7 @@ export class LauncherGridLayer implements Layer {
       const cursor = this.grid.cursorIndex;
       const focus = cursor === null ? null : entries[cursor] ?? null;
       const frame = paintLauncherHud(image, font, iconGridRowHeight(font),
-        focus && { appId: focus.kind === "app" ? focus.appId : null, label: tr(focus.label) });
+        focus && { appId: focus.kind === "app" ? focus.appId : null, label: tr(focus.label) }, this.options.builtInApps);
       box = { x: frame.left, y: frame.top, width: frame.right - frame.left, height: frame.bottom - frame.top };
     }
     this.box = box;

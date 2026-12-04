@@ -195,6 +195,7 @@ function renderLauncher(env) {
     const layer = new LauncherGridLayer({
       actions: inert('actions'), launchApp() {}, uninstallApp() {}, submitFrame: async () => {}, setSurfaceVisible() {},
       apps: () => apps.map((app) => ({ appId: app.appId, label: app.title, icon: app.icon, uninstallable: false })),
+      builtInApps: appDefinitions(env.root),
     });
     return { image: framed(env, layer.paint(context(env))), apps };
   }

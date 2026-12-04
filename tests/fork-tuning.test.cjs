@@ -255,7 +255,7 @@ test('a double-tap at the launcher root opens the R1 quick menu, whose rows swit
   const stack = { getBaseSize: () => ({ width: 576, height: 288, padding: { top: 8, right: 8, bottom: 8, left: 8 } }), isFocused: () => true,
     push: (layer) => pushed.push(layer), pop: () => pushed.pop() };
   const launcher = new LauncherGridLayer({ actions: {}, launchApp() {}, uninstallApp() {}, submitFrame: async () => {}, setSurfaceVisible() {},
-    apps: () => [{ appId: 'music', label: 'Music', icon: 'music', uninstallable: false }] });
+    apps: () => [{ appId: 'music', label: 'Music', icon: 'music', uninstallable: false }], builtInApps: [] });
   launcher.paint({ stack });
   await launcher.handleInput({ type: 'double-click', timestampMs: 0 }, { stack });
   assert.equal(pushed.length, 1);

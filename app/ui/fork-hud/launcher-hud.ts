@@ -6,7 +6,7 @@
  */
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
-import { ALL_APPS } from "../../apps/all-apps";
+import type { AppDefinition } from "../../apps/app-definition";
 import { CORE_APP_IDS, visibleLauncherApps } from "../../apps/launcher/app-visibility";
 import { tr } from "../../i18n/ko";
 import { drawHudChrome, drawHudLine, drawHudRight, HUD_L1, HUD_L2, HUD_L3, HUD_SEPARATOR, HUD_SYMBOL_SIZE, forkHudEnabled, type HudFrame } from "./hud";
@@ -59,10 +59,12 @@ export function boxedLauncherCell(label: string, icon: GrayImage | null, size: n
   return { label, icon: boxedLauncherIcon(icon, size, selected), labelValue: selected ? HUD_L3 : HUD_L2 };
 }
 
-/** "Shown 7/7 | Hidden 9": the core apps shown, and how many other apps the launcher leaves out. */
-export function launcherCounts(): string {
-  // Read at paint, not at load: all-apps imports the launcher, which imports this.
-  const apps = ALL_APPS;
+/**
+ * "Shown 7/7 | Hidden 9": the core apps shown, and how many other apps the
+ * launcher leaves out. `apps` is the host's built-in app list (LauncherOptions.builtInApps);
+ * importing apps/all-apps here instead would close a cycle through the launcher.
+ */
+export function launcherCounts(apps: readonly AppDefinition[]): string {
   const launchable = apps.filter((app) => app.showInLauncher !== false && app.isSupported?.() !== false);
   const shown = new Set(visibleLauncherApps(apps).map((app) => app.appId));
   const shownCore = CORE_APP_IDS.filter((appId) => shown.has(appId)).length;
@@ -76,6 +78,7 @@ export function launcherCounts(): string {
 export function paintLauncherHud(
   image: GrayImage, font: UiFont, rowHeight: number,
   focus: { appId: string | null; label: string } | null,
+  builtInApps: readonly AppDefinition[],
 ): HudFrame {
   const frame = drawHudChrome(image, font, {
     title: "Launcher | 7 core apps",
@@ -84,7 +87,7 @@ export function paintLauncherHud(
   });
   const gridTop = frame.top + FOCUS_LINE_GAP;
   const focusY = gridTop + rowHeight + FOCUS_LINE_GAP;
-  const countsLeft = drawHudRight(image, font, frame.right, focusY, launcherCounts(), HUD_L1);
+  const countsLeft = drawHudRight(image, font, frame.right, focusY, launcherCounts(builtInApps), HUD_L1);
   if (focus) {
     const summary = truncateText(font, launcherSummary(focus.appId, focus.label), countsLeft - frame.left - 2 * HUD_SYMBOL_SIZE);
     drawHudLine(image, font, frame.left, focusY, summary, HUD_L3, "focus");
