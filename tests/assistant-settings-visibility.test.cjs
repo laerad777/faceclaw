@@ -54,6 +54,8 @@ function settingsEnv(initialUrl = '', initialModel = 'openai-compatible', glasse
   const load = loader({ global: { isIOS: ios, isAndroid: !ios } }, {
     './remote-input-menu': { remoteInputMenuItem: () => ({ label: 'Remote input' }) },
     '@nativescript/core': { knownFolders: {} },
+    '../../apps/launcher/app-visibility': { setAppShown() {}, shownAppIds: () => new Set() },
+    '../speech-language': { speechLanguageSetting: { ...dummySetting, id: 'speech-language', label: 'Speech language' } },
     '../../graphics/ui-fonts': { getDefaultSmallFont: () => ({}) },
     '../../graphics/logo': { getDashboardLogo: () => null },
     '../../graphics/textwrap': { wrapText: () => [] },

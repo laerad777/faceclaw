@@ -24,8 +24,11 @@ import {
 } from "../../native/asr-model";
 import { TextViewerLayer } from "../../apps/files/text-viewer";
 import type { LayerContext } from "../layers";
-import { drawRightValueMenuItem, openModalMenu, submenuItem, type MenuItem } from "../menu";
+import { drawRightValueMenuItem, drawToggleMenuItem, openModalMenu, submenuItem, type MenuItem } from "../menu";
+import { setAppShown, shownAppIds } from "../../apps/launcher/app-visibility";
+import type { AppDefinition } from "../../apps/app-definition";
 import { shell } from "../shell/shell";
+import { speechLanguageSetting } from "../speech-language";
 import {
   anthropicApiKeySetting,
   appSwitcherPositionSetting,
@@ -163,6 +166,12 @@ function settingsSections(): SettingsSection[] {
       // provider; the panel re-reads the rows each paint.
       get items() {
         return voiceItems();
+      },
+    },
+    {
+      label: "Apps",
+      get items() {
+        return appVisibilityMenuItems(builtinApps());
       },
     },
     {
@@ -318,7 +327,7 @@ function settingsSections(): SettingsSection[] {
  * panel's menu sees a stable list between paints.
  */
 function voiceRows(): () => MenuItem[] {
-  const top = [enumSettingMenuItem(wakeWordActionSetting), enumSettingMenuItem(voiceProviderSetting)];
+  const top = [enumSettingMenuItem(speechLanguageSetting), enumSettingMenuItem(wakeWordActionSetting), enumSettingMenuItem(voiceProviderSetting)];
   const whisperServer = [
     textSettingMenuItem(whisperServerUrlSetting),
     textSettingMenuItem(whisperServerModelSetting),
@@ -330,6 +339,33 @@ function voiceRows(): () => MenuItem[] {
   const plain = [...top, ...models];
   const withWhisperServer = [...top, ...whisperServer, ...models];
   return () => (voiceProviderSetting.get() === "whisper-server" ? withWhisperServer : plain);
+}
+
+/** One toggle per built-in app. Off hides it from the launcher, sidebar and watch, and skips its boot work. */
+export function appVisibilityMenuItems(apps: readonly Pick<AppDefinition, "appId" | "title" | "showInLauncher">[]): MenuItem[] {
+  return apps.filter((app) => app.showInLauncher !== false).map((app) => ({
+    label: app.title,
+    description: "Show this app in the launcher, sidebar and watch remote. Off also stops its background work until you turn it back on.",
+    onSelect: () => setAppShown(app.appId, !shownAppIds().has(app.appId)),
+    render: ({ image, x, y, width, selected }) => {
+      drawToggleMenuItem(
+        image,
+        getDefaultSmallFont(),
+        x,
+        y,
+        width,
+        app.title,
+        shownAppIds().has(app.appId),
+        selected,
+        `app-visible:${app.appId}`,
+      );
+    },
+  }));
+}
+
+/** Built-in apps, loaded when the Apps section paints so tests of other sections need not provide the registry. */
+function builtinApps(): readonly AppDefinition[] {
+  return require("../../apps/all-apps").ALL_APPS as readonly AppDefinition[];
 }
 
 /**

@@ -185,7 +185,7 @@ test('the settings page binds every row the view model serves and is registered 
   for (const css of ['app/app.css', 'app/app.ios.css']) assert.match(read(css), /@import '\.\/phone-ui\/settings-page\.css';/);
 });
 
-test('Phone input style is a stored setting, Watch by default, also offered in the glasses Settings app', () => {
+test('Phone input style is a stored setting, Ring by default, also offered in the glasses Settings app', () => {
   const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm'), ts = require('typescript');
   const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   // The real setting object, over an in-memory settings store.
@@ -198,13 +198,13 @@ test('Phone input style is a stored setting, Watch by default, also offered in t
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, sandbox);
   const setting = sandbox.exports.phoneInputStyleSetting;
   assert.equal(setting.label, 'Phone input style');
-  assert.equal(setting.get(), 'watch');
-  assert.deepEqual([...setting.values].map(value => setting.displayValue(value)), ['Watch', 'Ring']);
-  setting.set('ring');
-  assert.equal(store.get('phone.inputStyle'), 'ring');
   assert.equal(setting.get(), 'ring');
+  assert.deepEqual([...setting.values].map(value => setting.displayValue(value)), ['Ring', 'Watch']);
+  setting.set('watch');
+  assert.equal(store.get('phone.inputStyle'), 'watch');
+  assert.equal(setting.get(), 'watch');
   store.set('phone.inputStyle', 'settings');
-  assert.equal(setting.get(), 'watch', 'an unknown stored value reads as the default');
+  assert.equal(setting.get(), 'ring', 'an unknown stored value reads as the default');
 
   // The on-glasses Settings app lists it with the other phone-screen settings.
   const menus = read('app/ui/dashboard/settings-menus.ts');

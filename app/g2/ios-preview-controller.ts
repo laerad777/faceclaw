@@ -3,6 +3,7 @@ import type { KeyboardInputSession } from '../ui/shell/keyboard-input'
 import { acceptInput, resetRingInputFilter } from "../ui/input-monitor";
 import { bindIosNotifications, iosNotificationsChanged, onIosNotificationPopup, readActiveNotifications } from '../native/notification-icons.ios'
 import { launcherEntries } from '../apps/launcher'
+import { bootVisibleApps, visibleLauncherApps } from '../apps/launcher/app-visibility'
 import { discardZeroedEvenHubPackage, getInstalledEvenHubAppById, installedEvenHubPackageId, uninstallEvenHubPackage } from '../apps/evenhub/installed-apps'
 import { isInstalledPackagePresent } from '../apps/evenhub/updates'
 import { openEvenHubStoreForPackage } from '../apps/evenhub'
@@ -60,6 +61,7 @@ import { onAnySettingChanged,
   nightscoutSiteUrlSetting, nightscoutApiTokenSetting, voiceProviderSetting, elevenLabsApiKeySetting,
   openAiApiKeySetting, sonioxApiKeySetting, whisperServerApiKeySetting, whisperServerLanguageSetting,
   whisperServerModelSetting, whisperServerUrlSetting, effectiveRingConnectionMode, type RingConnectionMode, saveRecordingSetting, glassesTypeSetting, glassesModelName, shouldPopUpNewNotification } from '../ui/dashboard-settings'
+import { resolveSpeechLanguage } from '../ui/speech-language'
 import { transcriptionKey, type VoiceProviderSelection } from '../native/cloud-stt-provider'
 import type { PhoneGesture } from '../phone-ui/phone-gestures'
 import { claimGlassesOnboardingAutoLaunch, ONBOARDING_APP_ID } from '../apps/onboarding/onboarding-progress'
@@ -306,14 +308,15 @@ export class IosPreviewController {
     // The header's EvenHub phone-UI button hides while that UI is showing.
     onPhoneShownChanged(() => this.syncEvenHubPhoneUi())
     registerSystemTools()
-    registerWindowTools({ apps: () => ALL_APPS.filter(app => app.isSupported?.() !== false && !iosAppUnavailableReason(app.appId)),
+    registerWindowTools({ apps: () => visibleLauncherApps(ALL_APPS).filter(app => !iosAppUnavailableReason(app.appId)),
       launchApp: id => this.launchApp(id), requestShellRender: () => this.requestShellRender() })
     registerNavigateTools(id => this.launchApp(id))
     registerRoamTools(id => this.launchApp(id))
     iosVoiceInput.onSpeechEnd(() => this.handleVoiceCaptureEnded())
-    for (const app of ALL_APPS) if (app.appId !== 'launcher' && !iosAppUnavailableReason(app.appId)) app.boot?.(this.buildAppContext(app))
+    bootVisibleApps(ALL_APPS, app => app.boot?.(this.buildAppContext(app)),
+      app => app.appId === 'launcher' || iosAppUnavailableReason(app.appId) !== null)
     this.wearRemote = new WearRemote({
-      apps: () => ALL_APPS.filter(app => app.showInLauncher !== false && app.isSupported?.() !== false && !iosAppUnavailableReason(app.appId)),
+      apps: () => visibleLauncherApps(ALL_APPS).filter(app => !iosAppUnavailableReason(app.appId)),
       injectInput: kind => this.injectWatchInput(kind),
       launchApp: id => this.launchApp(id),
       // The watch's Connect/Disconnect are explicit user choices, like the phone's own buttons.
@@ -1363,7 +1366,7 @@ export class IosPreviewController {
   private voiceProvider(): VoiceProviderSelection {
     const choice = [...this.continuousClients.values()].find(options => options.transcription)?.transcription
     const provider = choice?.provider ?? voiceProviderSetting.get()
-    return { provider, language: choice ? choice.language : provider === 'whisper-server' ? whisperServerLanguageSetting.get() : '',
+    return { provider, language: choice ? choice.language : resolveSpeechLanguage() || (provider === 'whisper-server' ? whisperServerLanguageSetting.get() : ''),
       elevenLabsApiKey: elevenLabsApiKeySetting.get(), openAiApiKey: openAiApiKeySetting.get(), sonioxApiKey: sonioxApiKeySetting.get(),
       whisperServerUrl: whisperServerUrlSetting.get(), whisperServerModel: whisperServerModelSetting.get(),
       whisperServerApiKey: whisperServerApiKeySetting.get() }

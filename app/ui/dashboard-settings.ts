@@ -830,12 +830,12 @@ export const phoneInputStyleSetting = new ConfigSettingEnum<PhoneInputStyle>({
   id: "phone-input-style",
   label: "Phone input style",
   storageKey: "phone.inputStyle",
-  defaultValue: "watch",
-  values: ["watch", "ring"],
+  defaultValue: "ring",
+  values: ["ring", "watch"],
   formatValue: (value) => (value === "ring" ? "Ring" : "Watch"),
   description:
-    "Which device the touchpad on the phone's main screen imitates. Watch: swipes navigate, tap selects, double-tap or two fingers goes back, a hold opens the menu. " +
-    "Ring: vertical swipes scroll; tap, double-tap and hold are the ring's click, double-click and long-press.",
+    "Which device the touchpad on the phone's main screen imitates. Ring (the default): vertical swipes scroll; tap, double-tap and hold are the ring's click, double-click and long-press. " +
+    "Watch: swipes navigate, tap selects, double-tap or two fingers goes back, a hold opens the menu.",
 });
 
 // Watch remote (app/g2/wear-remote.ts, wear/, apple-watch/). All three are read on
