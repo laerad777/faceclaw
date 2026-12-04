@@ -156,12 +156,11 @@ export function paintNavigateHud(image: GrayImage, state: NavigateHudState): voi
 
   image.fillRect(HUD_X0, BOTTOM_RULE_Y, right - HUD_X0, HUD_RULE, HUD_LO);
   const iconTop = BOTTOM_BASELINE - SMALL_ICON_RISE;
-  // The trip (arrival and minutes) a level under the next turn.
-  let tripLeft = right - Math.round(hudTextRight(image, right, BOTTOM_BASELINE, tripMinutes(state.remainingSec), HUD_SIZE_BODY, HUD_LO));
+  let tripLeft = right - Math.round(hudTextRight(image, right, BOTTOM_BASELINE, tripMinutes(state.remainingSec), HUD_SIZE_BODY, HUD_MID));
   tripLeft -= ARRIVAL_GAP;
-  tripLeft -= Math.round(hudTextRight(image, tripLeft, BOTTOM_BASELINE, arrivalText(state.arrival), HUD_SIZE_BODY, HUD_LO));
+  tripLeft -= Math.round(hudTextRight(image, tripLeft, BOTTOM_BASELINE, arrivalText(state.arrival), HUD_SIZE_BODY, HUD_MID));
   tripLeft -= FLAG_GAP + SMALL_ICON_SIZE;
-  drawHudIcon(image, "flag", tripLeft, iconTop, SMALL_ICON_SIZE, HUD_LO);
+  drawHudIcon(image, "flag", tripLeft, iconTop, SMALL_ICON_SIZE, HUD_MID);
   if (state.next) {
     const textX = HUD_X0 + SMALL_ICON_SIZE + ICON_TEXT_GAP;
     drawHudIcon(image, maneuverIcon(state.next.maneuverType, state.next.modifier), HUD_X0, iconTop, SMALL_ICON_SIZE, HUD_MID);

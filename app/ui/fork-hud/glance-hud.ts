@@ -2,7 +2,7 @@
  * The Glanceboard in the compact Korean HUD (ui/fork-hud/hud.ts): two
  * columns split by a rule. Left: the date, the clock in large bold digits,
  * and the weather. Right: how soon the next calendar event starts, its time
- * and title, its place, and under a rule how many notifications are new.
+ * and title, its place, and under a rule a bell and how many notifications are new.
  * Batteries are in the top bar.
  */
 import type { GrayImage } from "../../graphics/image";
@@ -33,13 +33,12 @@ const PLACE_ICON_SIZE = 18;
 const PLACE_ICON_TOP = 142;
 const PLACE_X = 326;
 const PLACE_BASELINE = 157;
-/** The rule over the notifications figure, its bell (size, top), the figure's x and baseline, and the gap before its label. */
+/** The rule over the notifications figure, its bell (size, top), the figure's x and baseline. */
 const FIGURE_RULE_Y = 171;
 const BELL_SIZE = 20;
 const BELL_TOP = 184;
 const FIGURE_X = 328;
 const FIGURE_BASELINE = 200;
-const FIGURE_LABEL_GAP = 5;
 /** Gap kept before the column rule. */
 const COLUMN_GAP = 12;
 /** Two spaces between the temperature and the sky, as the design writes it. */
@@ -132,6 +131,5 @@ export function paintGlanceHud(image: GrayImage, state: GlanceHudState): void {
     return;
   }
   drawHudIcon(image, "bell", RIGHT_X, BELL_TOP, BELL_SIZE, HUD_HI);
-  const figureWidth = hudText(image, FIGURE_X, FIGURE_BASELINE, String(state.newNotifications), HUD_SIZE_LEAD, HUD_HI, true);
-  hudText(image, Math.round(FIGURE_X + figureWidth) + FIGURE_LABEL_GAP, FIGURE_BASELINE, tr("New notifications"), HUD_SIZE_BODY, HUD_MID);
+  hudText(image, FIGURE_X, FIGURE_BASELINE, String(state.newNotifications), HUD_SIZE_LEAD, HUD_HI, true);
 }

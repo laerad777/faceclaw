@@ -1,6 +1,6 @@
 /**
- * The Notifications list in the compact Korean HUD (ui/fork-hud/hud.ts): how
- * many are new, then up to four rows on fixed columns (the app's icon, the
+ * The Notifications list in the compact Korean HUD (ui/fork-hud/hud.ts): a
+ * bell and how many are new (the bell alone when none are), then up to four rows on fixed columns (the app's icon, the
  * sender, a one-line summary, the time at the right edge). The selected row
  * is the brightest with a bar on the left axis, unread rows a level down and
  * read ones the dimmest. A notification counts as read once it has been
@@ -17,8 +17,11 @@ import { forkHudEnabled } from "./hud-mode";
 import { hudStatus } from "./hud-status";
 
 const MAX_ROWS = 4;
-/** The count line's baseline; the first row's baseline and the row pitch. */
+/** The count line's baseline, its bell (size, top) and the figure's x; the first row's baseline and the row pitch. */
 const HEADER_BASELINE = 64;
+const HEADER_BELL_SIZE = 20;
+const HEADER_BELL_TOP = 48;
+const HEADER_FIGURE_X = HUD_X0 + 28;
 const FIRST_ROW_BASELINE = 104;
 const ROW_PITCH = 36;
 /** Columns: the icon (its ink, inside a 16px square with the antialiased edge, centred at ICON_CENTER_X and ICON_CENTER_RISE above the baseline), the sender, the summary. */
@@ -118,7 +121,8 @@ export function paintNotificationsHud(image: GrayImage, state: NotificationsHudS
     }
     return;
   }
-  hudText(image, HUD_X0, HEADER_BASELINE, `${tr("New notifications")} ${unread}`, HUD_SIZE_LEAD, unread ? HUD_HI : HUD_MID, true);
+  drawHudIcon(image, "bell", HUD_X0, HEADER_BELL_TOP, HEADER_BELL_SIZE, unread ? HUD_HI : HUD_MID);
+  if (unread) hudText(image, HEADER_FIGURE_X, HEADER_BASELINE, String(unread), HUD_SIZE_LEAD, HUD_HI, true);
   const first = Math.max(0, Math.min(selectedIndex - MAX_ROWS + 1, notifications.length - MAX_ROWS));
   notifications.slice(first, first + MAX_ROWS).forEach((notification, row) => {
     const baseline = FIRST_ROW_BASELINE + row * ROW_PITCH;
