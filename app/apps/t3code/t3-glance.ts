@@ -15,6 +15,7 @@ import {
   type T3ThreadShell,
   type T3ThreadStatus,
 } from "./t3-model";
+import { ENGLISH_T3_COPY, type T3Copy } from "./t3-copy";
 
 /** Worker-state key the T3 worker publishes its snapshot under. */
 export const T3_GLANCE_STATE_KEY = "t3code:threads";
@@ -42,6 +43,8 @@ export type T3GlanceSnapshot = {
   status: string;
   needsYou: number;
   working: number;
+  /** Localized in the worker so the widget can reuse the same copy. */
+  summary?: string;
   /** Needs-you first, then working, then recent; settled and snoozed threads left out. */
   rows: T3GlanceRow[];
   /** Listed threads beyond `rows`. */
@@ -57,7 +60,8 @@ export type T3GlanceEnvironment = {
   threads: Iterable<T3ThreadShell>;
 };
 
-export function buildGlanceSnapshot(environments: readonly T3GlanceEnvironment[], nowMs: number): T3GlanceSnapshot {
+export function buildGlanceSnapshot(environments: readonly T3GlanceEnvironment[], nowMs: number, copy?: T3Copy): T3GlanceSnapshot {
+  const { tr } = copy ?? ENGLISH_T3_COPY;
   const owner = new Map<T3ThreadShell, string>();
   for (const environment of environments) {
     if (!environment.ready) continue;
@@ -69,18 +73,21 @@ export function buildGlanceSnapshot(environments: readonly T3GlanceEnvironment[]
     const status = threadStatus(thread);
     return {
       key: `${owner.get(thread)}:${thread.id}`,
-      title: thread.title || "Untitled",
+      title: thread.title || tr("Untitled"),
       status,
       unread: isThreadUnread(thread),
       requestKind: status === "approval" ? (thread.pendingRuntimeRequest?.kind ?? null) : null,
       activityMs: threadActivityMs(thread),
     };
   });
+  const needsYou = sections.attention.length;
+  const working = sections.working.filter((thread) => threadStatus(thread) === "working").length;
   return {
     configured: environments.length > 0,
-    status: environments.some((environment) => environment.ready) ? "" : environmentsStatus(environments),
-    needsYou: sections.attention.length,
-    working: sections.working.filter((thread) => threadStatus(thread) === "working").length,
+    status: environments.some((environment) => environment.ready) ? "" : tr(environmentsStatus(environments)),
+    needsYou,
+    working,
+    ...(copy ? { summary: glanceSummary({ needsYou, working }, copy) } : {}),
     rows,
     more: listed.length - rows.length,
   };
@@ -95,9 +102,9 @@ function environmentsStatus(environments: readonly T3GlanceEnvironment[]): strin
 }
 
 /** "1 needs you · 2 working" (or "" when neither). */
-export function glanceSummary(snapshot: Pick<T3GlanceSnapshot, "needsYou" | "working">): string {
-  return [
-    snapshot.needsYou ? `${snapshot.needsYou} need${snapshot.needsYou === 1 ? "s" : ""} you` : "",
-    snapshot.working ? `${snapshot.working} working` : "",
-  ].filter(Boolean).join(" · ");
+export function glanceSummary({ needsYou, working, summary }: Pick<T3GlanceSnapshot, "needsYou" | "working" | "summary">, { tr, trFormat }: T3Copy = ENGLISH_T3_COPY): string {
+  return summary ?? [
+    needsYou ? trFormat(needsYou === 1 ? "{0} needs you" : "{0} need you", needsYou) : "",
+    working ? trFormat("{0} working", working) : "",
+  ].filter(Boolean).join(tr(" · "));
 }

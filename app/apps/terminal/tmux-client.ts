@@ -74,6 +74,7 @@ export type TmuxClientOptions = {
   stateKey: string;
   /** How long connectSession waits for a pane it can't see yet (just launched). */
   connectTimeoutMs?: number;
+  trFormat?: (source: string, ...values: (string | number)[]) => string;
 };
 
 const POLL_INTERVAL_S = 2;
@@ -431,7 +432,7 @@ const bellMemoryByKey = new Map<string, BellMemory>();
 
 export class TmuxClient {
   private phase: G2MirrorPhase = "idle";
-  private status = "Not connected.";
+  private status: string;
   private retryable = true;
   private stopped = false;
   private generation = 0;
@@ -468,7 +469,13 @@ export class TmuxClient {
   private readonly activityListeners = new Set<(socket: string, lastOutputAtMs: number) => void>();
   private readonly titleListeners = new Set<(socket: string, title: string) => void>();
 
-  constructor(private readonly options: TmuxClientOptions) {}
+  constructor(private readonly options: TmuxClientOptions) {
+    this.status = this.trFormat("Not connected.");
+  }
+
+  private trFormat(source: string, ...values: (string | number)[]): string {
+    return this.options.trFormat ? this.options.trFormat(source, ...values) : source.replace(/\{(\d+)\}/g, (slot, index: string) => String(values[Number(index)] ?? slot));
+  }
 
   state(): G2MirrorState & { retryable: boolean } {
     return {
@@ -521,7 +528,7 @@ export class TmuxClient {
     this.stopped = false;
     this.retryable = true;
     this.resetSessionState();
-    this.setState("connecting", `Connecting to ${this.options.label}...`);
+    this.setState("connecting", this.trFormat("Connecting to {0}...", this.options.label));
     this.openPoller();
   }
 
@@ -534,7 +541,7 @@ export class TmuxClient {
     }
     this.closeChannels();
     this.resetSessionState();
-    this.setState("idle", "Not connected.");
+    this.setState("idle", this.trFormat("Not connected."));
   }
 
   listSessions(): void {
@@ -593,11 +600,11 @@ export class TmuxClient {
       const timer = setTimeout(() => {
         if (generation !== this.generation || this.pendingConnect?.timer !== timer) return;
         this.pendingConnect = null;
-        this.setState("connected", "That session no longer exists.");
+        this.setState("connected", this.trFormat("That session no longer exists."));
         for (const listener of this.detachedListeners) listener("session not found");
       }, this.options.connectTimeoutMs ?? CONNECT_TIMEOUT_MS);
       this.pendingConnect = { paneId, timer };
-      this.setState(this.phase, "Waiting for the session...");
+      this.setState(this.phase, this.trFormat("Waiting for the session..."));
       return;
     }
     this.clearPendingConnect();
@@ -610,7 +617,7 @@ export class TmuxClient {
     this.viewer?.close();
     this.viewer = null;
     this.attachedPane = null;
-    this.setState("idle", "Detached.");
+    this.setState("idle", this.trFormat("Detached."));
   }
 
   view(): void {
@@ -671,8 +678,8 @@ export class TmuxClient {
         if (generation !== this.generation || this.phase === "failed") return;
         this.poller = null;
         if (this.phase === "attached") return; // the viewer carries on alone
-        const detail = stderr.length ? `: ${stderr[stderr.length - 1]}` : exitStatus !== null ? ` (exit ${exitStatus})` : "";
-        this.fail(`Session listing on ${this.options.label} ended${detail}`);
+        const detail = stderr.length ? `: ${stderr[stderr.length - 1]}` : exitStatus !== null ? this.trFormat(" (exit {0})", exitStatus) : "";
+        this.fail(this.trFormat("Session listing on {0} ended{1}", this.options.label, detail));
       },
       onFailure: (message) => {
         if (generation !== this.generation) return;
@@ -696,13 +703,13 @@ export class TmuxClient {
       this.pollerLines = [];
     } else if (line === "FACECLAW-NO-TMUX") {
       this.retryable = false;
-      this.fail(`tmux is not installed on ${this.options.label} (or not on the login shell's PATH).`);
+      this.fail(this.trFormat("tmux is not installed on {0} (or not on the login shell's PATH).", this.options.label));
     } else if (line.startsWith("FACECLAW-TMUX ")) {
       this.versionText = line.slice("FACECLAW-TMUX ".length).trim();
       if (!tmuxVersionSupported(this.versionText)) {
         this.retryable = false;
         this.fail(
-          `${this.versionText || "tmux"} on ${this.options.label} is too old; Faceclaw needs tmux ${TMUX_MIN_VERSION.join(".")} or newer. Please upgrade it.`,
+          this.trFormat("{0} on {1} is too old; Faceclaw needs tmux {2} or newer. Please upgrade it.", this.versionText || "tmux", this.options.label, TMUX_MIN_VERSION.join(".")),
         );
       }
     } else if (line.startsWith("FACECLAW-HOST ")) {
@@ -753,7 +760,7 @@ export class TmuxClient {
         title: this.labelFor(row),
       }));
     if (this.phase === "connecting") {
-      this.setState("connected", `Connected to ${this.options.label} (${this.versionText || "tmux"}).`);
+      this.setState("connected", this.trFormat("Connected to {0} ({1}).", this.options.label, this.versionText || "tmux"));
     } else {
       this.emitState();
     }
@@ -803,7 +810,7 @@ export class TmuxClient {
     this.pausedPanes.clear();
     this.pending = [];
     this.block = null;
-    this.setState("connected", "Attaching to session...");
+    this.setState("connected", this.trFormat("Attaching to session..."));
     const stderr: string[] = [];
     let attached = false;
     let attachError = "";
@@ -819,7 +826,7 @@ export class TmuxClient {
             // The view needs no listings from here on.
             this.poller?.close();
             this.poller = null;
-            this.setState("attached", `Attached to ${this.labelFor(row)}.`);
+            this.setState("attached", this.trFormat("Attached to {0}.", this.labelFor(row)));
             for (const listener of this.attachedListeners) listener(this.labelFor(row));
           } else if (!line.startsWith("%") && !attachError) {
             attachError = line;
@@ -840,15 +847,15 @@ export class TmuxClient {
           this.generation++;
           this.closeChannels();
           this.attachedPane = null;
-          this.setState("connected", `That session no longer exists (${attachError}).`);
+          this.setState("connected", this.trFormat("That session no longer exists ({0}).", attachError));
           for (const listener of this.detachedListeners) listener("session not found");
           return;
         }
         if (!attached) {
-          this.fail(stderr.length ? `tmux: ${stderr[stderr.length - 1]}` : "tmux refused to attach.");
+          this.fail(stderr.length ? `tmux: ${stderr[stderr.length - 1]}` : this.trFormat("tmux refused to attach."));
           return;
         }
-        this.sessionEnded("tmux client exited");
+        this.sessionEnded(this.trFormat("tmux client exited"));
       },
       onFailure: (message) => {
         if (generation !== this.generation) return;
@@ -888,7 +895,7 @@ export class TmuxClient {
         return;
       }
       case "%exit":
-        this.sessionEnded(line.length > 6 ? line.slice(6) : "tmux session ended");
+        this.sessionEnded(line.length > 6 ? line.slice(6) : this.trFormat("tmux session ended"));
         return;
       case "%layout-change": {
         const [, windowId, layout] = line.split(" ");
@@ -982,7 +989,7 @@ export class TmuxClient {
       if (blocks.length < 5 || !this.viewing) return;
       const state = parsePaneState(blocks[2]!.lines[0] ?? "");
       if (!state || state.paneId !== pane.paneId) {
-        this.sessionEnded("session closed");
+        this.sessionEnded(this.trFormat("session closed"));
         return;
       }
       this.snapshotGeneration = state.generation;
@@ -1046,7 +1053,7 @@ export class TmuxClient {
       if (generation !== this.generation || !blocks.length) return;
       const [paneId, windowId] = (blocks[0]!.lines[0] ?? "").split(" ");
       if (paneId !== pane.paneId) {
-        this.sessionEnded("session closed");
+        this.sessionEnded(this.trFormat("session closed"));
       } else if (windowId && windowId !== pane.windowId) {
         // The pane moved to another window (break-pane, move-pane).
         this.attachedPane = { ...pane, windowId };
@@ -1061,7 +1068,7 @@ export class TmuxClient {
     this.closeChannels();
     this.attachedPane = null;
     this.viewing = false;
-    this.setState("connected", `Session ended (${reason}).`);
+    this.setState("connected", this.trFormat("Session ended ({0}).", reason));
     for (const listener of this.detachedListeners) listener(reason);
   }
 

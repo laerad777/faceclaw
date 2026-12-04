@@ -7,6 +7,7 @@
  */
 import { wrapText, type WrapFont } from "../../graphics/textwrap";
 import { plainMarkdown, type TimelineEntry } from "./t3-model";
+import { ENGLISH_T3_COPY, type T3Copy } from "./t3-copy";
 
 export type TranscriptLine = {
   text: string;
@@ -34,16 +35,19 @@ export class TranscriptLayout {
   private cache = new Map<string, TranscriptLine[]>();
   private font: WrapFont | null = null;
   private width = 0;
+  private language: string | undefined;
 
-  layout(entries: readonly TimelineEntry[], font: WrapFont, width: number): TranscriptLine[] {
-    if (font !== this.font || width !== this.width) {
+  layout(entries: readonly TimelineEntry[], font: WrapFont, width: number, copy: T3Copy = ENGLISH_T3_COPY): TranscriptLine[] {
+    const language = copy.uiLanguage?.();
+    if (font !== this.font || width !== this.width || language !== this.language) {
       this.cache.clear();
       this.font = font;
       this.width = width;
+      this.language = language;
     }
     const next = new Map<string, TranscriptLine[]>();
     const lines: TranscriptLine[] = [];
-    for (const block of blocks(entries, font, width)) {
+    for (const block of blocks(entries, font, width, copy)) {
       let built = this.cache.get(block.key);
       if (!built) built = block.build();
       next.set(block.key, built);
@@ -59,17 +63,18 @@ function wrapped(font: WrapFont, text: string, width: number, value: number, ind
   return wrapText(font, text, Math.max(1, width - indent)).map((line) => ({ text: line, value, indent }));
 }
 
-function activityLine(font: WrapFont, entry: Extract<TimelineEntry, { kind: "activity" }>, width: number): TranscriptLine[] {
-  const suffix = entry.state === "running" ? " …" : entry.state === "failed" ? " (failed)" : entry.state === "stopped" ? " (stopped)" : "";
-  const text = `· ${entry.label}${entry.detail ? `  ${entry.detail}` : ""}${suffix}`;
+function activityLine(font: WrapFont, entry: Extract<TimelineEntry, { kind: "activity" }>, width: number, { tr, trFormat }: T3Copy): TranscriptLine[] {
+  const suffix = entry.state === "running" ? tr(" …") : entry.state === "failed" ? tr(" (failed)") : entry.state === "stopped" ? tr(" (stopped)") : "";
+  const text = trFormat("· {0}{1}{2}", entry.label, entry.detail ? `  ${entry.detail}` : "", suffix);
   // One line each: activity is context, not content.
   const [first] = wrapText(font, text, Math.max(1, width - ACTIVITY_INDENT));
   const line = first ?? "";
-  const truncated = line.length < text.length ? `${line.replace(/\s+$/, "")}…` : line;
+  const truncated = line.length < text.length ? trFormat("{0}…", line.replace(/\s+$/, "")) : line;
   return [{ text: truncated, value: entry.state === "failed" ? 170 : ACTIVITY_VALUE, indent: ACTIVITY_INDENT }];
 }
 
-function blocks(entries: readonly TimelineEntry[], font: WrapFont, width: number): Block[] {
+function blocks(entries: readonly TimelineEntry[], font: WrapFont, width: number, copy: T3Copy): Block[] {
+  const { tr, trFormat } = copy;
   const result: Block[] = [];
   let index = 0;
   while (index < entries.length) {
@@ -85,12 +90,12 @@ function blocks(entries: readonly TimelineEntry[], font: WrapFont, width: number
       result.push({
         key,
         build: () => {
-          if (run.length < ACTIVITY_COLLAPSE_AT) return run.flatMap((item) => activityLine(font, item, width));
+          if (run.length < ACTIVITY_COLLAPSE_AT) return run.flatMap((item) => activityLine(font, item, width, copy));
           const hidden = run.length - ACTIVITY_TAIL;
           const failed = run.slice(0, hidden).filter((item) => item.state === "failed").length;
           return [
-            { text: `· ${hidden} earlier steps${failed ? ` (${failed} failed)` : ""}`, value: ACTIVITY_VALUE - 20, indent: ACTIVITY_INDENT },
-            ...run.slice(hidden).flatMap((item) => activityLine(font, item, width)),
+            { text: trFormat("· {0} earlier steps{1}", hidden, failed ? trFormat(" ({0} failed)", failed) : ""), value: ACTIVITY_VALUE - 20, indent: ACTIVITY_INDENT },
+            ...run.slice(hidden).flatMap((item) => activityLine(font, item, width, copy)),
           ];
         },
       });
@@ -100,8 +105,8 @@ function blocks(entries: readonly TimelineEntry[], font: WrapFont, width: number
     switch (entry.kind) {
       case "user":
         result.push({
-          key: `user:${entry.id}:${entry.text}`,
-          build: () => wrapped(font, `${entry.queued ? "You (queued)" : "You"}: ${entry.text.trim()}`, width, USER_VALUE),
+          key: `user:${entry.id}:${entry.queued}:${entry.text}`,
+          build: () => wrapped(font, `${tr(entry.queued ? "You (queued)" : "You")}: ${entry.text.trim()}`, width, USER_VALUE),
         });
         break;
       case "assistant":
@@ -110,7 +115,7 @@ function blocks(entries: readonly TimelineEntry[], font: WrapFont, width: number
           build: () => {
             const text = plainMarkdown(entry.text);
             const lines = text ? wrapped(font, text, width, ASSISTANT_VALUE) : [];
-            if (entry.streaming) lines.push({ text: "…", value: ASSISTANT_VALUE, indent: 0 });
+            if (entry.streaming) lines.push({ text: tr("…"), value: ASSISTANT_VALUE, indent: 0 });
             return lines;
           },
         });
@@ -120,7 +125,7 @@ function blocks(entries: readonly TimelineEntry[], font: WrapFont, width: number
           key: `request:${entry.id}:${entry.resolved}:${entry.detail}`,
           build: () => {
             const value = entry.resolved ? RESOLVED_REQUEST_VALUE : REQUEST_VALUE;
-            const lines = wrapped(font, `${entry.resolved ? "" : "→ "}${entry.label}${entry.resolved ? " (answered)" : ""}`, width, value);
+            const lines = wrapped(font, `${entry.resolved ? "" : "→ "}${entry.label}${entry.resolved ? tr(" (answered)") : ""}`, width, value);
             if (entry.detail) lines.push(...wrapped(font, entry.detail, width, entry.resolved ? ACTIVITY_VALUE : 210, ACTIVITY_INDENT));
             return lines;
           },

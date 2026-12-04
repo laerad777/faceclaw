@@ -46,7 +46,8 @@ import { WindowMenu, WindowMenuLayer } from "../../ui/window-menu";
 import type { Viewport } from "../../ui/viewport";
 import type { WorkerAppMessage, WorkerAppReply } from "../../ui/shell/worker-window";
 import type { ToolResult, ToolSpec } from "../../assistant/tool-registry";
-import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
+import { tr, trFormat, trHints, uiLanguage, UI_LANGUAGE_KEY } from "../../i18n/ko";
+import { gestureHints, GESTURE_CLICK, GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
 import {
   t3codePairingLinkSetting,
   t3codeWakeOnAttentionSetting,
@@ -118,10 +119,12 @@ import {
 import { parsePairingInput, baseUrlLabel } from "./t3-pairing";
 import type { RpcSocketFactory } from "./t3-rpc";
 import { TranscriptLayout } from "./t3-transcript";
+import type { T3Copy } from "./t3-copy";
 
 declare const global: any;
 
 const APP_TITLE = "T3 Code";
+const copy: T3Copy = { tr, trFormat, uiLanguage };
 /** Storage key of t3codePairingLinkSetting (the phone editor types into it). */
 const PAIRING_DRAFT_KEY = "t3code.pairingDraft";
 /** Coalesce stream-driven repaints: agents can update several times a second, and frames cost BLE bandwidth. */
@@ -273,7 +276,7 @@ const socketFactory: RpcSocketFactory = (url, handlers) => {
   const socket = openSocket(url, {
     onOpen: () => handlers.onOpen(),
     onTextMessage: (text) => handlers.onMessage(text),
-    onClosed: (code, reason) => end(reason || `Connection closed (${code}).`),
+    onClosed: (code, reason) => end(reason || trFormat("Connection closed ({0}).", code)),
     onFailure: (message) => end(describeSocketFailure(message)),
   });
   return {
@@ -289,10 +292,10 @@ const socketFactory: RpcSocketFactory = (url, handlers) => {
 
 function describeSocketFailure(message: string): string {
   const text = String(message).replace(/^[\w.]*(Exception|Error):\s*/, "");
-  if (/Expected HTTP 101 response but was '401/.test(text)) return "The server rejected the sign-in.";
-  if (/Failed to connect|ECONNREFUSED|Connection refused/i.test(text)) return "Can't reach the server.";
-  if (/timeout/i.test(text)) return "Connection timed out.";
-  return text || "Connection failed.";
+  if (/Expected HTTP 101 response but was '401/.test(text)) return tr("The server rejected the sign-in.");
+  if (/Failed to connect|ECONNREFUSED|Connection refused/i.test(text)) return tr("Can't reach the server.");
+  if (/timeout/i.test(text)) return tr("Connection timed out.");
+  return text || tr("Connection failed.");
 }
 
 function clientOs(): string {
@@ -490,6 +493,9 @@ onSettingsStoreChanged((key) => {
   } else if (key === PAIRING_DRAFT_KEY) {
     // Live keystrokes from the phone editor.
     if (screen.kind === "pair") render();
+  } else if (key === UI_LANGUAGE_KEY) {
+    schedulePublish();
+    render();
   } else if (key.startsWith("t3code.")) {
     render();
   }
@@ -518,6 +524,7 @@ function syncClients(): void {
         fetch: fetchAdapter,
         openSocket: socketFactory,
         clientOs: clientOs(),
+        copy,
         log: (message) => console.log(message),
       });
       const created = client;
@@ -570,6 +577,7 @@ function publishGlanceSnapshot(): void {
       threads: client.shell.threads.values(),
     })),
     Date.now(),
+    copy,
   );
   const encoded = JSON.stringify(snapshot);
   if (encoded === lastPublishedSnapshot) return;
@@ -595,18 +603,18 @@ function environmentName(client: T3EnvironmentClient): string {
 }
 
 function environmentStatusWord(client: T3EnvironmentClient): string {
-  if (!client.config.enabled) return "off";
+  if (!client.config.enabled) return tr("off");
   switch (client.phase) {
     case "connected":
-      return client.ready ? "connected" : "loading…";
+      return tr(client.ready ? "connected" : "loading…");
     case "connecting":
-      return "connecting…";
+      return tr("connecting…");
     case "retrying":
-      return "retrying";
+      return tr("retrying");
     case "auth-failed":
-      return "pair again";
+      return tr("pair again");
     case "idle":
-      return "off";
+      return tr("off");
   }
 }
 
@@ -724,7 +732,7 @@ function currentShellThread(): T3ThreadShell | null {
 
 function threadTitle(): string {
   const shell = currentShellThread();
-  return shell?.title || String(threadView?.handle.model.thread?.title ?? "") || "Thread";
+  return shell?.title || String(threadView?.handle.model.thread?.title ?? "") || tr("Thread");
 }
 
 /** Tell the server (and so T3's other clients) the user has seen this thread. Throttled. */
@@ -924,7 +932,7 @@ function handleTextInput(text: string): void {
       return;
     }
     default:
-      showNotice("Open a thread to send it a message.");
+      showNotice(tr("Open a thread to send it a message."));
   }
 }
 
@@ -934,12 +942,12 @@ async function sendMessage(envId: string, threadId: string, text: string, steer:
   if (threadView?.threadId === threadId) threadView.firstLine = null;
   const shell = client.shell.threads.get(threadId);
   const working = shell ? threadStatus(shell) === "working" : false;
-  showNotice("Sending…");
+  showNotice(tr("Sending…"));
   try {
     await client.dispatch(messageDispatchCommand(threadId, text, { steer }));
-    showNotice(working && !steer ? "Sent (queued after the current turn)" : "Sent");
+    showNotice(tr(working && !steer ? "Sent (queued after the current turn)" : "Sent"));
   } catch (error) {
-    showNotice(`Not sent: ${errorMessage(error)}`);
+    showNotice(trFormat("Not sent: {0}", errorMessage(error)));
   }
 }
 
@@ -949,11 +957,11 @@ async function sendMessage(envId: string, threadId: string, text: string, steer:
 function openResponseMenu(pending: PendingRequest): void {
   if (!window || !threadView) return;
   if (!pending.answerable) {
-    showNotice("This request can't be answered any more; stop the run from the menu.");
+    showNotice(tr("This request can't be answered any more; stop the run from the menu."));
     return;
   }
   if (pending.kind === "approval") {
-    const { label, detail } = describeRequest(pending.item);
+    const { label, detail } = describeRequest(pending.item, copy);
     const items: MenuItem[] = [];
     if (detail) items.push({ label: detail, disabled: true, onSelect: () => {} });
     for (const option of approvalOptions(pending.item)) {
@@ -961,7 +969,7 @@ function openResponseMenu(pending: PendingRequest): void {
         label: option.label,
         onSelect: (ctx) => {
           ctx.stack.pop();
-          void respond(approvalResponseCommand(threadView!.threadId, pending.request.id, option.decision), "Answered");
+          void respond(approvalResponseCommand(threadView!.threadId, pending.request.id, option.decision), tr("Answered"));
         },
       });
     }
@@ -977,7 +985,7 @@ function continueQuestionFlow(flow: QuestionFlow): void {
   const questions = flow.pending.item.questions ?? [];
   const question = questions[flow.index];
   if (!question) {
-    void respond(questionAnswerCommand(threadView.threadId, flow.pending.request.id, flow.answers), "Answered");
+    void respond(questionAnswerCommand(threadView.threadId, flow.pending.request.id, flow.answers), tr("Answered"));
     return;
   }
   const items: MenuItem[] = [];
@@ -1022,12 +1030,12 @@ function continueQuestionFlow(flow: QuestionFlow): void {
 async function respond(command: Record<string, unknown>, done: string): Promise<void> {
   const client = threadView ? clients.get(threadView.envId) : null;
   if (!client) return;
-  showNotice("Sending…");
+  showNotice(tr("Sending…"));
   try {
     await client.dispatch(command);
     showNotice(done);
   } catch (error) {
-    showNotice(`Failed: ${errorMessage(error)}`);
+    showNotice(trFormat("Failed: {0}", errorMessage(error)));
   }
 }
 
@@ -1109,7 +1117,7 @@ function threadMenuItems(): MenuItem[] {
         label: "Stop",
         onSelect: (ctx) => {
           ctx.stack.pop();
-          void respond(interruptCommand(view.threadId, activeRunId), "Stopping…");
+          void respond(interruptCommand(view.threadId, activeRunId), tr("Stopping…"));
         },
       },
     );
@@ -1131,7 +1139,7 @@ function threadMenuItems(): MenuItem[] {
       description: "Settled threads move to the bottom of the list (T3 Code's \"done\" state).",
       onSelect: (ctx) => {
         ctx.stack.pop();
-        void respond(settleCommand(view.threadId, !settled), settled ? "Unsettled" : "Settled");
+        void respond(settleCommand(view.threadId, !settled), tr(settled ? "Unsettled" : "Settled"));
       },
     });
   }
@@ -1158,7 +1166,7 @@ function projectChoices(): ProjectChoice[] {
 function projectMenuItems(): MenuItem[] {
   const multiEnv = readyClients().length > 1;
   return projectChoices().map(({ client, project }) => ({
-    label: multiEnv ? `${project.title} · ${environmentName(client)}` : project.title,
+    label: multiEnv ? `${project.title}${tr(" · ")}${environmentName(client)}` : project.title,
     onSelect: (ctx) => {
       ctx.stack.clearToBase();
       beginCompose(client, project);
@@ -1178,7 +1186,7 @@ function beginPairing(repairId: string | null): void {
 async function pairFromDraft(): Promise<void> {
   if (screen.kind !== "pair") return;
   const repairId = screen.repairId;
-  const parsed = parsePairingInput(t3codePairingLinkSetting.get());
+  const parsed = parsePairingInput(t3codePairingLinkSetting.get(), copy);
   // ("in" rather than !parsed.ok: the app isn't strictNullChecks, so ok doesn't narrow.)
   if ("error" in parsed) {
     screenError = parsed.error;
@@ -1186,25 +1194,25 @@ async function pairFromDraft(): Promise<void> {
     return;
   }
   const { target } = parsed;
-  busyText = `Contacting ${baseUrlLabel(target.httpBaseUrl)}…`;
+  busyText = trFormat("Contacting {0}…", baseUrlLabel(target.httpBaseUrl));
   screenError = "";
   render();
   try {
-    const descriptor = await fetchEnvironmentDescriptor(fetchAdapter, target.httpBaseUrl);
+    const descriptor = await fetchEnvironmentDescriptor(fetchAdapter, target.httpBaseUrl, copy);
     if (descriptor.orchestrationProtocolVersion !== T3_ORCHESTRATION_PROTOCOL) {
       throw new Error(
         descriptor.orchestrationProtocolVersion < T3_ORCHESTRATION_PROTOCOL
-          ? `That server runs an older T3 Code (${descriptor.serverVersion || "unknown version"}). Update it with \`t3 update\`.`
-          : "That server runs a newer T3 Code protocol than Faceclaw supports.",
+          ? trFormat("That server runs an older T3 Code ({0}). Update it with `t3 update`.", descriptor.serverVersion || tr("unknown version"))
+          : tr("That server runs a newer T3 Code protocol than Faceclaw supports."),
       );
     }
     if (screen.kind !== "pair") return;
-    busyText = `Pairing with ${descriptor.label || baseUrlLabel(target.httpBaseUrl)}…`;
+    busyText = trFormat("Pairing with {0}…", descriptor.label || baseUrlLabel(target.httpBaseUrl));
     render();
     const credential = await exchangePairingCredential(fetchAdapter, target.httpBaseUrl, target.credential, {
       label: "Faceclaw (G2 glasses)",
       os: clientOs(),
-    });
+    }, copy);
     const existing = loadEnvironments();
     const replacing =
       (repairId && existing.find((environment) => environment.id === repairId)) ||
@@ -1222,7 +1230,7 @@ async function pairFromDraft(): Promise<void> {
     upsertEnvironment(environment);
     syncClients();
     if (screen.kind === "pair") setScreen({ kind: "list" });
-    showNotice(`Paired with ${environment.label}`);
+    showNotice(trFormat("Paired with {0}", environment.label));
   } catch (error) {
     if (screen.kind !== "pair") return;
     busyText = "";
@@ -1358,25 +1366,25 @@ function composeItems(): ListItem[] {
     {
       key: "start",
       kind: "action",
-      label: "Say what to do…",
-      right: "or type it on the phone",
+      label: tr("Say what to do…"),
+      right: tr("or type it on the phone"),
       onSelect: () => {
         if (!busyText && window) post({ type: "start-voice-input", windowId: window.windowId });
       },
     },
-    field("host", "Host", environmentName(client), readyClients().length > 1 ? () => openHostPicker(target) : undefined),
-    field("project", "Project", project.title, () => openProjectPicker(target)),
+    field("host", tr("Host"), environmentName(client), readyClients().length > 1 ? () => openHostPicker(target) : undefined),
+    field("project", tr("Project"), project.title, () => openProjectPicker(target)),
     field(
       "model",
-      "Model",
-      model ? modelRowValue(client, model) : "None available",
+      tr("Model"),
+      model ? modelRowValue(client, model) : tr("None available"),
       modelChoices(client.providers).length ? () => openModelPicker(target, resolved) : undefined,
     ),
   ];
   if (model) {
     for (const descriptor of modelOptionDescriptors(client.providers, model)) {
       const value = optionValue(descriptor, model);
-      const shown = optionValueLabel(descriptor, value);
+      const shown = descriptor.type === "boolean" || value === undefined ? tr(optionValueLabel(descriptor, value)) : optionValueLabel(descriptor, value);
       if (descriptor.type === "boolean") {
         items.push(field(`option:${descriptor.id}`, descriptor.label, shown, () => setModelOption(target, resolved, descriptor.id, !value), false));
       } else if (selectableChoices(descriptor).length) {
@@ -1385,26 +1393,26 @@ function composeItems(): ListItem[] {
     }
   }
   const accessChoices = runtimeModeChoices(client.providers.find((provider) => provider.instanceId === model?.instanceId));
-  items.push(field("access", "Access", runtimeModeLabel(resolved.runtimeMode), accessChoices.length > 1 ? () => openAccessPicker(target, resolved) : undefined));
+  items.push(field("access", tr("Access"), tr(runtimeModeLabel(resolved.runtimeMode)), accessChoices.length > 1 ? () => openAccessPicker(target, resolved) : undefined));
   if (!resolved.canChooseWorkspace) {
-    const why = isScratchProject(project, client.scratchWorkspaceRoot) ? "Own folder (no project)" : "Project folder (not a git repo)";
-    items.push(field("workspace", "Workspace", why));
+    const why = tr(isScratchProject(project, client.scratchWorkspaceRoot) ? "Own folder (no project)" : "Project folder (not a git repo)");
+    items.push(field("workspace", tr("Workspace"), why));
     return items;
   }
-  items.push(field("workspace", "Workspace", workspaceLabel(resolved), () => openWorkspacePicker(target, resolved)));
-  const branchName = resolved.workspaceMode === "worktree" ? "Base" : "Branch";
+  items.push(field("workspace", tr("Workspace"), workspaceLabel(resolved, copy), () => openWorkspacePicker(target, resolved)));
+  const branchName = tr(resolved.workspaceMode === "worktree" ? "Base" : "Branch");
   if (state.refsError) {
-    items.push(field("branch", branchName, "Couldn't load; retry", () => {
+    items.push(field("branch", branchName, tr("Couldn't load; retry"), () => {
       loadComposeContext(state);
       render();
     }, false));
   } else if (!state.refs && !resolved.branch) {
-    items.push(field("branch", branchName, "Loading…"));
+    items.push(field("branch", branchName, tr("Loading…")));
   } else {
-    items.push(field("branch", branchName, branchLabel(resolved, Boolean(state.refs?.hasPrimaryRemote)), state.refs ? () => openBranchPicker(target, resolved) : undefined));
+    items.push(field("branch", branchName, branchLabel(resolved, Boolean(state.refs?.hasPrimaryRemote), copy), state.refs ? () => openBranchPicker(target, resolved) : undefined));
   }
   if (resolved.workspaceMode === "worktree" && state.refs?.hasPrimaryRemote) {
-    items.push(field("origin", "From origin", resolved.startFromOrigin ? "On" : "Off", () => {
+    items.push(field("origin", tr("From origin"), resolved.startFromOrigin ? "On" : "Off", () => {
       state.draft = { ...state.draft, startFromOrigin: !resolved.startFromOrigin };
     }, false));
   }
@@ -1415,7 +1423,7 @@ function composeItems(): ListItem[] {
 function modelRowValue(client: T3EnvironmentClient, model: T3ModelSelection): string {
   const provider = providerDisplayName(client.providers, model.instanceId);
   const name = modelDisplayName(client.providers, model);
-  return name.toLowerCase().startsWith(provider.toLowerCase()) ? name : `${provider} · ${name}`;
+  return name.toLowerCase().startsWith(provider.toLowerCase()) ? name : `${provider}${tr(" · ")}${name}`;
 }
 
 /** A picker row, " *" marking the current value, with an optional dim tag at the right. */
@@ -1452,7 +1460,7 @@ function openHostPicker({ client, project }: ComposeTarget): void {
         // The same repository there if it has it, else its most recently used project.
         const target = matchingProject(host.shell.projects.values(), project) ?? projectChoices().find((choice) => choice.client === host)?.project;
         if (!target) {
-          showNotice(`${environmentName(host)} has no projects.`);
+          showNotice(trFormat("{0} has no projects.", environmentName(host)));
           return;
         }
         beginCompose(host, target);
@@ -1495,17 +1503,17 @@ function openModelPicker({ client, state }: ComposeTarget, resolved: ResolvedLau
           // A different model starts from its own option defaults.
           if (!isCurrent(choice.selection.instanceId, choice.selection.model)) state.draft = { ...state.draft, model: choice.selection };
         },
-        { current: isCurrent(choice.selection.instanceId, choice.selection.model), right: choice.isLegacy ? "legacy" : undefined },
+        { current: isCurrent(choice.selection.instanceId, choice.selection.model), right: choice.isLegacy ? tr("legacy") : undefined },
       ),
     );
   const currentModelIndex = (group: (typeof groups)[number]) => group.models.findIndex((choice) => isCurrent(choice.selection.instanceId, choice.selection.model));
   if (groups.length === 1) {
-    openChoices(modelItems(groups[0]!), `${groups[0]!.label} model`, currentModelIndex(groups[0]!));
+    openChoices(modelItems(groups[0]!), trFormat("{0} model", groups[0]!.label), currentModelIndex(groups[0]!));
     return;
   }
   const items = groups.map((group) =>
     submenuItem(group.instanceId === current?.instanceId ? `${group.label} *` : group.label, (ctx) =>
-      ctx.stack.push(new WindowMenuLayer(`${group.label} model`, modelItems(group)).selectItem(Math.max(0, currentModelIndex(group)))),
+      ctx.stack.push(new WindowMenuLayer(trFormat("{0} model", group.label), modelItems(group)).selectItem(Math.max(0, currentModelIndex(group)))),
     ),
   );
   openChoices(items, "Model", groups.findIndex((group) => group.instanceId === current?.instanceId));
@@ -1536,7 +1544,7 @@ function openAccessPicker({ client, state }: ComposeTarget, resolved: ResolvedLa
   const choices = runtimeModeChoices(client.providers.find((provider) => provider.instanceId === resolved.model?.instanceId));
   const items = choices.map((choice) =>
     choiceItem(
-      choice.label,
+      tr(choice.label),
       (ctx) => {
         ctx.stack.pop();
         state.draft = { ...state.draft, runtimeMode: choice.mode };
@@ -1554,7 +1562,7 @@ function openWorkspacePicker({ state }: ComposeTarget, resolved: ResolvedLaunch)
   ];
   const items = modes.map(({ mode, label }) =>
     choiceItem(
-      label,
+      tr(label),
       (ctx) => {
         ctx.stack.pop();
         if (mode !== resolved.workspaceMode || state.draft.worktreePath) state.draft = pickWorkspaceMode(state.draft, mode);
@@ -1577,11 +1585,11 @@ function openBranchPicker(target: ComposeTarget, resolved: ResolvedLaunch): void
         ctx.stack.pop();
         void selectBranch(target, ref, mode);
       },
-      { current: ref.name === resolved.branch, right: needsCheckout(ref, mode) ? "check out" : refBadge(ref, project) || undefined },
+      { current: ref.name === resolved.branch, right: tr(needsCheckout(ref, mode) ? "check out" : refBadge(ref, project)) || undefined },
     ),
   );
   const hidden = (state.refs?.totalCount ?? 0) - (state.refs?.refs.length ?? 0);
-  if (state.refs?.nextCursor != null && hidden > 0) items.push({ label: `(${hidden} more not listed)`, disabled: true, onSelect: () => {} });
+  if (state.refs?.nextCursor != null && hidden > 0) items.push({ label: trFormat("({0} more not listed)", hidden), disabled: true, onSelect: () => {} });
   if (!items.length) items.push({ label: "No branches", disabled: true, onSelect: () => {} });
   openChoices(items, mode === "worktree" ? "New worktree from" : "Run on branch", refs.findIndex((ref) => ref.name === resolved.branch));
 }
@@ -1597,7 +1605,7 @@ async function selectBranch({ client, project, state }: ComposeTarget, ref: T3Vc
     render();
     return;
   }
-  busyText = `Checking out ${ref.name}…`;
+  busyText = trFormat("Checking out {0}…", ref.name);
   screenError = "";
   render();
   try {
@@ -1605,12 +1613,12 @@ async function selectBranch({ client, project, state }: ComposeTarget, ref: T3Vc
     if (compose !== state) return;
     state.draft = pickBranch(state.draft, { ...ref, name: result?.refName || ref.name, current: true }, mode, project);
     busyText = "";
-    showNotice(`Checked out ${result?.refName || ref.name}`);
+    showNotice(trFormat("Checked out {0}", result?.refName || ref.name));
     loadComposeContext(state);
   } catch (error) {
     if (compose !== state) return;
     busyText = "";
-    screenError = `Couldn't check out ${ref.name}: ${errorMessage(error)}`;
+    screenError = trFormat("Couldn't check out {0}: {1}", ref.name, errorMessage(error));
     render();
   }
 }
@@ -1619,11 +1627,12 @@ async function launchNewThread(text: string): Promise<void> {
   const target = composeTarget();
   if (!target) return;
   if (busyText) {
-    showNotice(`Not started: still ${busyText.replace(/…$/, "").toLowerCase()}.`);
+    const detail = uiLanguage() === "en" ? busyText.replace(/…$/, "").toLowerCase() : busyText.replace(/\.\.\.$/, "");
+    showNotice(trFormat("Not started: still {0}.", detail));
     return;
   }
   const { client, project, state } = target;
-  busyText = "Starting thread…";
+  busyText = tr("Starting thread…");
   screenError = "";
   render();
   try {
@@ -1631,7 +1640,7 @@ async function launchNewThread(text: string): Promise<void> {
     await state.loading;
     if (compose !== state) return;
     const resolved = composeResolved(target);
-    if (resolved.blocker) throw new Error(resolved.blocker);
+    if (resolved.blocker) throw new Error(tr(resolved.blocker));
     const threadId = await client.launchThread(launchThreadPayload(project, text, resolved, client.providers));
     if (compose === state) openThread(client.config.id, threadId);
     render();
@@ -1696,13 +1705,14 @@ function setSelectedKey(key: string | null): void {
 function threadItem(client: T3EnvironmentClient, thread: T3ThreadShell, multiEnv: boolean, nowMs: number): ListItem {
   const { marker, value } = threadMarker(threadStatus(thread), { settled: isThreadSettled(thread), unread: isThreadUnread(thread) });
   const project = client.shell.projects.get(thread.projectId)?.title ?? "";
-  const where = multiEnv ? [project, environmentName(client)].filter(Boolean).join(" · ") : project;
+  const separator = tr(" · ");
+  const where = multiEnv ? [project, environmentName(client)].filter(Boolean).join(separator) : project;
   const age = formatAge(threadActivityMs(thread), nowMs);
   return {
     key: threadKey(client.config.id, thread.id),
     kind: "thread",
-    label: thread.title || "Untitled",
-    right: [where, age].filter(Boolean).join(" · "),
+    label: thread.title || tr("Untitled"),
+    right: [where, age].filter(Boolean).join(separator),
     marker,
     markerValue: value,
     onSelect: () => openThread(client.config.id, thread.id),
@@ -1713,7 +1723,7 @@ function listItems(): ListItem[] {
   const items: ListItem[] = [];
   const all = [...clients.values()];
   if (!all.length) {
-    items.push({ key: "pair", kind: "action", label: "Pair a T3 Code environment", onSelect: () => beginPairing(null) });
+    items.push({ key: "pair", kind: "action", label: tr("Pair a T3 Code environment"), onSelect: () => beginPairing(null) });
     return items;
   }
   // Environments that aren't delivering threads get a heading and a way forward.
@@ -1721,11 +1731,11 @@ function listItems(): ListItem[] {
     if (client.ready) continue;
     items.push({ key: `env:${client.config.id}`, kind: "heading", label: `${environmentName(client)}  (${environmentStatusWord(client)})` });
     if (!client.config.enabled) {
-      items.push({ key: `env-on:${client.config.id}`, kind: "action", label: "Connect", onSelect: () => setEnvironmentEnabled(client, true) });
+      items.push({ key: `env-on:${client.config.id}`, kind: "action", label: tr("Connect"), onSelect: () => setEnvironmentEnabled(client, true) });
     } else if (client.phase === "auth-failed") {
-      items.push({ key: `env-pair:${client.config.id}`, kind: "action", label: "Pair again", onSelect: () => beginPairing(client.config.id) });
+      items.push({ key: `env-pair:${client.config.id}`, kind: "action", label: tr("Pair again"), onSelect: () => beginPairing(client.config.id) });
     } else if (client.phase === "retrying") {
-      items.push({ key: `env-retry:${client.config.id}`, kind: "action", label: "Connect now", onSelect: () => client.retryNow() });
+      items.push({ key: `env-retry:${client.config.id}`, kind: "action", label: tr("Connect now"), onSelect: () => client.retryNow() });
     }
   }
   const nowMs = Date.now();
@@ -1748,7 +1758,7 @@ function listItems(): ListItem[] {
   };
   const section = (key: string, label: string, entries: Entry[]) => {
     if (!entries.length) return;
-    items.push({ key: `section:${key}`, kind: "heading", label });
+    items.push({ key: `section:${key}`, kind: "heading", label: tr(label) });
     for (const { client, thread } of entries) items.push(threadItem(client, thread, multiEnv, nowMs));
   };
   section("attention", "Needs you", merged.attention);
@@ -1758,7 +1768,7 @@ function listItems(): ListItem[] {
     items.push({
       key: "toggle:snoozed",
       kind: "action",
-      label: `${showSnoozed ? "Hide" : "Show"} snoozed (${merged.snoozed.length})`,
+      label: trFormat(showSnoozed ? "Hide snoozed ({0})" : "Show snoozed ({0})", merged.snoozed.length),
       onSelect: () => {
         showSnoozed = !showSnoozed;
       },
@@ -1769,7 +1779,7 @@ function listItems(): ListItem[] {
     items.push({
       key: "toggle:settled",
       kind: "action",
-      label: `${showSettled ? "Hide" : "Show"} settled (${merged.settled.length})`,
+      label: trFormat(showSettled ? "Hide settled ({0})" : "Show settled ({0})", merged.settled.length),
       onSelect: () => {
         showSettled = !showSettled;
       },
@@ -1782,7 +1792,7 @@ function listItems(): ListItem[] {
     items.push({
       key: "empty",
       kind: "heading",
-      label: projectChoices().length ? "No threads yet. Tap, then hold, for New thread." : "No projects yet; add one in T3 Code.",
+      label: tr(projectChoices().length ? "No threads yet. Tap, then hold, for New thread." : "No projects yet; add one in T3 Code."),
     });
   }
   return items;
@@ -1801,8 +1811,8 @@ function environmentItems(): ListItem[] {
     });
   }
   items.push(
-    { key: "pair-new", kind: "action", label: "Pair new environment", onSelect: () => beginPairing(null) },
-    { key: "done", kind: "action", label: "Done", onSelect: () => setScreen({ kind: "list" }) },
+    { key: "pair-new", kind: "action", label: tr("Pair new environment"), onSelect: () => beginPairing(null) },
+    { key: "done", kind: "action", label: tr("Done"), onSelect: () => setScreen({ kind: "list" }) },
   );
   return items;
 }
@@ -1823,7 +1833,7 @@ function openEnvironmentActions(client: T3EnvironmentClient): void {
       : { label: "Connect", onSelect: (ctx) => { ctx.stack.pop(); setEnvironmentEnabled(client, true); } },
     { label: "Pair again", onSelect: (ctx) => { ctx.stack.pop(); beginPairing(client.config.id); } },
     {
-      label: `Remove ${name}`,
+      label: trFormat("Remove {0}", name),
       onSelect: (ctx) => {
         ctx.stack.pop();
         removeEnvironment(client.config.id);
@@ -1900,9 +1910,9 @@ function listStatusLine(): string {
     }
   }
   if (all.every((client) => !client.ready)) {
-    return all.some((client) => client.phase === "connecting") ? "Connecting…" : "Not connected";
+    return tr(all.some((client) => client.phase === "connecting") ? "Connecting…" : "Not connected");
   }
-  return glanceSummary({ needsYou: needs, working });
+  return glanceSummary({ needsYou: needs, working }, copy);
 }
 
 /**
@@ -1961,14 +1971,14 @@ function paintList(win: AppWindow, mode: "list" | "environments"): GrayImage {
   const image = new GrayImage(width, height, 0);
   const f = font();
   const step = lineStep(f);
-  const title = mode === "environments" ? "T3 Code - Environments" : APP_TITLE;
+  const title = mode === "environments" ? tr("T3 Code - Environments") : APP_TITLE;
   const status = mode === "list" ? listStatusLine() : notice?.text ?? "";
   const header = paintListTitle(image, win.viewport, title, status);
   let listTop = header.listTop;
   if (mode === "list" && clients.size === 0) {
     const help = wrapText(
       f,
-      "Run `t3 pair` on the computer running T3 Code (serve it on your network with `t3 serve --host 0.0.0.0`, or use Tailscale), then pick Pair below and paste the link into the phone app.",
+      tr("Run `t3 pair` on the computer running T3 Code (serve it on your network with `t3 serve --host 0.0.0.0`, or use Tailscale), then pick Pair below and paste the link into the phone app."),
       width - padding.right - header.x,
     );
     help.forEach((line, index) => image.drawText(f, header.x, listTop + index * step, line, 160));
@@ -2016,15 +2026,16 @@ function threadFooterHint(): { text: string; value: number } {
   const view = threadView;
   const client = view ? clients.get(view.envId) : null;
   if (!view || !client) return { text: "", value: 0 };
-  if (!client.ready) return { text: client.status || "Not connected", value: 150 };
+  if (!client.ready) return { text: client.status || tr("Not connected"), value: 150 };
   const error = view.handle.error();
   if (error) return { text: error, value: 150 };
   const pending = view.handle.model.pendingRequests()[0];
   if (pending) {
-    return { text: `${GESTURE_CLICK} ${pending.kind === "approval" ? "respond to approval" : "answer question"}`, value: 255 };
+    return { text: trHints(`${GESTURE_CLICK} ${pending.kind === "approval" ? "respond to approval" : "answer question"}`), value: 255 };
   }
-  if (view.firstLine !== null) return { text: `${GESTURE_CLICK} reply   (scrolled back)`, value: 120 };
-  return { text: `${GESTURE_CLICK} reply`, value: 110 };
+  const reply = trHints(gestureHints([[GESTURE_CLICK, "reply"]]));
+  if (view.firstLine !== null) return { text: `${reply}   ${tr("(scrolled back)")}`, value: 120 };
+  return { text: reply, value: 110 };
 }
 
 function paintThread(win: AppWindow): GrayImage {
@@ -2044,7 +2055,7 @@ function paintThread(win: AppWindow): GrayImage {
   const width = Math.max(0, right - left);
   if (!view) return image;
   const shell = currentShellThread();
-  const status = shell ? threadStatusLabel(threadStatus(shell)) : "";
+  const status = shell ? tr(threadStatusLabel(threadStatus(shell))) : "";
   const statusWidth = status ? f.measureText(status) + 12 : 0;
   const titleY = padding.top;
   image.drawText(f, left, titleY, truncateText(f, threadTitle(), width - statusWidth), 225);
@@ -2057,12 +2068,12 @@ function paintThread(win: AppWindow): GrayImage {
   const visible = Math.max(1, Math.floor(bodyHeight / step));
   if (model.sequence === null) {
     const client = clients.get(view.envId);
-    image.drawText(f, left, bodyTop, client?.ready ? "Loading…" : client?.status || "Not connected", 150);
+    image.drawText(f, left, bodyTop, client?.ready ? tr("Loading…") : client?.status || tr("Not connected"), 150);
   } else if (model.deleted) {
-    image.drawText(f, left, bodyTop, "This thread was deleted.", 150);
+    image.drawText(f, left, bodyTop, tr("This thread was deleted."), 150);
   } else {
-    const lines = view.layout.layout(timelineEntries(model), f, width);
-    if (model.hasMoreHistory) lines.unshift({ text: "(earlier messages on the computer)", value: 90, indent: 0 }, { text: "", value: 0, indent: 0 });
+    const lines = view.layout.layout(timelineEntries(model, copy), f, width, copy);
+    if (model.hasMoreHistory) lines.unshift({ text: tr("(earlier messages on the computer)"), value: 90, indent: 0 }, { text: "", value: 0, indent: 0 });
     view.maxFirstLine = Math.max(0, lines.length - visible);
     if (view.firstLine !== null && view.firstLine >= view.maxFirstLine) view.firstLine = null;
     const first = view.firstLine ?? view.maxFirstLine;
@@ -2091,7 +2102,7 @@ function paintThread(win: AppWindow): GrayImage {
     const steps = todo.steps ?? [];
     const done = steps.filter((entry) => entry.status === "completed").length;
     const current = steps.find((entry) => entry.status === "running") ?? steps.find((entry) => entry.status === "pending");
-    const text = `Plan ${done}/${steps.length}${current ? ` · ${plainMarkdown(current.text)}` : ""}`;
+    const text = trFormat("Plan {0}/{1}{2}", done, steps.length, current ? trFormat(" · {0}", plainMarkdown(current.text)) : "");
     image.drawText(f, left, footerY, truncateText(f, text, width), 160);
   }
   return image;
@@ -2130,37 +2141,37 @@ function paintMessageScreen(win: AppWindow, title: string, paragraphs: Array<{ t
 /** The draft link with its one-time token masked. */
 function maskedDraft(): string {
   const draft = t3codePairingLinkSetting.get();
-  if (!draft) return "(waiting for the link)";
-  return draft.replace(/(token=)([^&\s]+)/, (_match, prefix: string, token: string) => `${prefix}${token.slice(0, 2)}…`);
+  if (!draft) return tr("(waiting for the link)");
+  return draft.replace(/(token=)([^&\s]+)/, (_match, prefix: string, token: string) => `${prefix}${trFormat("{0}…", token.slice(0, 2))}`);
 }
 
 function paintPair(win: AppWindow): GrayImage {
   return paintMessageScreen(
     win,
-    screen.kind === "pair" && screen.repairId ? "Pair again" : "Pair T3 Code",
+    tr(screen.kind === "pair" && screen.repairId ? "Pair again" : "Pair T3 Code"),
     [
-      { text: "Run `t3 pair` on the computer running T3 Code and paste the link into the phone app (or type host:port and the code).", value: 170 },
+      { text: tr("Run `t3 pair` on the computer running T3 Code and paste the link into the phone app (or type host:port and the code)."), value: 170 },
       { text: maskedDraft(), value: t3codePairingLinkSetting.get() ? 225 : 120 },
       { text: busyText, value: 200 },
       { text: screenError, value: 230 },
     ],
-    busyText ? "" : `${GESTURE_CLICK} pair   ${GESTURE_DOUBLE_CLICK} cancel`,
+    busyText ? "" : trHints(`${GESTURE_CLICK} pair   ${GESTURE_DOUBLE_CLICK} cancel`),
   );
 }
 
 function paintCompose(win: AppWindow): GrayImage {
   const target = composeTarget();
-  if (!target) return paintMessageScreen(win, "New thread", [{ text: "That project is no longer available.", value: 170 }], "");
+  if (!target) return paintMessageScreen(win, tr("New thread"), [{ text: tr("That project is no longer available."), value: 170 }], "");
   const { width, height, padding } = win.viewport;
   const image = new GrayImage(width, height, 0);
   const f = font();
   const step = lineStep(f);
-  const header = paintListTitle(image, win.viewport, "New thread", busyText || notice?.text || "");
+  const header = paintListTitle(image, win.viewport, tr("New thread"), busyText || notice?.text || "");
   // Below the list: an error, or why nothing can start here. Its lines stay
   // put, the last resting on the window's bottom padding, and the list ends
   // above them.
   const resolved = composeResolved(target);
-  const problem = screenError || (resolved.model ? "" : (resolved.blocker ?? ""));
+  const problem = screenError || (resolved.model || !resolved.blocker ? "" : tr(resolved.blocker));
   const problemLines = problem ? wrapText(f, problem, width - padding.right - header.x).slice(0, 3) : [];
   const problemTop = height - padding.bottom - f.lineHeight - (problemLines.length - 1) * step;
   const items = composeItems();

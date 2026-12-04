@@ -18,6 +18,7 @@ import {
 import type { T3ServerProvider } from "./t3-launch";
 import { ShellModel, ThreadDetailModel } from "./t3-model";
 import { T3RpcConnection, T3RpcError, type RpcSocketFactory, type T3Subscription } from "./t3-rpc";
+import { ENGLISH_T3_COPY, type T3Copy } from "./t3-copy";
 
 /** A paired environment as stored on the phone. */
 export type StoredEnvironment = {
@@ -51,6 +52,7 @@ export type T3ClientDeps = {
   /** Reported to the server as the client OS ("Android", "iOS"). */
   clientOs: string;
   log?: (message: string) => void;
+  copy?: T3Copy;
 };
 
 const RECONNECT_MIN_DELAY_MS = 1_000;
@@ -82,6 +84,7 @@ export class T3EnvironmentClient {
   settings: Record<string, any> | null = null;
   /** The folder of threads without a project (its project is the "Scratch" one). */
   scratchWorkspaceRoot: string | null = null;
+  private readonly copy: T3Copy;
   private phaseValue: EnvironmentPhase = "idle";
   private statusValue = "";
   private connection: T3RpcConnection | null = null;
@@ -99,7 +102,9 @@ export class T3EnvironmentClient {
   constructor(
     public config: StoredEnvironment,
     private readonly deps: T3ClientDeps,
-  ) {}
+  ) {
+    this.copy = deps.copy ?? ENGLISH_T3_COPY;
+  }
 
   get phase(): EnvironmentPhase {
     return this.phaseValue;
@@ -138,7 +143,7 @@ export class T3EnvironmentClient {
     this.running = false;
     this.generation++;
     this.clearTimers();
-    this.teardownConnection("Disconnected.");
+    this.teardownConnection(this.copy.tr("Disconnected."));
     this.setPhase("idle", "");
   }
 
@@ -210,7 +215,7 @@ export class T3EnvironmentClient {
 
   private requireConnection(): T3RpcConnection {
     if (this.phaseValue !== "connected" || !this.connection) {
-      throw new T3RpcError("disconnected", `Not connected to ${this.config.label || "the server"}.`);
+      throw new T3RpcError("disconnected", this.copy.trFormat("Not connected to {0}.", this.config.label || this.copy.tr("the server")));
     }
     return this.connection;
   }
@@ -221,15 +226,15 @@ export class T3EnvironmentClient {
   private async connect(): Promise<void> {
     const generation = ++this.generation;
     this.clearTimers();
-    this.teardownConnection("Reconnecting.");
+    this.teardownConnection(this.copy.tr("Reconnecting."));
     if (this.config.expiresAtMs && this.config.expiresAtMs <= Date.now()) {
-      this.setPhase("auth-failed", "Sign-in expired. Pair this device again.");
+      this.setPhase("auth-failed", this.copy.tr("Sign-in expired. Pair this device again."));
       return;
     }
-    this.setPhase("connecting", "Connecting...");
+    this.setPhase("connecting", this.copy.tr("Connecting..."));
     let ticket: string;
     try {
-      ticket = await fetchWebSocketTicket(this.deps.fetch, this.config.httpBaseUrl, this.config.accessToken);
+      ticket = await fetchWebSocketTicket(this.deps.fetch, this.config.httpBaseUrl, this.config.accessToken, this.copy);
     } catch (error) {
       if (generation !== this.generation) return;
       if (error instanceof T3HttpError && error.authFailed) {
@@ -244,6 +249,7 @@ export class T3EnvironmentClient {
     const connection = new T3RpcConnection({
       url: webSocketUrl(this.config.wsBaseUrl, ticket, this.deps.clientOs),
       openSocket: this.deps.openSocket,
+      copy: this.copy,
     });
     this.connection = connection;
     connection.onStateChange((state, reason) => {
@@ -251,7 +257,7 @@ export class T3EnvironmentClient {
       this.handleConnectionLost(reason);
     });
     this.readyTimer = setTimeout(() => {
-      if (generation === this.generation) connection.close("The server didn't finish connecting.");
+      if (generation === this.generation) connection.close(this.copy.tr("The server didn't finish connecting."));
     }, READY_TIMEOUT_MS);
 
     let ready = false;
@@ -267,8 +273,8 @@ export class T3EnvironmentClient {
             const environmentId = config.environment?.environmentId;
             if (this.config.environmentId && environmentId && environmentId !== this.config.environmentId) {
               this.generation++;
-              this.teardownConnection("Wrong server.");
-              this.setPhase("auth-failed", "A different T3 Code server answered at this address. Pair it again.");
+              this.teardownConnection(this.copy.tr("Wrong server."));
+              this.setPhase("auth-failed", this.copy.tr("A different T3 Code server answered at this address. Pair it again."));
               return;
             }
             this.providers = Array.isArray(config.providers) ? config.providers : [];
@@ -293,7 +299,7 @@ export class T3EnvironmentClient {
         // The session is unusable without its config stream (T3's own client
         // treats this as the session closing).
         if (generation !== this.generation || error?.kind === "disconnected") return;
-        connection.close(`Server config stream ended${error ? `: ${error.message}` : "."}`);
+        connection.close(this.copy.trFormat("Server config stream ended{0}", error ? `: ${error.message}` : "."));
       },
     );
   }
