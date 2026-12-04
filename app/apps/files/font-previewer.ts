@@ -2,6 +2,7 @@ import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
 import { canLoadFontFile, fontFileDisplayName, fontFileMetrics, renderFontFileText, renderFontFileWrapped } from "../../native/font-files";
+import { tr, trHints } from "../../i18n/ko";
 import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, gestureHints, type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 
@@ -68,8 +69,8 @@ export class FontPreviewerLayer implements Layer {
     }
     const footerY = height - padding.bottom - font.lineHeight;
     if (!this.loadable) {
-      out.drawText(font, left, bodyTop + 16, "(could not load font)", 160);
-      out.drawText(font, left, footerY, gestureHints([[GESTURE_DOUBLE_CLICK, "back"]]), 110);
+      out.drawText(font, left, bodyTop + 16, tr("(could not load font)"), 160);
+      out.drawText(font, left, footerY, trHints(gestureHints([[GESTURE_DOUBLE_CLICK, "back"]])), 110);
       return out;
     }
 
@@ -108,11 +109,11 @@ export class FontPreviewerLayer implements Layer {
       font,
       left,
       footerY,
-      gestureHints([
+      trHints(gestureHints([
         [GESTURE_SCROLL, "size"],
         [GESTURE_CLICK, "gamma"],
         [GESTURE_DOUBLE_CLICK, "back"],
-      ]),
+      ])),
       110,
     );
     return out;

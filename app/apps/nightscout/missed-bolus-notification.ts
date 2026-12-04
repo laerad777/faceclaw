@@ -3,6 +3,7 @@ import { GrayImage } from "../../graphics/image";
 import { renderIcon } from "../../graphics/icons";
 import { wrapText } from "../../graphics/textwrap";
 import { formatRelativeTime } from "../../util/date-util";
+import { tr, trFormat } from "../../i18n/ko";
 import { nightscoutBridge } from "../../native/nightscout-bridge";
 import { type InputEvent } from "../../ui/gestures";
 import { type Layer, type LayerContext } from "../../ui/layers";
@@ -62,10 +63,10 @@ export class MissedBolusNotificationLayer implements Layer {
     const nowMs = Date.now();
 
     let y = drawNotificationHeader(image, font, renderIcon("nightscout", ICON_SIZE), `Nightscout  ${formatRelativeTime(this.postedAtMs)}`, layout);
-    image.drawText(font, contentX, y, "Missed bolus?", 230);
+    image.drawText(font, contentX, y, tr("Missed bolus?"), 230);
     y += step;
     const minutes = Math.round((this.rise.latestMs - this.rise.onsetMs) / 60_000);
-    const body = `Glucose rose ${this.rise.riseMgdl} mg/dL in ${minutes} min with no bolus or carbs entered.`;
+    const body = trFormat("Glucose rose {0} mg/dL in {1} min with no bolus or carbs entered.", this.rise.riseMgdl, minutes);
     for (const line of wrapText(font, body, contentWidth)) {
       image.drawText(font, contentX, y, line, 190);
       y += step;

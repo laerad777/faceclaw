@@ -26,7 +26,6 @@
   ["app/apps/terminal/terminal-app.worker.ts","No connections configured."],
   ["app/apps/terminal/terminal-app.worker.ts","Not an ssh://user@host or g2mirror://token@host string."],
   ["app/apps/terminal/terminal-app.worker.ts","Not connected."],
-  ["app/apps/terminal/terminal-app.worker.ts","Open in new window"],
   ["app/apps/terminal/terminal-app.worker.ts","Reconnect"],
   ["app/apps/terminal/terminal-app.worker.ts","Remove {0}"],
   ["app/apps/terminal/terminal-app.worker.ts","Return the current visible contents of the active terminal session's screen."],

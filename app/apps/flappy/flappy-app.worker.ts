@@ -36,6 +36,7 @@ import * as frameTimings from "../../native/frame-timings";
 import { playWorkerBuzzerSequence } from "../../native/worker-buzzer";
 import { getActiveDisplay } from "../../native/active-display";
 import { getStringSetting, setStringSetting } from "../../native/settings-store";
+import { tr, trFormat } from "../../i18n/ko";
 import { buildSoundSequencePayload, type Step } from "../../ui/sound-effects";
 import { loadSoundEnabled, saveSoundEnabled } from "../../ui/sound-setting";
 import { type MenuItem } from "../../ui/menu";
@@ -371,7 +372,7 @@ function windowMenuItems(window: FlappyWindow): MenuItem[] {
       },
     },
     {
-      label: window.soundOn ? "Sound: on" : "Sound: off",
+      label: trFormat("Sound: {0}", tr(window.soundOn ? "On" : "Off").toLowerCase()),
       onSelect: (ctx) => {
         ctx.stack.pop();
         window.soundOn = !window.soundOn;
@@ -740,17 +741,17 @@ function paintHud(image: GrayImage, window: FlappyWindow): void {
     case "ready":
       drawCenteredIn(image, mediumFont, 0, width, top + HUD_TITLE_DROP, "FLAPPY", 245);
       if (window.highScore > 0) {
-        drawCenteredIn(image, smallFont, 0, width, top + HUD_BEST_DROP, `best ${window.highScore}`, 150);
+        drawCenteredIn(image, smallFont, 0, width, top + HUD_BEST_DROP, trFormat("best {0}", window.highScore), 150);
       }
-      drawCenteredIn(image, smallFont, 0, width, groundTop(window) - 26, "Touch ring / swipe to flap", 150);
+      drawCenteredIn(image, smallFont, 0, width, groundTop(window) - 26, tr("Touch ring / swipe to flap"), 150);
       break;
     case "paused":
-      paintDialog(image, window, "PAUSED", [`${GESTURE_CLICK} resume`, `${GESTURE_DOUBLE_CLICK} leave`]);
+      paintDialog(image, window, tr("PAUSED"), [trFormat("{0} resume", GESTURE_CLICK), trFormat("{0} leave", GESTURE_DOUBLE_CLICK)]);
       break;
     case "game-over":
-      paintDialog(image, window, "GAME OVER", [
-        `score ${window.score}   best ${window.highScore}`,
-        `${GESTURE_CLICK} new game   ${GESTURE_DOUBLE_CLICK} leave`,
+      paintDialog(image, window, tr("GAME OVER"), [
+        trFormat("score {0}   best {1}", window.score, window.highScore),
+        trFormat("{0} new game   {1} leave", GESTURE_CLICK, GESTURE_DOUBLE_CLICK),
       ]);
       break;
     case "playing":

@@ -1,13 +1,3 @@
 [
-  ["app/apps/flappy/flappy-app.worker.ts","FLAPPY"],
-  ["app/apps/flappy/flappy-app.worker.ts","GAME OVER"],
-  ["app/apps/flappy/flappy-app.worker.ts","New game"],
-  ["app/apps/flappy/flappy-app.worker.ts","Sound: off"],
-  ["app/apps/flappy/flappy-app.worker.ts","Sound: on"],
-  ["app/apps/flappy/flappy-app.worker.ts","Touch ring / swipe to flap"],
-  ["app/apps/flappy/flappy-app.worker.ts","best {0}"],
-  ["app/apps/flappy/flappy-app.worker.ts","score {0}   best {1}"],
-  ["app/apps/flappy/flappy-app.worker.ts","{0} leave"],
-  ["app/apps/flappy/flappy-app.worker.ts","{0} new game   {1} leave"],
-  ["app/apps/flappy/flappy-app.worker.ts","{0} resume"]
+  ["app/apps/flappy/flappy-app.worker.ts","FLAPPY"]
 ]

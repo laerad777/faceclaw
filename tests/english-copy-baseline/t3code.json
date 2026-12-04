@@ -142,7 +142,6 @@
   ["app/apps/t3code/t3code-app.worker.ts","Start a new T3 Code thread in a project (found by matching its name) with a first message for the agent. Uses the project's defaults for model, access mode and workspace."],
   ["app/apps/t3code/t3code-app.worker.ts","Starting thread…"],
   ["app/apps/t3code/t3code-app.worker.ts","Steer by voice"],
-  ["app/apps/t3code/t3code-app.worker.ts","Stop"],
   ["app/apps/t3code/t3code-app.worker.ts","Stopping…"],
   ["app/apps/t3code/t3code-app.worker.ts","T3 Code - Environments"],
   ["app/apps/t3code/t3code-app.worker.ts","That project is no longer available."],
