@@ -26,6 +26,7 @@ export const ko: Record<string, string> = {
   "Address": "주소",
   "Connection": "연결",
   "Controls": "조작",
+  "Defaults": "기본값",
   "Differs by app": "앱마다 다른 것",
   "Double press": "두 번",
   "Entered": "입력됨",
