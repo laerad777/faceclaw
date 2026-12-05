@@ -11,23 +11,20 @@ import type { GrayImage } from "../../graphics/image";
 import type { AndroidNotification } from "../../native/notification-types";
 import { tr, uiLanguage } from "../../i18n/ko";
 import { HUD_SIZE_BODY, HUD_SIZE_CHROME, HUD_SIZE_LEAD } from "./hud-fonts";
-import { drawHudIcon, hudIconSizeForInk, type HudIconName } from "./hud-icons";
+import { drawHudIcon, type HudIconName } from "./hud-icons";
 import { drawHudChrome, drawHudSelectionBar, HUD_HI, HUD_LO, HUD_MID, HUD_X0, hudFit, hudRight, hudText, hudTextRight, type HudStatus } from "./hud";
 import { forkHudEnabled } from "./hud-mode";
 import { hudStatus } from "./hud-status";
 
 const MAX_ROWS = 4;
-/** The count line's baseline, its bell (size, top) and the figure's x; the first row's baseline and the row pitch. */
+/** The header line's baseline ("New notifications 3"); the first row's baseline and the row pitch. */
 const HEADER_BASELINE = 64;
-const HEADER_BELL_SIZE = 20;
-const HEADER_BELL_TOP = 48;
-const HEADER_FIGURE_X = HUD_X0 + 28;
 const FIRST_ROW_BASELINE = 104;
 const ROW_PITCH = 36;
-/** Columns: the icon (its ink, inside a 16px square with the antialiased edge, centred at ICON_CENTER_X and ICON_CENTER_RISE above the baseline), the sender, the summary. */
-const ICON_INK_PX = 15;
-const ICON_CENTER_X = 34;
-const ICON_CENTER_RISE = 6;
+/** Columns: the app icon (18px at x 26, 15 above the baseline), the sender, the summary. */
+const ICON_X = 26;
+const ICON_SIZE = 18;
+const ICON_RISE = 15;
 const SENDER_X = 54;
 const SUMMARY_X = 136;
 /** Space kept before the next column, and before the time. */
@@ -63,13 +60,11 @@ function summary(notification: AndroidNotification): string {
 const APP_ICON_PATTERNS: readonly [RegExp, HudIconName][] = [
   [/slack/i, "hash"],
   [/calendar|캘린더|달력/i, "calendar"],
-  [/mail|메일/i, "mail"],
   [/deliver|parcel|courier|coupang|logistics|epost|택배|배송/i, "truck"],
   [/messag|sms|mms|kakao|whatsapp|telegram|linecorp|메시지|문자/i, "message-square"],
 ];
 const CATEGORY_ICONS: Readonly<Record<string, HudIconName>> = {
   msg: "message-square",
-  email: "mail",
   event: "calendar",
   reminder: "calendar",
 };
@@ -121,17 +116,15 @@ export function paintNotificationsHud(image: GrayImage, state: NotificationsHudS
     }
     return;
   }
-  drawHudIcon(image, "bell", HUD_X0, HEADER_BELL_TOP, HEADER_BELL_SIZE, unread ? HUD_HI : HUD_MID);
-  if (unread) hudText(image, HEADER_FIGURE_X, HEADER_BASELINE, String(unread), HUD_SIZE_LEAD, HUD_HI, true);
+  hudText(image, HUD_X0, HEADER_BASELINE, unread ? `${tr("New notifications")} ${unread}` : tr("New notifications"),
+    HUD_SIZE_LEAD, HUD_HI, true);
   const first = Math.max(0, Math.min(selectedIndex - MAX_ROWS + 1, notifications.length - MAX_ROWS));
   notifications.slice(first, first + MAX_ROWS).forEach((notification, row) => {
     const baseline = FIRST_ROW_BASELINE + row * ROW_PITCH;
     const selected = first + row === selectedIndex;
     const value = selected ? HUD_HI : opened.has(notification.key) ? HUD_LO : HUD_MID;
     if (selected) drawHudSelectionBar(image, baseline - BAR_RISE, baseline + BAR_DROP);
-    const icon = notificationIcon(notification);
-    const iconSize = hudIconSizeForInk(icon, ICON_INK_PX);
-    drawHudIcon(image, icon, ICON_CENTER_X - iconSize / 2, baseline - ICON_CENTER_RISE - iconSize / 2, iconSize, value);
+    drawHudIcon(image, notificationIcon(notification), ICON_X, baseline - ICON_RISE, ICON_SIZE, value);
     const timeWidth = hudTextRight(image, right, baseline, notificationTime(notification.postTime, state.now), HUD_SIZE_CHROME,
       selected ? HUD_HI : HUD_LO);
     hudText(image, SENDER_X, baseline, hudFit(sender(notification), HUD_SIZE_BODY, SUMMARY_X - COLUMN_GAP - SENDER_X, selected),

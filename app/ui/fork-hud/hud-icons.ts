@@ -81,9 +81,9 @@ export const HUD_ICON_SVGS = {
   // Drawn for the HUD (no Lucide equivalent): glasses, two lenses on the square's middle line.
   glasses:
     '<svg viewBox="0 0 24 24" fill="none"><circle cx="5.5" cy="12" r="4"/><circle cx="18.5" cy="12" r="4"/><path d="M9.5 12q2.5-2 5 0"/></svg>',
-  // The R1 ring seen at an angle.
+  // The R1 ring seen at an angle (design spec §4).
   ring:
-    '<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="10" ry="7"/><path d="M7 12a5 2.5 0 0 0 10 0"/></svg>',
+    '<svg viewBox="0 0 24 24" fill="none"><ellipse cx="12" cy="12" rx="9.5" ry="5.5"/><path d="M5.5 10.5a6.5 2.5 0 0 1 13 0"/></svg>',
 } as const;
 
 export type HudIconName = keyof typeof HUD_ICON_SVGS;

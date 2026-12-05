@@ -27,12 +27,9 @@ const ARROW_X = HUD_X0 + 1 - ARROW_INK_INSET;
 const HERO_X = 124;
 const HERO_BASELINE = 124;
 const ROAD_BASELINE = 158;
-/**
- * The unit follows the distance with no gap ("180m", as the next turn writes
- * it; the digits' side bearing leaves about their own spacing). The design's
- * picture (05-navigate.png, the reference) has the turn 12px after the unit.
- */
-const TURN_GAP = 12;
+/** The unit follows the distance after 6px; the turn in words starts 18px after the unit (spec §3.5). */
+const UNIT_GAP = 6;
+const TURN_GAP = 18;
 /** The rule above the bottom line, and that line's baseline; its icons' size and top above the baseline. */
 const BOTTOM_RULE_Y = 182;
 const BOTTOM_BASELINE = 214;
@@ -40,7 +37,7 @@ const SMALL_ICON_SIZE = 18;
 const SMALL_ICON_RISE = 15;
 /** Gaps on the bottom line: icon to text, arrival to minutes, the next turn to the flag, flag to arrival. */
 const ICON_TEXT_GAP = 8;
-const ARRIVAL_GAP = 6;
+const ARRIVAL_GAP = 14;
 const TRIP_GAP = 14;
 const FLAG_GAP = 8;
 
@@ -133,7 +130,8 @@ function drawHero(image: GrayImage, icon: HudIconName, figure: string, unit: str
   drawHudIcon(image, icon, ARROW_X, ARROW_TOP, ARROW_SIZE, HUD_HI, HUD_ARROW_STROKE_PX);
   let x = HERO_X - HUD_BOLD_DIGIT_BEARING;
   x += Math.round(hudText(image, x, HERO_BASELINE, figure, HUD_SIZE_DISTANCE, HUD_HI, true));
-  if (unit) x += Math.round(hudText(image, x, HERO_BASELINE, unit, HUD_SIZE_UNIT, HUD_MID)) + TURN_GAP;
+  if (unit) x += Math.round(hudText(image, x, HERO_BASELINE, unit, HUD_SIZE_UNIT, HUD_MID)) + UNIT_GAP;
+  else x += TURN_GAP;
   hudText(image, x, HERO_BASELINE, hudFit(words, HUD_SIZE_LEAD, hudRight(image) - x, true), HUD_SIZE_LEAD, HUD_HI, true);
 }
 

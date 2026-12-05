@@ -27,7 +27,7 @@ import { brightnessSetting } from "../dashboard-settings";
 import type { InputEvent } from "../gestures";
 import type { Layer, LayerContext, LayerStack, PaintBelow } from "../layers";
 import { HUD_SIZE_BODY, HUD_SIZE_LEAD } from "./hud-fonts";
-import { drawHudIcon, HUD_ROW_ICON_INK_PX, hudIconSizeForInk, type HudIconName } from "./hud-icons";
+import { drawHudIcon, type HudIconName } from "./hud-icons";
 import { drawHudHints, drawHudSelectionBar, drawHudTopBar, HUD_HI, HUD_LO, HUD_MID, hudClock, hudHintsTop, hudRight, hudText, hudTextRight } from "./hud";
 
 /**
@@ -36,15 +36,16 @@ import { drawHudHints, drawHudSelectionBar, drawHudTopBar, HUD_HI, HUD_LO, HUD_M
  * bar leaves) the pitch closes up so the five rows still clear the hints by
  * HINT_CLEARANCE.
  */
-const FIRST_BASELINE = 74;
+const FIRST_BASELINE = 70;
 const ROW_PITCH = 40;
 const VISIBLE_ROWS = 5;
 const HINT_CLEARANCE = 12;
 /** Menu rows in the first surface's band, with the top bar (the other rows and the hints are in the bands under it). */
 const SPLIT_AFTER_ROWS = 3;
-/** Icons are centred on ICON_CENTER_X, ICON_CENTER_RISE above the baseline, each sized to the same ink; the name's x. */
-const ICON_CENTER_X = 39;
-const ICON_CENTER_RISE = 7;
+/** The row icon (22px at x 28, 18 above the baseline) and the name's x. */
+const ICON_X = 28;
+const ICON_SIZE = 22;
+const ICON_RISE = 18;
 const NAME_X = 62;
 /** The selection bar, from the baseline. */
 const BAR_RISE = 19;
@@ -208,8 +209,7 @@ export class RingMenuLayer implements Layer {
       const focused = first + offset === this.selected;
       const value = row.disabled ? HUD_LO : focused ? HUD_HI : HUD_MID;
       if (focused) drawHudSelectionBar(image, baseline - BAR_RISE, baseline + BAR_DROP);
-      const iconSize = hudIconSizeForInk(row.icon, HUD_ROW_ICON_INK_PX);
-      drawHudIcon(image, row.icon, ICON_CENTER_X - iconSize / 2, baseline - ICON_CENTER_RISE - iconSize / 2, iconSize, value);
+      drawHudIcon(image, row.icon, ICON_X, baseline - ICON_RISE, ICON_SIZE, value);
       hudText(image, NAME_X, baseline, tr(row.label), HUD_SIZE_LEAD, value, focused);
       const shown = row.value?.();
       if (shown) hudTextRight(image, hudRight(image), baseline, shown, focused ? HUD_SIZE_LEAD : HUD_SIZE_BODY, value);
