@@ -1,14 +1,15 @@
 package com.faceclaw.wear
 
 import android.content.Context
+import androidx.annotation.StringRes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class CrownSensitivity(val label: String, val pixelsPerStep: Float) {
-    LOW("Low", 110f),
-    NORMAL("Normal", 60f),
-    HIGH("High", 30f);
+enum class CrownSensitivity(@StringRes val labelRes: Int, val pixelsPerStep: Float) {
+    LOW(R.string.sensitivity_low, 110f),
+    NORMAL(R.string.sensitivity_normal, 60f),
+    HIGH(R.string.sensitivity_high, 30f);
 
     fun next(): CrownSensitivity = entries[(ordinal + 1) % entries.size]
 }

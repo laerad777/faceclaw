@@ -1,7 +1,119 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- English base for the watch remote's screen copy. Korean lives in
+     values-ko/strings.xml; the key-by-key list with the original Kotlin
+     locations is docs/wear-i18n-targets.md. Some keys are shared by two
+     screens when the wording means the same thing there. -->
 <resources>
     <string name="app_name">Faceclaw</string>
+
+    <!-- Strings handed to Android's speech and keyboard dialogs. -->
     <string name="speech_prompt_assistant">Ask the assistant</string>
+    <string name="speech_prompt_app">Say what to type</string>
     <string name="keyboard_label_assistant">Ask the assistant</string>
     <string name="keyboard_label_app">Type into the app</string>
+
+    <!-- Pad status line (RemoteScreen / AmbientScreen). -->
+    <string name="pad_no_phone">No phone</string>
+    <string name="pad_install_on_phone">Install Faceclaw on phone</string>
+    <string name="pad_open_on_phone">Open Faceclaw on phone</string>
+    <string name="pad_waiting_for_phone">Waiting for phone</string>
+    <string name="pad_watch_control_off">Watch control off</string>
+    <string name="pad_silent_mode">Silent mode</string>
+    <string name="pad_screen_off">●● Wake</string>
+    <string name="pad_listening">Listening…</string>
+    <string name="pad_charging_with_model">Charging: %1$s %2$d%%</string>
+    <string name="pad_case_level">Case %1$d%%</string>
+
+    <!-- Glasses / phone status screen. -->
+    <string name="status_locked">Locked</string>
+    <string name="status_unlocked">Unlocked</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_disconnecting">Disconnecting…</string>
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_charging">Charging</string>
+    <string name="status_glasses">Glasses</string>
+    <string name="status_no_status">No status yet</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_disconnect_action">tap to disconnect</string>
+    <string name="status_connect_action">tap to connect</string>
+    <string name="status_display_on">Display on</string>
+    <string name="status_display_off">Display off</string>
+    <string name="status_turn_off_action">tap to turn off</string>
+    <string name="status_wake_action">tap to wake</string>
+    <string name="status_unlock_from_phone">unlock from the phone</string>
+    <string name="status_unlock_action">tap to unlock</string>
+    <string name="status_lock_action">tap to lock</string>
+    <string name="status_on_screen">On screen: %1$s</string>
+    <string name="status_open_sidebar">tap to open the sidebar</string>
+    <string name="status_phone">Phone</string>
+    <string name="status_no_phone_connected">No phone connected</string>
+    <string name="status_app_not_installed">Faceclaw not installed</string>
+    <string name="status_app_not_running">Faceclaw not running</string>
+    <string name="status_check_bluetooth">check Bluetooth</string>
+    <string name="status_install_action">install it on the phone</string>
+    <string name="status_open_action">open it on the phone</string>
+    <string name="status_phone_version">Faceclaw v%1$s</string>
+    <string name="status_refresh_action">tap to refresh</string>
+    <string name="status_watch_control_off">Watch control is turned off in Faceclaw\'s Settings &gt; Watch.</string>
+    <string name="status_watch_settings">Watch settings</string>
+
+    <!-- Watch-local settings. -->
+    <string name="settings_touchpad">Touchpad</string>
+    <string name="settings_vibrate">Vibrate on input</string>
+    <string name="settings_keep_screen_on">Keep screen on</string>
+    <string name="settings_keep_screen_on_detail">while Faceclaw is in front</string>
+    <string name="settings_tip_taps">Tip taps</string>
+    <string name="settings_finger_taps">Fingertip taps (experimental)</string>
+    <string name="settings_finger_taps_detail">finger to thumb: select / double = back</string>
+    <string name="settings_tap_sensitivity">Tap sensitivity</string>
+    <string name="settings_finger_taps_note">Experimental: taps are read from the motion sensors while the pad is open, and ignored while the arm is moving.</string>
+    <string name="settings_crown">Crown</string>
+    <string name="settings_sensitivity">Sensitivity</string>
+    <string name="settings_buttons">Buttons</string>
+    <string name="settings_buttons_note">Side button 1: tap = select, hold = long press.\nButton 2: back.\nButton 3: “Hey Even”.</string>
+    <string name="settings_version">Faceclaw watch v%1$s</string>
+
+    <!-- Sensitivity labels, shared by the tap and crown enums. -->
+    <string name="sensitivity_low">Low</string>
+    <string name="sensitivity_normal">Normal</string>
+    <string name="sensitivity_high">High</string>
+
+    <!-- Open windows / app launcher. -->
+    <string name="title_launcher">Launcher</string>
+    <string name="apps_on_screen">On screen</string>
+    <string name="apps_also_open">Also open</string>
+    <string name="apps_no_list">No app list yet</string>
+    <string name="apps_launch">Launch</string>
+    <string name="apps_empty_hint">Open Faceclaw on the phone and connect the glasses.</string>
+    <string name="apps_takes_text">takes typed text</string>
+    <string name="apps_close_window">Close %1$s</string>
+
+    <!-- Assistant screen. -->
+    <string name="assistant_ask_voice">Ask by voice</string>
+    <string name="assistant_ask_keyboard">Ask by keyboard</string>
+    <string name="assistant_thinking">Thinking…</string>
+    <string name="assistant_replying">Replying…</string>
+    <string name="assistant_error">Error</string>
+    <string name="assistant_reply">Reply</string>
+    <string name="assistant_ask_something">Ask something</string>
+    <string name="assistant_setup">Set up the assistant in Faceclaw\'s Settings</string>
+    <string name="assistant_wakeword">“Hey Even” on glasses</string>
+    <string name="assistant_wakeword_detail">uses the glasses mic</string>
+    <string name="assistant_cancel">Cancel</string>
+    <string name="assistant_dismiss">Dismiss</string>
+
+    <!-- Pad action buttons (content descriptions). -->
+    <string name="remote_action_assistant">Assistant</string>
+    <string name="remote_action_type">Type into app</string>
+    <string name="remote_action_apps">Apps</string>
+    <string name="remote_action_status">Status and settings</string>
+
+    <!-- Notice pill. -->
+    <string name="notice_no_phone">No phone connected.</string>
+    <string name="notice_not_installed">Faceclaw isn\'t installed on the phone.</string>
+    <string name="notice_no_reply">No reply from the phone.</string>
+    <string name="notice_out_of_range">The phone is out of range.</string>
+    <string name="notice_unreachable_code">Couldn\'t reach the phone (%1$d).</string>
+    <string name="notice_unreachable">Couldn\'t reach the phone.</string>
+    <string name="notice_refused">The phone refused that.</string>
 </resources>

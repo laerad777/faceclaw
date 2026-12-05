@@ -9,16 +9,21 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.StringRes
 import kotlin.math.max
 import kotlin.math.sqrt
 
 /** How hard a fingertip tap has to hit before it counts. */
-enum class TapSensitivity(val label: String, val threshold: Float, val maxActivity: Float) {
+enum class TapSensitivity(
+    @StringRes val labelRes: Int,
+    val threshold: Float,
+    val maxActivity: Float,
+) {
     /** Only firm taps; most resistant to false positives. */
-    LOW("Low", 4.0f, 1.0f),
-    NORMAL("Normal", 2.6f, 1.4f),
+    LOW(R.string.sensitivity_low, 4.0f, 1.0f),
+    NORMAL(R.string.sensitivity_normal, 2.6f, 1.4f),
     /** Light taps; expect the odd stray click when moving about. */
-    HIGH("High", 1.7f, 1.9f);
+    HIGH(R.string.sensitivity_high, 1.7f, 1.9f);
 
     fun next(): TapSensitivity = entries[(ordinal + 1) % entries.size]
 }

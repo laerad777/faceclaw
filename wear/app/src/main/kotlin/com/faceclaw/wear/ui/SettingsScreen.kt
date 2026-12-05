@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
@@ -19,6 +20,7 @@ import androidx.wear.compose.material.TimeText
 import androidx.wear.compose.material.ToggleChip
 import com.faceclaw.wear.BuildConfig
 import com.faceclaw.wear.Prefs
+import com.faceclaw.wear.R
 import com.faceclaw.wear.WatchPrefs
 
 /** Watch-local preferences: feel of the pad and crown. */
@@ -30,12 +32,12 @@ fun SettingsScreen(prefs: Prefs, store: WatchPrefs) {
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
     ) {
         ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            item { ListHeader { Text("Touchpad") } }
+            item { ListHeader { Text(stringResource(R.string.settings_touchpad)) } }
             item {
                 ToggleChip(
                     checked = prefs.haptics,
                     onCheckedChange = { on -> store.update { it.copy(haptics = on) } },
-                    label = { Text("Vibrate on input") },
+                    label = { Text(stringResource(R.string.settings_vibrate)) },
                     toggleControl = { Switch(checked = prefs.haptics) },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -44,19 +46,19 @@ fun SettingsScreen(prefs: Prefs, store: WatchPrefs) {
                 ToggleChip(
                     checked = prefs.keepScreenOn,
                     onCheckedChange = { on -> store.update { it.copy(keepScreenOn = on) } },
-                    label = { Text("Keep screen on") },
-                    secondaryLabel = { Text("while Faceclaw is in front") },
+                    label = { Text(stringResource(R.string.settings_keep_screen_on)) },
+                    secondaryLabel = { Text(stringResource(R.string.settings_keep_screen_on_detail)) },
                     toggleControl = { Switch(checked = prefs.keepScreenOn) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            item { ListHeader { Text("Tip taps") } }
+            item { ListHeader { Text(stringResource(R.string.settings_tip_taps)) } }
             item {
                 ToggleChip(
                     checked = prefs.fingerTaps,
                     onCheckedChange = { on -> store.update { it.copy(fingerTaps = on) } },
-                    label = { Text("Fingertip taps (experimental)") },
-                    secondaryLabel = { Text("finger to thumb: select / double = back") },
+                    label = { Text(stringResource(R.string.settings_finger_taps)) },
+                    secondaryLabel = { Text(stringResource(R.string.settings_finger_taps_detail)) },
                     toggleControl = { Switch(checked = prefs.fingerTaps) },
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -64,8 +66,8 @@ fun SettingsScreen(prefs: Prefs, store: WatchPrefs) {
             item {
                 Chip(
                     onClick = { store.update { it.copy(tapSensitivity = it.tapSensitivity.next()) } },
-                    label = { Text("Tap sensitivity") },
-                    secondaryLabel = { Text(prefs.tapSensitivity.label) },
+                    label = { Text(stringResource(R.string.settings_tap_sensitivity)) },
+                    secondaryLabel = { Text(stringResource(prefs.tapSensitivity.labelRes)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = prefs.fingerTaps,
@@ -73,26 +75,26 @@ fun SettingsScreen(prefs: Prefs, store: WatchPrefs) {
             }
             item {
                 Text(
-                    "Experimental: taps are read from the motion sensors while the pad is open, and ignored while the arm is moving.",
+                    stringResource(R.string.settings_finger_taps_note),
                     style = MaterialTheme.typography.caption3,
                     color = MaterialTheme.colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
-            item { ListHeader { Text("Crown") } }
+            item { ListHeader { Text(stringResource(R.string.settings_crown)) } }
             item {
                 Chip(
                     onClick = { store.update { it.copy(crownSensitivity = it.crownSensitivity.next()) } },
-                    label = { Text("Sensitivity") },
-                    secondaryLabel = { Text(prefs.crownSensitivity.label) },
+                    label = { Text(stringResource(R.string.settings_sensitivity)) },
+                    secondaryLabel = { Text(stringResource(prefs.crownSensitivity.labelRes)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            item { ListHeader { Text("Buttons") } }
+            item { ListHeader { Text(stringResource(R.string.settings_buttons)) } }
             item {
                 Text(
-                    "Side button 1: tap = select, hold = long press.\nButton 2: back.\nButton 3: “Hey Even”.",
+                    stringResource(R.string.settings_buttons_note),
                     style = MaterialTheme.typography.caption2,
                     color = MaterialTheme.colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -100,7 +102,7 @@ fun SettingsScreen(prefs: Prefs, store: WatchPrefs) {
             }
             item {
                 Text(
-                    "Faceclaw watch v${BuildConfig.VERSION_NAME}",
+                    stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.caption3,
                     color = MaterialTheme.colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,

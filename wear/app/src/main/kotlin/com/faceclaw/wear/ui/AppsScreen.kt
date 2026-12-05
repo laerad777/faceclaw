@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -56,14 +57,18 @@ fun AppsScreen(link: PhoneLink, haptics: Haptics, onDone: () -> Unit) {
             val onScreen = windows.filter { it.focused }
             val others = windows.filter { !it.focused }
             if (onScreen.isNotEmpty()) {
-                item { ListHeader { Text("On screen") } }
+                item { ListHeader { Text(stringResource(R.string.apps_on_screen)) } }
                 items(onScreen, key = { "w:" + it.windowId }) { window -> WindowRow(window, link, haptics, onDone) }
             }
             if (others.isNotEmpty()) {
-                item { ListHeader { Text("Also open") } }
+                item { ListHeader { Text(stringResource(R.string.apps_also_open)) } }
                 items(others, key = { "w:" + it.windowId }) { window -> WindowRow(window, link, haptics, onDone) }
             }
-            item { ListHeader { Text(if (apps.isEmpty()) "No app list yet" else "Launch") } }
+            item {
+                ListHeader {
+                    Text(stringResource(if (apps.isEmpty()) R.string.apps_no_list else R.string.apps_launch))
+                }
+            }
             items(apps, key = { "a:" + it.appId }) { app ->
                 Chip(
                     onClick = {
@@ -79,7 +84,7 @@ fun AppsScreen(link: PhoneLink, haptics: Haptics, onDone: () -> Unit) {
             if (apps.isEmpty()) {
                 item {
                     Text(
-                        "Open Faceclaw on the phone and connect the glasses.",
+                        stringResource(R.string.apps_empty_hint),
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         style = androidx.wear.compose.material.MaterialTheme.typography.caption2,
                     )
@@ -102,8 +107,14 @@ private fun WindowRow(window: WindowEntry, link: PhoneLink, haptics: Haptics, on
             },
             // The launcher's window is titled "Apps" on the glasses; here that
             // would read as this very screen.
-            label = { Text(if (window.appId == "launcher") "Launcher" else window.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            secondaryLabel = if (window.acceptsText) ({ Text("takes typed text") }) else null,
+            label = {
+                Text(
+                    if (window.appId == "launcher") stringResource(R.string.title_launcher) else window.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            secondaryLabel = if (window.acceptsText) ({ Text(stringResource(R.string.apps_takes_text)) }) else null,
             colors = if (window.focused) ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
             modifier = Modifier.weight(1f),
         )
@@ -119,7 +130,7 @@ private fun WindowRow(window: WindowEntry, link: PhoneLink, haptics: Haptics, on
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_close),
-                    contentDescription = "Close ${window.title}",
+                    contentDescription = stringResource(R.string.apps_close_window, window.title),
                     modifier = Modifier.size(16.dp),
                 )
             }
