@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Korean for the strings the watch hands to Android's speech and keyboard
      dialogs. Keys and file layout follow values/strings.xml; product names and
-     the "Hey Even" wakeword stay as they are. watch UI copy is still hardcoded
-     in Kotlin (see docs/ko-i18n-targets.md). -->
+     the "Hey Even" wakeword stay as they are. The rest of the watch's screen
+     copy is extracted into values/strings.xml and still needs Korean: the
+     hand-off table is docs/wear-i18n-targets.md. -->
 <resources>
     <string name="speech_prompt_assistant">어시스턴트에게 묻기</string>
     <string name="keyboard_label_assistant">어시스턴트에게 묻기</string>

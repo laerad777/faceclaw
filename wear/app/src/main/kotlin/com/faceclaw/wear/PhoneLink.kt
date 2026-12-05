@@ -230,11 +230,11 @@ class PhoneLink(context: Context) :
                 nodeId = _link.value.phoneNodeId
             }
             if (nodeId == null) {
-                if (!quiet) showNotice("No phone connected.", isError = true)
+                if (!quiet) showNotice(appContext.getString(R.string.notice_no_phone), isError = true)
                 return@launch
             }
             if (!_link.value.phoneAppInstalled) {
-                if (!quiet) showNotice("Faceclaw isn't installed on the phone.", isError = true)
+                if (!quiet) showNotice(appContext.getString(R.string.notice_not_installed), isError = true)
                 return@launch
             }
             try {
@@ -246,22 +246,23 @@ class PhoneLink(context: Context) :
                     delay(ACK_TIMEOUT_MS)
                     if (pendingAcks.remove(seq) != null) {
                         _link.update { it.copy(appRunning = it.appRunning ?: false) }
-                        if (!quiet) showNotice("No reply from the phone.", isError = true)
+                        if (!quiet) showNotice(appContext.getString(R.string.notice_no_reply), isError = true)
                     }
                 }
                 pendingAcks[seq] = timeout
             } catch (error: ApiException) {
                 Log.w(TAG, "send $path failed: ${error.statusCode}", error)
                 val message = when (error.statusCode) {
-                    WearableStatusCodes.TARGET_NODE_NOT_CONNECTED -> "The phone is out of range."
-                    else -> "Couldn't reach the phone (${error.statusCode})."
+                    WearableStatusCodes.TARGET_NODE_NOT_CONNECTED ->
+                        appContext.getString(R.string.notice_out_of_range)
+                    else -> appContext.getString(R.string.notice_unreachable_code, error.statusCode)
                 }
                 _link.update { it.copy(lastError = message) }
                 if (!quiet) showNotice(message, isError = true)
                 scope.launch { findPhone() }
             } catch (error: Exception) {
                 Log.w(TAG, "send $path failed", error)
-                if (!quiet) showNotice("Couldn't reach the phone.", isError = true)
+                if (!quiet) showNotice(appContext.getString(R.string.notice_unreachable), isError = true)
             }
         }
     }
@@ -281,7 +282,7 @@ class PhoneLink(context: Context) :
         pendingAcks.remove(ack.seq)?.cancel()
         _link.update { it.copy(appRunning = ack.jsReady, lastError = null) }
         if (!ack.ok) {
-            showNotice(ack.message.ifBlank { "The phone refused that." }, isError = true)
+            showNotice(ack.message.ifBlank { appContext.getString(R.string.notice_refused) }, isError = true)
         } else if (ack.message.isNotBlank()) {
             showNotice(ack.message, isError = false)
         }
