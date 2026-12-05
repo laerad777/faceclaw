@@ -269,7 +269,7 @@ class IosSessionFacadeTest {
         val probe = IosDeviceInfoProbe(RIGHT, LEFT)
         probe.setListener(null)
         probe.close()
-        val prompt = IosFlashPrompt(RIGHT, LEFT, "warn", true)
+        val prompt = IosFlashPrompt(RIGHT, LEFT, "warn", "No, cancel", "Yes, flash", true)
         prompt.close()
         val flasher = IosFirmwareFlasher(RIGHT, LEFT, "/nonexistent.bin")
         flasher.close()

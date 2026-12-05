@@ -13,6 +13,7 @@ import { EVEN_G1_RESTORE } from "./even-firmware";
 import { G1V0_IMAGE } from "./firmware/g1v0-image";
 import { G1V0_OWN_BYTES_BASE64 } from "./firmware/g1v0-own-bytes";
 import { assembleG1Image, decodeG1OwnBytes, extractEvenG1Images, G1FirmwareError, readZipEntry } from "./firmware-image";
+import { trFormat } from "../i18n/ko";
 
 export type G1BuildProgress = "downloading" | "verifying" | "assembling" | "writing";
 
@@ -30,9 +31,9 @@ async function downloadStockZip(url: string): Promise<Uint8Array> {
   try {
     response = await fetchWithUserAgent(url);
   } catch (error) {
-    throw new G1FirmwareError(`Could not reach Even's firmware server: ${(error as Error)?.message ?? error}`);
+    throw new G1FirmwareError(trFormat("Could not reach Even's firmware server: {0}", String((error as Error)?.message ?? error)));
   }
-  if (!response.ok) throw new G1FirmwareError(`The firmware download failed (HTTP ${response.status}).`);
+  if (!response.ok) throw new G1FirmwareError(trFormat("The firmware download failed (HTTP {0}).", response.status));
   return new Uint8Array(await response.arrayBuffer());
 }
 
@@ -43,7 +44,7 @@ export async function buildG1Firmware(onProgress?: (progress: G1BuildProgress) =
   onProgress?.("verifying");
   const zipHash = sha256(zip);
   if (zipHash !== G1V0_IMAGE.stockZipSha256) {
-    throw new G1FirmwareError(`Even's firmware download failed verification.\nexpected ${G1V0_IMAGE.stockZipSha256}\ngot      ${zipHash}`);
+    throw new G1FirmwareError(trFormat("Even's firmware download failed verification.\nexpected {0}\ngot      {1}", G1V0_IMAGE.stockZipSha256, zipHash));
   }
 
   onProgress?.("assembling");

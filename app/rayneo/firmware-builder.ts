@@ -9,6 +9,7 @@ import { downloadBinary } from "../native/binary-http";
 import { firmwareSha256, writeFirmwareFile } from "../native/firmware-files";
 import { RAYNEO_FIRMWARE } from "./firmware/cfw-patches";
 import { buildRayNeoPackage, RayNeoFirmwareError, type RayNeoTarget } from "./firmware-package";
+import { trFormat } from "../i18n/ko";
 
 export type RayNeoBuildProgress = "downloading" | "verifying" | "patching" | "writing";
 
@@ -37,10 +38,10 @@ async function downloadStockArchive(): Promise<Uint8Array> {
   try {
     response = await downloadBinary(RAYNEO_FIRMWARE.stockArchive.url, DOWNLOAD_TIMEOUT_MS);
   } catch (error) {
-    throw new RayNeoFirmwareError(`Could not download RayNeo's firmware: ${(error as Error)?.message ?? error}`);
+    throw new RayNeoFirmwareError(trFormat("Could not download RayNeo's firmware: {0}", String((error as Error)?.message ?? error)));
   }
   if (response.status < 200 || response.status >= 300) {
-    throw new RayNeoFirmwareError(`The download of RayNeo's firmware failed (HTTP ${response.status}).`);
+    throw new RayNeoFirmwareError(trFormat("The download of RayNeo's firmware failed (HTTP {0}).", response.status));
   }
   return response.bytes;
 }

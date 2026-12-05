@@ -119,18 +119,6 @@ const EXCEPTIONS = [
   { file: 'app/phone-ui/conversation-view-model.ts', where: 'lines =', text: 'neutral', reason: 'an emotion id for the sentiment graph, not copy' },
   { file: 'app/ui/fork-hud/navigate-hud.ts', where: 'return nextTurnText', reason: 'the English branch; uiLanguage() "ko" builds the Korean beside it' },
   { file: 'app/phone-ui/fork-shell/icons.ios.ts', where: 'body =', reason: 'SVG markup for a drawn icon, not copy' },
-  // The firmware install path (onboarding firmware check, the G1/G2/RayNeo install and uninstall pages, the main screen's
-  // firmware warning) and the remote input listener's status stay as upstream wrote them: the owner keeps firmware, flash
-  // and protocol code out of this fork's changes.
-  ...[
-    'app/g1/flash-plan.ts',
-    'app/g2/firmware-compat.ts',
-    'app/phone-ui/g1-flash-view-model.ts',
-    'app/phone-ui/onboarding-firmware-check-view-model.ts',
-    'app/phone-ui/onboarding-flash-view-model.ts',
-    'app/phone-ui/rayneo-flash-view-model.ts',
-    'app/remote/service.ts',
-  ].map((file) => ({ file, reason: 'firmware install or remote input protocol path, left English on purpose' })),
 ];
 /** EXCEPTIONS rules that matched a finding in this run (scan() reports the rest as stale). */
 const usedExceptions = new Set();

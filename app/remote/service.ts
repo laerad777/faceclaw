@@ -2,11 +2,19 @@ import { getStringSetting, setStringSetting, onSettingsStoreChanged } from '../n
 import { remoteNative, remoteInterfaces, randomTokenSecret, tokenHash } from '../native/remote-input';
 import { INTERFACE_STORAGE_KEY, listenerAddresses } from './listeners';
 import { TokenStore, handleRequest, REMOTE_PORT, type RemoteHost } from './protocol';
+import { tr, trFormat } from '../i18n/ko';
 export const TOKEN_STORAGE_KEY = 'remoteInput.tokens.v1';
 export const remoteTokens = new TokenStore(() => getStringSetting(TOKEN_STORAGE_KEY, '[]'),
   value => setStringSetting(TOKEN_STORAGE_KEY, value), randomTokenSecret, tokenHash);
-let status = 'No tokens; listener stopped.';
-export function remoteInputStatus(): string { return status; }
+/** Where the listener is listening; null until there are tokens. Rendered on each read so the UI language applies. */
+let status: { listening: string; tunnelMissing: boolean; failure: string } | null = null;
+export function remoteInputStatus(): string {
+  if (!status) return tr('No tokens; listener stopped.');
+  const { listening, tunnelMissing, failure } = status;
+  return trFormat('Listening on {0}.', listening || tr('no addresses'))
+    + (tunnelMissing ? tr('\nSelected tunnel not found; localhost only. Enable Tailscale or select its tunnel interface.') : '')
+    + (failure ? `\n${tr(failure)}` : '');
+}
 export function remoteInterfaceSelection(): string { return getStringSetting(INTERFACE_STORAGE_KEY, 'tailscale'); }
 export function selectRemoteInterface(value: string): void { setStringSetting(INTERFACE_STORAGE_KEY, value); }
 
@@ -41,15 +49,17 @@ export function startRemoteInput(host: RemoteHost): () => void {
       native.stop();
       if (networkTimer !== null) clearInterval(networkTimer);
       networkTimer = null;
-      status = 'No tokens; listener stopped.';
+      status = null;
       return;
     }
     const selection = remoteInterfaceSelection();
     const addresses = listenerAddresses(remoteInterfaces(), selection);
     const failure = native.start(REMOTE_PORT, addresses);
-    status = `Listening on ${native.addresses().map(address => `${address.includes(':') ? `[${address}]` : address}:${REMOTE_PORT}`).join(', ') || 'no addresses'}.`;
-    if (selection !== 'localhost' && addresses.length === 1) status += '\nSelected tunnel not found; localhost only. Enable Tailscale or select its tunnel interface.';
-    if (failure) status += `\n${failure}`;
+    status = {
+      listening: native.addresses().map(address => `${address.includes(':') ? `[${address}]` : address}:${REMOTE_PORT}`).join(', '),
+      tunnelMissing: selection !== 'localhost' && addresses.length === 1,
+      failure: failure ? String(failure) : '',
+    };
     // Reconcile after VPN reconnects/address changes; unchanged sockets stay open.
     if (networkTimer === null) networkTimer = setInterval(sync, 3000);
   };
