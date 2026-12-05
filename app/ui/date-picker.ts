@@ -5,6 +5,7 @@ import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, gestureHints, type
 import type { Layer, LayerContext, PaintBelow } from "./layers";
 import { CONTEXT_MENU_DIM } from "./menu";
 import { centeredTextY } from "./metrics";
+import { tr, trFormat, trHints } from "../i18n/ko";
 
 /** A calendar day with no time or zone attached; month is 0-11, as in Date. */
 export type CalendarDay = { year: number; month: number; day: number };
@@ -71,10 +72,10 @@ export function stepCalendarDay(date: CalendarDay, field: DateField, delta: numb
 /** "today", "yesterday", "in 3 days"... for a day relative to today. */
 export function relativeDayLabel(date: CalendarDay, today: CalendarDay): string {
   const days = daysBetween(today, date);
-  if (days === 0) return "today";
-  if (days === -1) return "yesterday";
-  if (days === 1) return "tomorrow";
-  return days < 0 ? `${-days} days ago` : `in ${days} days`;
+  if (days === 0) return tr("today");
+  if (days === -1) return tr("yesterday");
+  if (days === 1) return tr("tomorrow");
+  return days < 0 ? trFormat("{0} days ago", -days) : trFormat("in {0} days", days);
 }
 
 export type DatePickerOptions = {
@@ -174,11 +175,11 @@ export class DatePickerLayer implements Layer {
   }
 
   private hints(field: number): string {
-    return gestureHints([
+    return trHints(gestureHints([
       [GESTURE_SCROLL, "adjust"],
       [GESTURE_CLICK, field < DATE_FIELDS.length - 1 ? "next" : this.options.confirmLabel ?? "done"],
       [GESTURE_DOUBLE_CLICK, field > 0 ? "back" : "cancel"],
-    ]);
+    ]));
   }
 
   paint(ctx: LayerContext, paintBelow: PaintBelow): GrayImage {
@@ -192,20 +193,20 @@ export class DatePickerLayer implements Layer {
     // holds still while the date changes.
     const fieldWidths = [
       medium.measureText("00"),
-      Math.max(...MONTH_NAMES.map((name) => medium.measureText(name))),
+      Math.max(...MONTH_NAMES.map((name) => medium.measureText(tr(name)))),
       medium.measureText("0000"),
-    ].map((width, index) => Math.max(width, small.measureText(DATE_FIELDS[index]!)) + 2 * FIELD_PAD_X);
+    ].map((width, index) => Math.max(width, small.measureText(tr(DATE_FIELDS[index]!))) + 2 * FIELD_PAD_X);
     const fieldsWidth = fieldWidths.reduce((sum, width) => sum + width, 0) + FIELD_GAP * (fieldWidths.length - 1);
     const boxHeight = medium.lineHeight + 6;
     const leftWidth = Math.max(fieldsWidth, small.measureText("Wednesday · 999 days ago"));
     const leftHeight = boxHeight + 2 + small.lineHeight + 12 + small.lineHeight;
-    const cellWidth = Math.max(small.measureText("00"), ...WEEKDAY_HEADERS.map((name) => small.measureText(name))) + 8;
+    const cellWidth = Math.max(small.measureText("00"), ...WEEKDAY_HEADERS.map((name) => small.measureText(tr(name)))) + 8;
     const cellHeight = small.lineHeight + 4;
     const gridWidth = 7 * cellWidth;
     // A header row plus six weeks, the most a month spans.
     const gridHeight = 7 * cellHeight;
     const hintsWidth = Math.max(...DATE_FIELDS.map((_, index) => small.measureText(this.hints(index))));
-    const chrome = (bodyWidth: number) => Math.max(bodyWidth, hintsWidth, small.measureText(this.options.title)) + 2 * PADDING;
+    const chrome = (bodyWidth: number) => Math.max(bodyWidth, hintsWidth, small.measureText(tr(this.options.title))) + 2 * PADDING;
     const titleHeight = small.lineHeight + 12;
     const footerHeight = 12 + small.lineHeight + 10;
     const chromeHeight = 8 + titleHeight + footerHeight;
@@ -225,7 +226,7 @@ export class DatePickerLayer implements Layer {
     // Fill 1, not 0: 0 is the transparent color key on the shell surface.
     image.fillRoundedRect(x, y, width, height, 1);
     image.drawRoundedRect(x, y, width, height, 72);
-    image.drawText(small, x + PADDING, y + 8, truncateText(small, this.options.title, width - 2 * PADDING), 220);
+    image.drawText(small, x + PADDING, y + 8, truncateText(small, tr(this.options.title), width - 2 * PADDING), 220);
 
     const bodyTop = y + 8 + titleHeight;
     const leftX = x + PADDING;
@@ -233,7 +234,7 @@ export class DatePickerLayer implements Layer {
     this.paintFields(image, medium, small, leftX, leftTop, fieldWidths, boxHeight, focused);
     const today = calendarDayOf(new Date());
     const weekday = calendarDayToDate(this.date).getDay();
-    const summary = `${WEEKDAY_NAMES[weekday]} · ${relativeDayLabel(this.date, today)}`;
+    const summary = `${tr(WEEKDAY_NAMES[weekday]!)} · ${relativeDayLabel(this.date, today)}`;
     image.drawText(small, leftX, leftTop + leftHeight - small.lineHeight,
       truncateText(small, summary, showGrid ? leftWidth : width - 2 * PADDING), 190);
     if (showGrid) {
@@ -246,7 +247,7 @@ export class DatePickerLayer implements Layer {
   /** The three fields as boxes with captions beneath; the active one highlighted. */
   private paintFields(image: GrayImage, font: UiFont, captionFont: UiFont, x: number, y: number,
       widths: number[], boxHeight: number, focused: boolean): void {
-    const values = [String(this.date.day), MONTH_NAMES[this.date.month]!, String(this.date.year)];
+    const values = [String(this.date.day), tr(MONTH_NAMES[this.date.month]!), String(this.date.year)];
     for (let index = 0; index < DATE_FIELDS.length; index++) {
       const width = widths[index]!;
       const active = index === this.field;
@@ -257,7 +258,7 @@ export class DatePickerLayer implements Layer {
       const value = values[index]!;
       image.drawText(font, x + Math.floor((width - font.measureText(value)) / 2), centeredTextY(font, y, boxHeight),
         value, active ? 250 : 170);
-      const caption = DATE_FIELDS[index]!;
+      const caption = tr(DATE_FIELDS[index]!);
       image.drawText(captionFont, x + Math.floor((width - captionFont.measureText(caption)) / 2), y + boxHeight + 2,
         caption, 110);
       x += width + FIELD_GAP;
@@ -269,7 +270,7 @@ export class DatePickerLayer implements Layer {
       today: CalendarDay, focused: boolean): void {
     const { year, month, day: picked } = this.date;
     for (let column = 0; column < 7; column++) {
-      const header = WEEKDAY_HEADERS[column]!;
+      const header = tr(WEEKDAY_HEADERS[column]!);
       image.drawText(font, x + column * cellWidth + Math.floor((cellWidth - font.measureText(header)) / 2),
         centeredTextY(font, y, cellHeight), header, 110);
     }

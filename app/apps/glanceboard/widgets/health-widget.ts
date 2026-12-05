@@ -6,6 +6,7 @@ import { syncLiveRecords } from "../../../health/health-live";
 import { isFixtureData } from "../../../health/health-seed";
 import { healthStore } from "../../../health/health-store-files";
 import { startOfLocalDay } from "../../../health/health-types";
+import { tr } from "../../../i18n/ko";
 import { type GlanceCard, type GlanceWidget } from "../widget";
 
 /** Saved daily metrics, refreshed while visible without extra BLE polling. */
@@ -51,6 +52,6 @@ export class HealthWidget implements GlanceWidget {
   }
 
   paint(image: GrayImage, card: GlanceCard): void {
-    drawHealthCard(image, this.data, getDefaultSmallFont(), getDefaultMediumFont(), card.padding);
+    drawHealthCard(image, this.data, getDefaultSmallFont(), getDefaultMediumFont(), card.padding, tr);
   }
 }

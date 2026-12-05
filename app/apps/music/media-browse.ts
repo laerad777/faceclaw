@@ -1,6 +1,7 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage, type UiFont } from "../../graphics/image";
-import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, type InputEvent } from "../../ui/gestures";
+import { tr, trFormat, trHints } from "../../i18n/ko";
+import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, gestureHints, type InputEvent } from "../../ui/gestures";
 import { MenuLayer, drawSubmenuIndicator } from "../../ui/menu";
 import { Menu, type MenuDrawArgs } from "../../ui/menu-core";
 import { centeredTextY, lineStep, tightRowHeight } from "../../ui/metrics";
@@ -83,17 +84,17 @@ export class MediaBrowseLayer implements Layer {
     const messageY = headerBottom + MESSAGE_GAP;
     const footerY = height - padding.bottom - font.lineHeight;
 
-    image.drawText(font, textX, padding.top, `Library: ${this.options.app.appName}`, 220);
+    image.drawText(font, textX, padding.top, trFormat("Library: {0}", this.options.app.appName), 220);
 
     if (this.phase === "connecting" || this.phase === "idle") {
-      image.drawText(font, messageX, messageY, `Starting ${this.options.app.appName}...`, 150);
-      image.drawText(font, textX, footerY, `${GESTURE_DOUBLE_CLICK} back`, 110);
+      image.drawText(font, messageX, messageY, trFormat("Starting {0}...", this.options.app.appName), 150);
+      image.drawText(font, textX, footerY, trHints(`${GESTURE_DOUBLE_CLICK} back`), 110);
       return image;
     }
     if (this.phase === "failed") {
-      image.drawText(font, messageX, messageY, "Could not connect:", 180);
+      image.drawText(font, messageX, messageY, tr("Could not connect:"), 180);
       image.drawText(font, messageX, messageY + lineStep(font), truncateRight(font, this.connectError, textWidth - 2 * MESSAGE_INDENT), 140);
-      image.drawText(font, textX, footerY, `${GESTURE_CLICK} retry   ${GESTURE_DOUBLE_CLICK} back`, 110);
+      image.drawText(font, textX, footerY, trHints(gestureHints([[GESTURE_CLICK, "retry"], [GESTURE_DOUBLE_CLICK, "back"]])), 110);
       return image;
     }
 
@@ -102,15 +103,15 @@ export class MediaBrowseLayer implements Layer {
     image.drawText(font, textX, padding.top + lineStep(font), truncateLeft(font, path, textWidth), 130);
 
     if (!level || level.items === null) {
-      image.drawText(font, messageX, messageY, level?.error ? level.error : "Loading...", level?.error ? 140 : 150);
-      image.drawText(font, textX, footerY, `${GESTURE_DOUBLE_CLICK} up / back`, 110);
+      image.drawText(font, messageX, messageY, level?.error || tr("Loading..."), level?.error ? 140 : 150);
+      image.drawText(font, textX, footerY, trHints(`${GESTURE_DOUBLE_CLICK} up / back`), 110);
       return image;
     }
 
     const items = level.items;
     if (!items.length) {
-      image.drawText(font, messageX, messageY, "(empty)", 120);
-      image.drawText(font, textX, footerY, `${GESTURE_DOUBLE_CLICK} up / back`, 110);
+      image.drawText(font, messageX, messageY, tr("(empty)"), 120);
+      image.drawText(font, textX, footerY, trHints(`${GESTURE_DOUBLE_CLICK} up / back`), 110);
       return image;
     }
 
@@ -132,7 +133,7 @@ export class MediaBrowseLayer implements Layer {
       font,
       textX,
       footerY,
-      `${GESTURE_SCROLL} select   ${GESTURE_CLICK} open/play   ${GESTURE_DOUBLE_CLICK} up / back`,
+      trHints(gestureHints([[GESTURE_SCROLL, "select"], [GESTURE_CLICK, "open/play"], [GESTURE_DOUBLE_CLICK, "up / back"]])),
       110,
     );
     return image;
@@ -169,7 +170,7 @@ export class MediaBrowseLayer implements Layer {
         if (!item) return;
         if (item.browsable && item.playable) {
           ctx.stack.push(
-            new MenuLayer(truncateRight(getDefaultSmallFont(), item.title || "(untitled)", 230), [
+            new MenuLayer(truncateRight(getDefaultSmallFont(), item.title || tr("(untitled)"), 230), [
               {
                 label: "Play",
                 onSelect: (menuCtx) => {
@@ -184,7 +185,7 @@ export class MediaBrowseLayer implements Layer {
                   this.descendInto(menuCtx, item);
                 },
               },
-            ]),
+            ], undefined, false, { rawTitle: true }),
           );
         } else if (item.browsable) {
           this.descendInto(ctx, item);
@@ -217,7 +218,7 @@ export class MediaBrowseLayer implements Layer {
   }
 
   private descendInto(ctx: LayerContext, item: MediaBrowseItem): void {
-    const level = this.createLevel(item.mediaId, item.title || "(untitled)");
+    const level = this.createLevel(item.mediaId, item.title || tr("(untitled)"));
     this.levels.push(level);
     this.loadLevel(ctx, level);
   }
@@ -243,7 +244,7 @@ export class MediaBrowseLayer implements Layer {
     const value = selected ? 255 : 200;
     const textWidth = width - 2 * LIST_HIGHLIGHT_PAD - 16;
     const textY = centeredTextY(font, y, height);
-    const title = truncateRight(font, item.title || "(untitled)", textWidth);
+    const title = truncateRight(font, item.title || tr("(untitled)"), textWidth);
     image.drawText(font, x + LIST_HIGHLIGHT_PAD, textY, title, value);
     if (item.subtitle) {
       const titleWidth = font.measureText(title);
@@ -264,7 +265,7 @@ export class MediaBrowseLayer implements Layer {
       .then((rootId) => {
         if (this.removed) return;
         this.phase = "ready";
-        const root = this.createLevel(rootId, "Library");
+        const root = this.createLevel(rootId, tr("Library"));
         this.levels = [root];
         this.loadLevel(ctx, root);
         ctx.actions.requestRender();

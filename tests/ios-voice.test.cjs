@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
-function harness() {
+const { englishCopy, i18n } = require('./helpers/i18n.cjs');
+function harness(copy = englishCopy) {
   const native = { startWithEndpointing(endpointing) { this.endpointing = endpointing; return ''; }, startPhoneWithEndpointing(endpointing) { this.endpointing = endpointing; this.phone = true; return this.error ?? ''; },
     startPcmCaptureWithEndpointingPhone(endpointing, phone) { this.pcmCapture = { endpointing, phone }; return this.error ?? ''; },
     cancel() { this.cancels++; }, cancels: 0, finish() { this.finished = true; }, acceptPacket: p => audio.push(p) };
@@ -49,7 +50,7 @@ function harness() {
     setTimeout: fn => { timers.set(fn, fn); return fn; }, clearTimeout: fn => timers.delete(fn),
     NSData: { dataWithBytesLength: (b, n) => Buffer.from(b, 0, n) }, interop: { handleof: b => b, bufferFromData: d => d },
     require: name => name === './cloud-stt-provider' ? provider : name === './speech-analyzer-stt.ios' ? analyzer
-      : name === './mic-recorder.ios' ? { MicRecorder: FakeRecorder } : {} };
+      : name === './mic-recorder.ios' ? { MicRecorder: FakeRecorder } : name === '../i18n/ko' ? copy : {} };
   vm.runInNewContext(ts.transpileModule(fs.readFileSync('app/native/voice-control.ios.ts', 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, sandbox);
   const bridge = new sandbox.exports.IosVoiceControlBridge();
@@ -72,8 +73,12 @@ test('iOS speech permission is requested only in foreground and denial stays act
   const h = harness(); h.authorization(0);
   assert.equal(await h.bridge.prepare(false, false, h.onboard), false); assert.equal(h.permissionRequests(), 0);
   assert.equal(await h.bridge.prepare(true, false, h.onboard), true); assert.equal(h.permissionRequests(), 1);
-  h.authorization(2); assert.equal(await h.bridge.prepare(true, false, h.onboard), false);
-  assert.match(h.bridge.statusText, /Settings/);
+  for (const [language, message] of [['en', 'Allow Speech Recognition for Faceclaw in iPhone Settings.'],
+    ['ko', 'iPhone 설정에서 Faceclaw의 음성 인식을 허용하세요.']]) {
+    const denied = harness(i18n(language)); denied.authorization(2);
+    assert.equal(await denied.bridge.prepare(true, false, denied.onboard), false);
+    assert.equal(denied.bridge.statusText, message);
+  }
 });
 test('glasses speech sends PCM-source packets, replaces partials, and drains final text after manual release', async () => {
   const h = harness(); const start = h.bridge.startGlassesCapture(h.session, h.onboard, () => {});

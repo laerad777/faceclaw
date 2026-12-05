@@ -1,5 +1,6 @@
 import { GrayImage } from "../../graphics/image";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 import { GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { micSession, type MicSessionState } from "./mic-session";
@@ -35,7 +36,7 @@ export class LevelsLayer implements Layer {
     // the meters run to the right edge's.
     const left = padding.left;
 
-    image.drawText(font, left, padding.top, "Microphone Levels", 220);
+    image.drawText(font, left, padding.top, tr("Microphone Levels"), 220);
     image.drawText(font, left, padding.top + STATUS_OFFSET_Y, state.statusText, 110);
 
     const barX = left + LABEL_COLUMN_WIDTH;
@@ -46,7 +47,8 @@ export class LevelsLayer implements Layer {
     labels.forEach((label, index) => {
       const level = state.levels[index] ?? 0;
       const enabled = state.levelsEnabled[index] ?? true;
-      image.drawText(font, left, y + 3, enabled ? label : `${label} (off)`, enabled ? 190 : 90);
+      const name = tr(label);
+      image.drawText(font, left, y + 3, enabled ? name : trFormat("{0} (off)", name), enabled ? 190 : 90);
       image.drawRect(barX, y, barWidth, 16, enabled ? 70 : 40);
       const fill = Math.round(Math.max(0, barWidth - 4) * level);
       if (fill > 0) {
@@ -64,15 +66,15 @@ export class LevelsLayer implements Layer {
 
     y += 6;
     if (state.doaDeviceDeg !== null) {
-      image.drawText(font, left, y, `Direction of arrival: ${Math.round(state.doaDeviceDeg)}°`, 160);
+      image.drawText(font, left, y, trFormat("Direction of arrival: {0}°", Math.round(state.doaDeviceDeg)), 160);
       y += 18;
     }
-    image.drawText(font, left, y, `Signal-strength ratio: ${state.ssr}`, 130);
+    image.drawText(font, left, y, trFormat("Signal-strength ratio: {0}", state.ssr), 130);
     y += 18;
-    const ancText = state.ancOn && state.ancEngine ? `on — ${state.ancEngine}` : "off";
-    image.drawText(font, left, y, `Noise cancellation: ${ancText}`, 130);
+    const ancText = state.ancOn && state.ancEngine ? trFormat("on — {0}", state.ancEngine) : tr("off");
+    image.drawText(font, left, y, trFormat("Noise cancellation: {0}", ancText), 130);
 
-    image.drawText(font, left, height - padding.bottom - font.lineHeight, `${GESTURE_DOUBLE_CLICK} back`, 110);
+    image.drawText(font, left, height - padding.bottom - font.lineHeight, trHints(`${GESTURE_DOUBLE_CLICK} back`), 110);
     return image;
   }
 

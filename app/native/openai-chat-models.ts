@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../i18n/ko";
 import { fetchTextWithUserAgent, type TextResponse } from "../util/http";
 import { normalizeOpenAiCompatibleUrl } from "./openai-chat";
 
@@ -144,13 +145,13 @@ async function defaultHttp(url: string, init: {
 }
 
 function describeHttpError(status: number): string {
-  if (status === 401) return "The server rejected the API key (HTTP 401)";
-  if (status === 403) return "The API key cannot list these models (HTTP 403)";
-  if (status === 404) return "Model discovery is not supported at this URL (HTTP 404)";
-  if (status === 429) return "The server is rate limiting requests (HTTP 429)";
-  if (status >= 500) return `The server is unavailable (HTTP ${status})`;
-  if (status >= 300 && status < 400) return `The server redirected the request; use its direct API URL (HTTP ${status})`;
-  return `Model discovery failed (HTTP ${status})`;
+  if (status === 401) return tr("The server rejected the API key (HTTP 401)");
+  if (status === 403) return tr("The API key cannot list these models (HTTP 403)");
+  if (status === 404) return tr("Model discovery is not supported at this URL (HTTP 404)");
+  if (status === 429) return tr("The server is rate limiting requests (HTTP 429)");
+  if (status >= 500) return trFormat("The server is unavailable (HTTP {0})", status);
+  if (status >= 300 && status < 400) return trFormat("The server redirected the request; use its direct API URL (HTTP {0})", status);
+  return trFormat("Model discovery failed (HTTP {0})", status);
 }
 
 /** Test hook; does not affect any saved setting. */

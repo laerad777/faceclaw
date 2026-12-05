@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { i18n } = require('./helpers/i18n.cjs');
 
 /** What FaceclawWatchBridge.m and UIKit do, as far as watch-app-install.ios.ts can tell. */
 function iosFixture({ state = 'not-installed', bundled = true, kind = 'self-built', receipt = 'sandboxReceipt', available = true, opens = true,
@@ -143,10 +144,11 @@ test('Android has no watch install to offer', async () => {
   watchAppInstall.onStateChanged(() => {})();
 });
 
-function promptFixture({ state, source, opens = true }) {
+function promptFixture({ state, source, opens = true, language = 'en' }) {
   const h = { alerts: [], opened: 0 };
   const load = loader({}, {
     '@nativescript/core': { Dialogs: { alert: async options => { h.alerts.push(options); } } },
+    '../i18n/ko': i18n(language),
     '../native/watch-app-install': { watchAppInstall: {
       getState: () => state, getSource: () => source, openSource: async () => { h.opened++; return opens; },
     } },
@@ -202,11 +204,19 @@ test('the Install button opens the installer, and says what to do by hand if it 
   assert.equal(nothingToOffer.alerts.length, 0);
 });
 
+test('the watch prompt and its failed handoff show Korean installation instructions', async () => {
+  const h = promptFixture({ state: 'not-installed', source: 'watch-app', language: 'ko', opens: false });
+  assert.equal(h.watchAppPrompt().hint, 'Watch 앱을 엽니다. 사용 가능한 앱까지 아래로 스크롤한 다음 Faceclaw 옆의 설치를 탭하세요.');
+  await h.openWatchAppInstall();
+  assert.equal(h.alerts[0].message, 'Watch 앱을 열지 못했습니다. 홈 화면에서 직접 여세요. 사용 가능한 앱까지 아래로 스크롤한 다음 Faceclaw 옆의 설치를 탭하세요.');
+});
+
 /** The glasses' Settings > Watch row, over a fake of the phone side. */
-function glassesFixture({ state = 'not-installed', source = 'watch-app', handover = 'opened' } = {}) {
+function glassesFixture({ state = 'not-installed', source = 'watch-app', handover = 'opened', language = 'en' } = {}) {
   const h = { state, source, handover, requests: 0, renders: 0, pushed: [], listeners: new Set() };
   const load = loader({}, {
     '../../apps/files/text-viewer': { TextViewerLayer: class { constructor(text, title) { this.text = text; this.title = title; } } },
+    '../../i18n/ko': i18n(language),
     '../../native/watch-app-install': { watchAppInstall: {
       getState: () => h.state, getSource: () => h.source,
       onStateChanged: listener => { h.listeners.add(listener); return () => h.listeners.delete(listener); },

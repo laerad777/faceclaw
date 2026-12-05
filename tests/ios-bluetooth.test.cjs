@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm'), ts = require('typescript');
+const { englishCopy, i18n } = require('./helpers/i18n.cjs');
 
 function load(file, modules = {}, globals = {}) {
   const context = { exports: {}, require: name => {
@@ -21,7 +22,7 @@ const POWERED_ON = 5, ACTIVE = 0, BACKGROUND = 2;
  * identifiers the system holds a link to. An advertisement's name is "<role>|<address>" and its identifier is the
  * peripheral the system currently has for that arm.
  */
-function fixture({ remembered = {}, systemConnected = [], applicationState = ACTIVE } = {}) {
+function fixture({ remembered = {}, systemConnected = [], applicationState = ACTIVE, language = null } = {}) {
   const settings = new Map(Object.entries(remembered).map(([address, record]) => [`ios.ble.peripheral.${address}`, JSON.stringify(record)]));
   const central = { scans: 0, stops: 0, listener: null,
     setScanListenerListener(listener) { this.listener = listener; },
@@ -33,6 +34,7 @@ function fixture({ remembered = {}, systemConnected = [], applicationState = ACT
       getString: (key, fallback) => settings.get(key) ?? fallback, setString: (key, value) => settings.set(key, value),
       remove: key => settings.delete(key), getAllKeys: () => [...settings.keys()] } },
     '../g2/device-addresses': { loadPairedGlassesIdentity: () => null },
+    '../i18n/ko': language ? i18n(language) : englishCopy,
     '../g2/even-advertisement': { g2ManufacturerData: () => null },
     '../g2/glasses-hardware-identity': { serialKey: () => null },
     '../g2/ios-peripheral-identity': { identifyIosPeripheral: raw => {
@@ -99,4 +101,26 @@ test('a scan someone else is running is listened to and left running', async () 
   assert.equal(f.central.scans, 1);
   assert.equal(f.bluetooth.scanning, true, 'the pairing page keeps its scan');
   f.bluetooth.stopScan();
+});
+
+test('Bluetooth errors read in Korean, and as the original English with "en"', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const expected = {
+    en: ['Bluetooth is unavailable on this device. Use the physical iPhone.',
+      'Could not find the left and right arm. Wake the glasses, disconnect other apps, and scan again.'],
+    ko: ['이 기기에서는 Bluetooth를 사용할 수 없습니다. 실제 iPhone에서 실행하세요.',
+      '왼쪽 및 오른쪽 안경 다리를 찾지 못했습니다. 안경을 깨우고 다른 앱의 연결을 해제한 뒤 다시 검색하세요.'],
+  };
+  for (const [language, [unsupported, missing]] of Object.entries(expected)) {
+    const simulator = fixture({ language });
+    simulator.bluetooth.state = 0;
+    const ready = simulator.bluetooth.ensureReady();
+    simulator.bluetooth.scanListener.onBluetoothStateStateAuthorization(2, 0);
+    await assert.rejects(ready, { message: unsupported });
+    const f = fixture({ language });
+    const resolving = f.bluetooth.resolveDevices({ left: LEFT, right: RIGHT, ring: '' });
+    await settle();
+    t.mock.timers.tick(15_000);
+    await assert.rejects(resolving, { message: missing });
+  }
 });

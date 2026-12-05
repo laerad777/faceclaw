@@ -6,6 +6,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loader } = require('./helpers/load-typescript.cjs');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const { bordered, unbordered, edged } = require('./helpers/viewport.cjs');
 
 const gestures = loader({}, {})('app/ui/gestures.ts');
@@ -67,6 +68,7 @@ const loadStore = ({ updates = [] } = {}) => {
     '../../ui/menu-core': { Menu: FakeMenu },
     '../../ui/shell/shell': { shell: { yieldFocusToSidebar() {} } },
     '../../ui/metrics': { lineStep: () => 12 },
+    '../../i18n/ko': englishCopy,
     '../../ui/dashboard-settings': {
       ConfigSettingString: class { constructor(options) { this.value = options.defaultValue ?? ''; }
         get() { return this.value; } set(next) { this.value = next; return next; } },

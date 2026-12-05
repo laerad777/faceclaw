@@ -25,6 +25,7 @@ import { Application, Utils } from "@nativescript/core";
 import { EvenHubFileChooser } from "./file-chooser";
 import { EVENHUB_BRIDGE_INJECT_SCRIPT, buildFaceclawExtensionsScript, type EvenHubSession } from "./session";
 import { FACECLAW_VERSION } from "../../version";
+import { tr, trFormat } from "../../i18n/ko";
 
 declare const android: any;
 declare const com: any;
@@ -115,8 +116,8 @@ export function createEvenHubWebView(session: EvenHubSession): EvenHubWebView {
       gone = true;
       fileChooser.cancel(webView);
       session.webViewFailed(crashed
-        ? "The app's web page crashed. Close and reopen the app."
-        : "Android stopped the app's web page to free memory. Close and reopen the app.", true);
+        ? tr("The app's web page crashed. Close and reopen the app.")
+        : tr("Android stopped the app's web page to free memory. Close and reopen the app."), true);
     },
   });
 
@@ -134,7 +135,7 @@ export function createEvenHubWebView(session: EvenHubSession): EvenHubWebView {
     buildFaceclawExtensionsScript(`Faceclaw/${FACECLAW_VERSION}`));
   const bridgeError: string | null = originRule
     ? com.faceclaw.app.FaceclawEvenHubJsBridge.install(webView, originRule, listener)
-    : `Not a web address: ${startUrl}`;
+    : trFormat("Not a web address: {0}", startUrl);
   const documentStartInstalled = remoteUrl && originRule
     ? com.faceclaw.app.FaceclawEvenHubDocumentStart.install(webView, injectScript, originRule) === true
     : false;

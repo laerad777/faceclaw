@@ -6,6 +6,7 @@ import type { Edges } from "../../ui/viewport";
 import { FACECLAW_VERSION } from "../../version";
 import { onboardingFont } from "./onboarding-fonts";
 import { centredX, type OnboardingNav, type OnboardingPage } from "./onboarding-page";
+import { tr, trFormat } from "../../i18n/ko";
 
 const LOGO_MAX_HEIGHT = 180;
 const LOGO_TEXT_GAP = 28;
@@ -29,8 +30,8 @@ export class WelcomePage implements OnboardingPage {
     const body = onboardingFont("body");
     const lines: TextLine[] = [
       { font: onboardingFont("hero"), text: "Faceclaw", value: 240, spaceBefore: 0 },
-      { font: body, text: `Version ${FACECLAW_VERSION}`, value: 150, spaceBefore: 0 },
-      ...wrapText(body, PROMPT, availableWidth - logoWidth).map((text, index) => ({
+      { font: body, text: trFormat("Version {0}", FACECLAW_VERSION), value: 150, spaceBefore: 0 },
+      ...wrapText(body, tr(PROMPT), availableWidth - logoWidth).map((text, index) => ({
         font: body,
         text,
         value: 215,

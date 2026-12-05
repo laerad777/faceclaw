@@ -23,6 +23,7 @@ import { classifyAdvertisement, normalizeMacAddress, type EvenAdvertisement, typ
 import { GENERIC_G2_IMAGE_PATH, glassesImagePath, R1_IMAGE_PATH } from "./glasses-artwork";
 import {
   colorwayDisplayName,
+  ENGLISH_PAIRING_COPY,
   colorwaySwatchHex,
   evaluatePairSerials,
   GlassesHardwareIdentity,
@@ -30,6 +31,7 @@ import {
   serialKey,
   serialsMatch,
   type GlassesColorway,
+  type PairingCopy,
 } from "./glasses-hardware-identity";
 
 export type PairCompleteness = "complete" | "left-only" | "right-only";
@@ -183,7 +185,7 @@ export class DiscoveryAggregator {
   }
 
   /** Every G2 pair seen, joined on serial, closest first. */
-  pairs(): GlassesPairCandidate[] {
+  pairs(copy = ENGLISH_PAIRING_COPY): GlassesPairCandidate[] {
     const groups = new Map<string, { left: (EvenAdvertisement & { smoothedRssi: number | null }) | null; right: (EvenAdvertisement & { smoothedRssi: number | null }) | null }>();
     for (const record of this.byAddress.values()) {
       if (record.role === "ring" || record.role === "rayneo-io") continue;
@@ -230,7 +232,7 @@ export class DiscoveryAggregator {
     const loneLeft = pairs.filter((pair) => pair.completeness === "left-only" && pair.serial);
     const loneRight = pairs.filter((pair) => pair.completeness === "right-only" && pair.serial);
     if (loneLeft.length === 1 && loneRight.length === 1) {
-      const warning = pairSerialWarning(evaluatePairSerials(loneLeft[0]!.left!.serial, loneRight[0]!.right!.serial));
+      const warning = pairSerialWarning(evaluatePairSerials(loneLeft[0]!.left!.serial, loneRight[0]!.right!.serial), copy);
       loneLeft[0]!.mismatchWarning = warning;
       loneRight[0]!.mismatchWarning = warning;
     }
@@ -353,20 +355,21 @@ function presentationBase(
   isNearest: boolean,
   isPaired: boolean,
   warnings: readonly string[],
+  tr: PairingCopy["tr"],
 ): Pick<PairingRowPresentation, "isNearest" | "isPreviouslyPaired" | "badge" | "proximityGlyph" | "zone" | "warning"> {
   return {
     isNearest,
     isPreviouslyPaired: isPaired,
-    badge: isPaired ? "Yours" : isNearest ? "Closest" : "",
+    badge: isPaired ? tr("Yours") : isNearest ? tr("Closest") : "",
     proximityGlyph: proximity ? zoneGlyph(proximity.zone) : "○○○○",
     zone: proximity?.zone ?? null,
     warning: warnings.join(" "),
   };
 }
 
-function embeddedMacMismatchWarning(subject: string, ad: EvenAdvertisement | null): string | null {
+function embeddedMacMismatchWarning(subject: string, ad: EvenAdvertisement | null, trFormat: PairingCopy["trFormat"]): string | null {
   if (!ad?.embeddedMacMismatch) return null;
-  return `${subject} advertised address ${ad.embeddedMac} differs from its radio address ${ad.address}.`;
+  return trFormat("{0} advertised address {1} differs from its radio address {2}.", subject, String(ad.embeddedMac), ad.address);
 }
 
 /** The pair can only do what its less capable arm can. */
@@ -376,7 +379,7 @@ function g1PairFirmware(left: EvenAdvertisement | null, right: EvenAdvertisement
   return firmwares.includes("g1v0-safe") ? "g1v0-safe" : "g1v0";
 }
 
-export function g1Row(pair: GlassesPairCandidate, context: RowContext = {}): PairingRowPresentation {
+export function g1Row(pair: GlassesPairCandidate, context: RowContext = {}, { tr }: PairingCopy = ENGLISH_PAIRING_COPY): PairingRowPresentation {
   const isPreviouslyPairedRow = isPreviouslyPaired(pair.serial, context.pairedSerial);
   const isNearest = !!context.nearestId && context.nearestId === pair.id;
   const warnings: string[] = [];
@@ -385,16 +388,16 @@ export function g1Row(pair: GlassesPairCandidate, context: RowContext = {}): Pai
   let canSelect = false;
   if (pair.completeness !== "complete") {
     armsSummary = pair.completeness === "left-only"
-      ? "Only the left arm has been seen — waiting for the right"
-      : "Only the right arm has been seen — waiting for the left";
+      ? tr("Only the left arm has been seen \u2014 waiting for the right")
+      : tr("Only the right arm has been seen \u2014 waiting for the left");
   } else if (pair.g1Firmware === "stock") {
-    armsSummary = "Runs Even's firmware. Faceclaw will install its own, with the glasses in the case";
+    armsSummary = tr("Runs Even's firmware. Faceclaw will install its own, with the glasses in the case");
     canSelect = true;
   } else if (pair.g1Firmware === "g1v0-safe") {
-    armsSummary = "In safe mode: the firmware restarted repeatedly. Faceclaw can install it again, with the glasses in the case";
+    armsSummary = tr("In safe mode: the firmware restarted repeatedly. Faceclaw can install it again, with the glasses in the case");
     canSelect = true;
   } else {
-    armsSummary = "Left + right arms found. To pair, keep them in the case with the lid open";
+    armsSummary = tr("Left + right arms found. To pair, keep them in the case with the lid open");
     canSelect = true;
   }
   return {
@@ -407,14 +410,15 @@ export function g1Row(pair: GlassesPairCandidate, context: RowContext = {}): Pai
     swatchHex: null,
     imagePath: GENERIC_G2_IMAGE_PATH,
     hasVariantImage: false,
-    ...presentationBase(pair.proximity, isNearest, isPreviouslyPairedRow, warnings),
+    ...presentationBase(pair.proximity, isNearest, isPreviouslyPairedRow, warnings, tr),
     armsSummary,
     canSelect,
   };
 }
 
-export function glassesRow(pair: GlassesPairCandidate, context: RowContext = {}): PairingRowPresentation {
-  if (pair.g1Firmware) return g1Row(pair, context);
+export function glassesRow(pair: GlassesPairCandidate, context: RowContext = {}, copy: PairingCopy = ENGLISH_PAIRING_COPY): PairingRowPresentation {
+  if (pair.g1Firmware) return g1Row(pair, context, copy);
+  const { tr, trFormat } = copy;
   const identity = pair.identity;
   const imagePath = glassesImagePath(identity);
   const isPreviouslyPairedRow = isPreviouslyPaired(pair.serial, context.pairedSerial);
@@ -423,11 +427,11 @@ export function glassesRow(pair: GlassesPairCandidate, context: RowContext = {})
 
   const leftNote = pair.left?.note;
   const rightNote = pair.right?.note;
-  if (leftNote) warnings.push(`Left arm: ${leftNote}.`);
-  if (rightNote) warnings.push(`Right arm: ${rightNote}.`);
-  const leftMacWarning = embeddedMacMismatchWarning("Left arm's", pair.left);
+  if (leftNote) warnings.push(trFormat("Left arm: {0}.", tr(leftNote)));
+  if (rightNote) warnings.push(trFormat("Right arm: {0}.", tr(rightNote)));
+  const leftMacWarning = embeddedMacMismatchWarning(tr("Left arm's"), pair.left, trFormat);
   if (leftMacWarning) warnings.push(leftMacWarning);
-  const rightMacWarning = embeddedMacMismatchWarning("Right arm's", pair.right);
+  const rightMacWarning = embeddedMacMismatchWarning(tr("Right arm's"), pair.right, trFormat);
   if (rightMacWarning) warnings.push(rightMacWarning);
   if (pair.mismatchWarning) warnings.push(pair.mismatchWarning);
 
@@ -435,65 +439,70 @@ export function glassesRow(pair: GlassesPairCandidate, context: RowContext = {})
   switch (pair.completeness) {
     case "complete":
       // Arms are grouped by serial, so a complete pair's serials match by construction.
-      armsSummary = "Left + right arms found · serials match";
+      armsSummary = tr("Left + right arms found \u00b7 serials match");
       break;
     case "left-only":
-      armsSummary = "Only the left arm has been seen — waiting for the right";
+      armsSummary = tr("Only the left arm has been seen \u2014 waiting for the right");
       break;
     case "right-only":
-      armsSummary = "Only the right arm has been seen — waiting for the left";
+      armsSummary = tr("Only the right arm has been seen \u2014 waiting for the left");
       break;
   }
-  if (!pair.serial) armsSummary += " · serial unknown, cannot match arms";
+  if (!pair.serial) armsSummary += tr(" \u00b7 serial unknown, cannot match arms");
+
+  const variant = identity ? [
+    identity.frame ? trFormat("Frame {0}", identity.frame.toUpperCase()) : "",
+    identity.colorway ? tr(colorwayDisplayName(identity.colorway)) : "",
+  ].filter(Boolean).join(tr(" \u00b7 ")) : "";
 
   return {
     id: pair.id,
     kind: "glasses",
     modelTitle: identity?.productName ?? "Even Realities G2",
     deviceName: pair.serial ?? (pair.left ?? pair.right)!.name,
-    variantSummary: identity?.variantSummary ?? null,
+    variantSummary: variant || null,
     colorway: identity?.colorway ?? null,
     swatchHex: identity?.colorway ? colorwaySwatchHex(identity.colorway) : null,
     imagePath,
     hasVariantImage: !!identity?.imageAssetName,
-    ...presentationBase(pair.proximity, isNearest, isPreviouslyPairedRow, warnings),
+    ...presentationBase(pair.proximity, isNearest, isPreviouslyPairedRow, warnings, tr),
     armsSummary,
     canSelect: pair.completeness === "complete",
   };
 }
 
-export function ringRow(ring: RingCandidate, context: RowContext = {}): PairingRowPresentation {
+export function ringRow(ring: RingCandidate, context: RowContext = {}, { tr, trFormat }: PairingCopy = ENGLISH_PAIRING_COPY): PairingRowPresentation {
   const ad = ring.advertisement;
   const isPaired = !!context.pairedRingAddress && normalizeMacAddress(context.pairedRingAddress) === ad.address;
   const isNearest = !!context.nearestId && context.nearestId === ring.id;
   const warnings: string[] = [];
-  if (ad.note) warnings.push(`${ad.note}.`);
-  const macWarning = embeddedMacMismatchWarning("The ring's", ad);
+  if (ad.note) warnings.push(`${tr(ad.note)}.`);
+  const macWarning = embeddedMacMismatchWarning(tr("The ring's"), ad, trFormat);
   if (macWarning) warnings.push(macWarning);
   return {
     id: ring.id,
     kind: "ring",
     modelTitle: "Even R1",
-    deviceName: ad.ringSerialSuffix ? `${ad.name} · serial …${ad.ringSerialSuffix}` : ad.name,
+    deviceName: ad.ringSerialSuffix ? trFormat("{0} \u00b7 serial \u2026{1}", ad.name, ad.ringSerialSuffix) : ad.name,
     variantSummary: null,
     colorway: null,
     swatchHex: null,
     imagePath: R1_IMAGE_PATH,
     hasVariantImage: true,
-    ...presentationBase(ring.proximity, isNearest, isPaired, warnings),
+    ...presentationBase(ring.proximity, isNearest, isPaired, warnings, tr),
     // "Advertising" told the wearer nothing (a listed ring is advertising by
     // definition); only the bonded state is worth a line.
-    armsSummary: ad.bonded ? "Paired with this phone" : "",
+    armsSummary: ad.bonded ? tr("Paired with this phone") : "",
     canSelect: true,
   };
 }
 
-export function rayneoRow(candidate: RayNeoCandidate, context: { pairedAddress?: string; nearestId?: string | null } = {}): PairingRowPresentation {
+export function rayneoRow(candidate: RayNeoCandidate, context: { pairedAddress?: string; nearestId?: string | null } = {}, { tr, trFormat }: PairingCopy = ENGLISH_PAIRING_COPY): PairingRowPresentation {
   const ad = candidate.advertisement;
   const isPaired = !!context.pairedAddress && normalizeMacAddress(context.pairedAddress) === ad.address;
   const isNearest = !!context.nearestId && context.nearestId === candidate.id;
   const warnings: string[] = [];
-  if (ad.embeddedMacMismatch) warnings.push(`It advertises ${ad.embeddedMac} but was heard as ${ad.address}.`);
+  if (ad.embeddedMacMismatch) warnings.push(trFormat("It advertises {0} but was heard as {1}.", String(ad.embeddedMac), ad.address));
   return {
     id: candidate.id,
     kind: "rayneo-io",
@@ -504,8 +513,8 @@ export function rayneoRow(candidate: RayNeoCandidate, context: { pairedAddress?:
     swatchHex: null,
     imagePath: GENERIC_G2_IMAGE_PATH,
     hasVariantImage: false,
-    ...presentationBase(candidate.proximity, isNearest, isPaired, warnings),
-    armsSummary: "Needs the Faceclaw custom firmware. First time: put it in pairing mode (on the charger, hold the button ~5 s until the light blinks blue).",
+    ...presentationBase(candidate.proximity, isNearest, isPaired, warnings, tr),
+    armsSummary: tr("Needs the Faceclaw custom firmware. First time: put it in pairing mode (on the charger, hold the button ~5 s until the light blinks blue)."),
     canSelect: true,
   };
 }

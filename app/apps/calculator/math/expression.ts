@@ -351,21 +351,6 @@ export function flippedRelation(rel: MathRelation): MathRelation {
   }
 }
 
-export function spokenRelation(rel: MathRelation): string {
-  switch (rel) {
-    case "=":
-      return "equals";
-    case "<":
-      return "is less than";
-    case "<=":
-      return "is at most";
-    case ">":
-      return "is greater than";
-    case ">=":
-      return "is at least";
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Constants
 

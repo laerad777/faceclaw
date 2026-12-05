@@ -5,6 +5,7 @@
  * own the magnetometer lifecycle and the readout text around it.
  */
 import { GrayImage } from "../../graphics/image";
+import { tr } from "../../i18n/ko";
 import { COMPASS_ACCURACY_MAX, COMPASS_FLAG_SAMPLE_MATCHED, type CompassDiagnostics } from "../../native/compass-types";
 import { normalizeHeading } from "./calibration";
 
@@ -100,9 +101,11 @@ export function layoutCompassRose(options: {
   return { cx, cy, radius, ringTop };
 }
 
+const CARDINAL_DIRECTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+
 export function cardinalDirection(heading: number): string {
-  const names = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-  return names[Math.round(normalizeHeading(heading) / 45) % names.length]!;
+  const sector = 360 / CARDINAL_DIRECTIONS.length;
+  return tr(CARDINAL_DIRECTIONS[Math.round(normalizeHeading(heading) / sector) % CARDINAL_DIRECTIONS.length]!);
 }
 
 /**

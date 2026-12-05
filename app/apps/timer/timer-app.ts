@@ -20,6 +20,7 @@ import { ensurePreinstalledFonts, installedFontPath } from "../../graphics/insta
 import { truncateText } from "../../graphics/textwrap";
 import { TtfFont } from "../../graphics/ttf-font";
 import { getDefaultMediumFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 import { timeFormatSetting } from "../../ui/dashboard-settings";
 import {
   GESTURE_CLICK,
@@ -57,6 +58,7 @@ import {
   DAY_BITS,
   DAY_FULL_NAMES,
   DAY_LETTERS,
+  DAY_NAMES,
   DEFAULT_TIMER_DURATION_MS,
   DURATION_LADDER_MS,
   EVERY_DAY_MASK,
@@ -508,7 +510,7 @@ export class TimersLayer implements Layer {
         }
         const durationMs = ((mode.hours * 60 + mode.minutes) * 60 + mode.seconds) * 1000;
         if (durationMs <= 0) {
-          this.notice = "Choose a duration longer than zero";
+          this.notice = tr("Choose a duration longer than zero");
           mode.field = 0;
           return;
         }
@@ -654,7 +656,7 @@ export class TimersLayer implements Layer {
       case "new-timer":
         for (const durationMs of timerEngine.state.recentDurationsMs) {
           items.push({
-            label: `Start ${formatDurationWords(durationMs)}`,
+            label: trFormat("Start {0}", formatDurationWords(durationMs, trFormat)),
             onSelect: (ctx) => {
               ctx.stack.pop();
               this.startTimer(durationMs, "");
@@ -697,7 +699,7 @@ export class TimersLayer implements Layer {
       });
     }
     items.push({
-      label: mode.label ? `Label: ${mode.label}` : "Set a label",
+      label: mode.label ? trFormat("Label: {0}", mode.label) : "Set a label",
       onSelect: (ctx) => {
         ctx.stack.pop();
         this.askForLabel({ kind: "new-timer" });
@@ -738,7 +740,7 @@ export class TimersLayer implements Layer {
       items.push({ label: "Restart", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.restartTimer(timer.id); } });
     }
     items.push({
-      label: timer.label ? `Label: ${timer.label}` : "Set a label",
+      label: timer.label ? trFormat("Label: {0}", timer.label) : "Set a label",
       onSelect: (ctx) => {
         ctx.stack.pop();
         this.askForLabel({ kind: "timer", id: timer.id });
@@ -781,7 +783,7 @@ export class TimersLayer implements Layer {
       items.push(
         { label: "Dismiss", onSelect: (ctx) => { ctx.stack.pop(); timerEngine.dismissAlarm(alarm.id); } },
         {
-          label: `Snooze ${timersSnoozeSetting.get()} min`,
+          label: trFormat("Snooze {0} min", timersSnoozeSetting.get()),
           onSelect: (ctx) => { ctx.stack.pop(); timerEngine.snoozeAlarm(alarm.id); },
         },
       );
@@ -802,11 +804,11 @@ export class TimersLayer implements Layer {
       },
     });
     items.push({
-      label: `Repeat: ${formatDays(alarm.days)}`,
+      label: trFormat("Repeat: {0}", formatDays(alarm.days, tr)),
       onSelect: (ctx) => ctx.stack.push(new WindowMenuLayer("Repeat", this.repeatMenuItems(alarm.id))),
     });
     items.push({
-      label: alarm.label ? `Label: ${alarm.label}` : "Set a label",
+      label: alarm.label ? trFormat("Label: {0}", alarm.label) : "Set a label",
       onSelect: (ctx) => {
         ctx.stack.pop();
         this.askForLabel({ kind: "alarm", id: alarm.id });
@@ -871,9 +873,9 @@ export class TimersLayer implements Layer {
           const issues = timerEngine.phoneReliabilityIssues();
           const body =
             issues.length === 0
-              ? "No problems found: the phone can ring for alarms when the glasses cannot."
-              : issues.map((issue) => `- ${issue.message}`).join("\n") +
-                "\n\nFix these from the warning triangle on the phone's home screen.";
+              ? tr("No problems found: the phone can ring for alarms when the glasses cannot.")
+              : issues.map((issue) => `- ${tr(issue.message)}`).join("\n") +
+                tr("\n\nFix these from the warning triangle on the phone's home screen.");
           ctx.stack.push(new TextPageLayer("Phone alarm check", body));
         },
       },
@@ -945,7 +947,7 @@ export class TimersLayer implements Layer {
     const textWidth = width - 12;
     const textY = y + LIST_ROW_TEXT_INSET;
     if (row.kind === "header") {
-      image.drawText(font, textX, textY, row.title!, shade(90));
+      image.drawText(font, textX, textY, tr(row.title!), shade(90));
       return;
     }
     const selected = row.key === this.selectionKey;
@@ -961,19 +963,19 @@ export class TimersLayer implements Layer {
         const digitsWidth = font.measureText(digits) + 8;
         const nameWidth = textWidth - digitsWidth - (phase === "paused" ? 12 : 0);
         if (nameWidth > 12) {
-          image.drawText(font, textX + digitsWidth, textY, truncateText(font, timerDisplayName(timer), nameWidth), soft);
+          image.drawText(font, textX + digitsWidth, textY, truncateText(font, timerDisplayName(timer, trFormat), nameWidth), soft);
         }
         if (phase === "paused") drawPauseMark(image, x + width - 10, y + Math.floor(rowHeight / 2) - 5, soft);
         break;
       }
       case "new-timer":
-        image.drawText(font, textX, textY, "+ New timer", shade(selected ? 220 : 150));
+        image.drawText(font, textX, textY, tr("+ New timer"), shade(selected ? 220 : 150));
         break;
       case "stopwatch": {
         const stopwatch = timerEngine.state.stopwatch;
         const running = stopwatchIsRunning(stopwatch);
         const elapsed = formatElapsed(stopwatchElapsedMs(stopwatch, now), false);
-        image.drawText(font, textX, textY, "Stopwatch", running ? bright : soft);
+        image.drawText(font, textX, textY, tr("Stopwatch"), running ? bright : soft);
         image.drawText(font, x + width - 4 - font.measureText(elapsed), textY, elapsed, running ? bright : soft);
         break;
       }
@@ -985,7 +987,7 @@ export class TimersLayer implements Layer {
         const timeWidth = font.measureText(time) + 8;
         const daysWidth = textWidth - timeWidth - 14;
         if (daysWidth > 12) {
-          image.drawText(font, textX + timeWidth, textY, truncateText(font, alarm.label || formatDays(alarm.days), daysWidth), on ? soft : shade(80));
+          image.drawText(font, textX + timeWidth, textY, truncateText(font, alarm.label || formatDays(alarm.days, tr), daysWidth), on ? soft : shade(80));
         }
         const dotX = x + width - 10;
         const dotY = y + Math.floor(rowHeight / 2) - 4;
@@ -994,7 +996,7 @@ export class TimersLayer implements Layer {
         break;
       }
       case "new-alarm":
-        image.drawText(font, textX, textY, "+ New alarm", shade(selected ? 220 : 150));
+        image.drawText(font, textX, textY, tr("+ New alarm"), shade(selected ? 220 : 150));
         break;
       default:
         break;
@@ -1009,9 +1011,9 @@ export class TimersLayer implements Layer {
       case "new-timer": {
         const last = timerEngine.state.recentDurationsMs[0] ?? DEFAULT_TIMER_DURATION_MS;
         const block = new StageBlock(stage);
-        block.title(image, "New timer", 200);
+        block.title(image, tr("New timer"), 200);
         block.digits(image, formatCountdown(last), 110);
-        block.line(image, `${formatDurationWords(last)} last time`, 120);
+        block.line(image, trFormat("{0} last time", formatDurationWords(last, trFormat)), 120);
         block.hints(image, [[GESTURE_CLICK, "choose duration"], [GESTURE_SHORT_THEN_LONG_PRESS, "recent"]]);
         return;
       }
@@ -1023,9 +1025,9 @@ export class TimersLayer implements Layer {
         return;
       case "new-alarm": {
         const block = new StageBlock(stage);
-        block.title(image, "New alarm", 200);
+        block.title(image, tr("New alarm"), 200);
         block.digits(image, twelveHour() ? "7:00" : "07:00", 110);
-        block.line(image, "Rings once unless you set a repeat", 120);
+        block.line(image, tr("Rings once unless you set a repeat"), 120);
         block.hints(image, [[GESTURE_CLICK, "set time"]]);
         return;
       }
@@ -1037,23 +1039,24 @@ export class TimersLayer implements Layer {
   private paintTimerStage(image: GrayImage, stage: StageRect, timer: CountdownTimer, now: number, focused: boolean): void {
     const block = new StageBlock(stage);
     const phase = timerPhase(timer);
+    const name = timerDisplayName(timer, trFormat);
     if (phase === "rung") {
       const flash = Math.floor(now / 1000) % 2 === 0;
-      block.title(image, "Time's up", flash ? 255 : 170);
+      block.title(image, tr("Time's up"), flash ? 255 : 170);
       block.digits(image, `+${formatCountdown(now - timer.rungAtMs!)}`, 200);
-      block.line(image, `${timerDisplayName(timer)} · rang at ${formatClockAt(timer.rungAtMs!, twelveHour())}`, 150);
+      block.line(image, trFormat("{0} · rang at {1}", name, formatClockAt(timer.rungAtMs!, twelveHour())), 150);
       block.buttons(image, ["Dismiss", "Again"], this.ringButton, focused);
       block.hints(image, [[GESTURE_SCROLL, "choose"], [GESTURE_CLICK, "select"]]);
       return;
     }
     const remaining = timerRemainingMs(timer, now);
-    block.title(image, phase === "paused" ? `${timerDisplayName(timer)} · Paused` : timerDisplayName(timer), 200);
+    block.title(image, phase === "paused" ? trFormat("{0} · {1}", name, tr("Paused")) : name, 200);
     block.digits(image, formatCountdown(remaining), phase === "paused" ? 150 : 250);
     block.progress(image, timerProgress(timer, now), phase === "paused" ? 120 : 200);
-    const info =
-      phase === "paused"
-        ? `${formatDurationWords(timer.durationMs)} timer · ${formatCountdown(remaining)} left`
-        : `${formatDurationWords(timer.durationMs)} timer · ends ${formatClockAt(timer.endsAtMs!, twelveHour())}`;
+    const duration = formatDurationWords(timer.durationMs, trFormat);
+    const info = phase === "paused"
+      ? trFormat("{0} timer · {1} left", duration, formatCountdown(remaining))
+      : trFormat("{0} timer · ends {1}", duration, formatClockAt(timer.endsAtMs!, twelveHour()));
     block.line(image, info, 150);
     block.hints(image, [[GESTURE_CLICK, phase === "paused" ? "resume" : "pause"], [GESTURE_SHORT_THEN_LONG_PRESS, "options"]]);
   }
@@ -1063,7 +1066,7 @@ export class TimersLayer implements Layer {
     const running = stopwatchIsRunning(stopwatch);
     const elapsed = stopwatchElapsedMs(stopwatch, now);
     const block = new StageBlock(stage);
-    block.title(image, running ? "Stopwatch · Running" : elapsed > 0 ? "Stopwatch · Stopped" : "Stopwatch", 200);
+    block.title(image, tr(running ? "Stopwatch · Running" : elapsed > 0 ? "Stopwatch · Stopped" : "Stopwatch"), 200);
     // Tenths only while stopped: the display updates once a second while running.
     block.digits(image, formatElapsed(elapsed, !running), running ? 250 : elapsed > 0 ? 200 : 130);
     const laps = stopwatch.lapsMs;
@@ -1074,10 +1077,10 @@ export class TimersLayer implements Layer {
         const lapIndex = laps.length - shown.length + index;
         const total = shown[index]!;
         const split = total - (lapIndex > 0 ? laps[lapIndex - 1]! : 0);
-        block.columns(image, font, [`Lap ${lapIndex + 1}`, formatElapsed(split, true), formatElapsed(total, true)], index === shown.length - 1 ? 190 : 130);
+        block.columns(image, font, [trFormat("Lap {0}", lapIndex + 1), formatElapsed(split, true), formatElapsed(total, true)], index === shown.length - 1 ? 190 : 130);
       }
     } else {
-      block.line(image, running ? "" : "Laps appear here", 110);
+      if (!running) block.line(image, tr("Laps appear here"), 110);
     }
     block.hints(image, [[GESTURE_CLICK, running ? "stop" : "start"], [GESTURE_SHORT_THEN_LONG_PRESS, running ? "lap" : "reset"]]);
   }
@@ -1086,41 +1089,42 @@ export class TimersLayer implements Layer {
     const block = new StageBlock(stage);
     const ringing = alarm.ringingSinceMs !== null;
     const flash = Math.floor(now / 1000) % 2 === 0;
-    block.title(image, ringing ? (alarm.label ? `Alarm · ${alarm.label}` : "Alarm") : alarm.label || "Alarm", ringing ? (flash ? 255 : 170) : 200);
+    const title = !alarm.label ? tr("Alarm") : ringing ? trFormat("Alarm · {0}", alarm.label) : alarm.label;
+    block.title(image, title, ringing ? (flash ? 255 : 170) : 200);
     const time = formatTimeOfDay(alarm.hour, alarm.minute, false);
     const suffix = twelveHour() ? (alarm.hour < 12 ? "AM" : "PM") : "";
     block.digits(image, twelveHour() ? formatTimeOfDay(alarm.hour, alarm.minute, true).replace(/ [AP]M$/, "") : time, alarm.enabled ? 250 : 130, suffix);
     block.days(image, alarm.days, alarm.enabled ? 230 : 110);
     if (ringing) {
-      block.buttons(image, ["Dismiss", `Snooze ${timersSnoozeSetting.get()}m`], this.ringButton, focused);
+      block.buttons(image, ["Dismiss", trFormat("Snooze {0}m", timersSnoozeSetting.get())], this.ringButton, focused);
       block.hints(image, [[GESTURE_SCROLL, "choose"], [GESTURE_CLICK, "select"]]);
       return;
     }
     let status: string;
-    if (!alarm.enabled) status = "Off";
-    else if (alarm.snoozedUntilMs !== null) status = `Snoozed until ${formatClockAt(alarm.snoozedUntilMs, twelveHour())}`;
+    if (!alarm.enabled) status = tr("Off");
+    else if (alarm.snoozedUntilMs !== null) status = trFormat("Snoozed until {0}", formatClockAt(alarm.snoozedUntilMs, twelveHour()));
     else {
       const next = alarmNextRingMs(alarm, now);
-      status = next === null ? "Off" : `Rings in ${formatSpanWords(next - now)}`;
+      status = next === null ? tr("Off") : trFormat("Rings in {0}", formatSpanWords(next - now, trFormat));
     }
     block.line(image, status, 150);
     const warning = timerEngine.phoneReliabilityIssues()[0];
-    if (alarm.enabled && warning) block.line(image, `Phone: ${warning.message}`, 120);
+    if (alarm.enabled && warning) block.line(image, trFormat("Phone: {0}", tr(warning.message)), 120);
     block.hints(image, [[GESTURE_CLICK, alarm.enabled ? "turn off" : "turn on"], [GESTURE_SHORT_THEN_LONG_PRESS, "edit"]]);
   }
 
   private paintDial(image: GrayImage, stage: StageRect, mode: Extract<Mode, { kind: "dial" }>, now: number): void {
     const durationMs = DURATION_LADDER_MS[mode.index]!;
     const block = new StageBlock(stage);
-    block.title(image, mode.label ? `New timer · ${mode.label}` : "New timer", 200);
+    block.title(image, mode.label ? trFormat("New timer · {0}", mode.label) : tr("New timer"), 200);
     block.digits(image, formatCountdown(durationMs), 250);
-    block.line(image, `${formatDurationWords(durationMs)} · ends ${formatClockAt(now + durationMs, twelveHour())}`, 150);
+    block.line(image, trFormat("{0} · ends {1}", formatDurationWords(durationMs, trFormat), formatClockAt(now + durationMs, twelveHour())), 150);
     block.hints(image, [[GESTURE_SCROLL, "duration"], [GESTURE_CLICK, "start"], [GESTURE_DOUBLE_CLICK, "cancel"]]);
   }
 
   private paintFine(image: GrayImage, stage: StageRect, mode: Extract<Mode, { kind: "fine" }>): void {
     const block = new StageBlock(stage);
-    block.title(image, mode.label ? `New timer · ${mode.label}` : "New timer", 200);
+    block.title(image, mode.label ? trFormat("New timer · {0}", mode.label) : tr("New timer"), 200);
     block.fields(image, [pad2(mode.hours), pad2(mode.minutes), pad2(mode.seconds)], [":", ":"], mode.field, ["hours", "min", "sec"]);
     block.line(image, this.notice, 190);
     block.hints(image, [[GESTURE_SCROLL, "adjust"], [GESTURE_CLICK, mode.field < 2 ? "next" : "start"], [GESTURE_DOUBLE_CLICK, "back"]]);
@@ -1128,7 +1132,7 @@ export class TimersLayer implements Layer {
 
   private paintAlarmTime(image: GrayImage, stage: StageRect, mode: Extract<Mode, { kind: "alarm-time" }>, now: number): void {
     const block = new StageBlock(stage);
-    block.title(image, mode.alarmId === null ? "New alarm" : "Alarm time", 200);
+    block.title(image, tr(mode.alarmId === null ? "New alarm" : "Alarm time"), 200);
     const tens = String(Math.floor(mode.minute / 10));
     const ones = String(mode.minute % 10);
     if (twelveHour()) {
@@ -1141,7 +1145,7 @@ export class TimersLayer implements Layer {
       { id: 0, hour: mode.hour, minute: mode.minute, days: 0, label: "", enabled: true, snoozedUntilMs: null, ringingSinceMs: null, lastFiredAtMs: null },
       now,
     );
-    block.line(image, preview === null ? "" : `Rings in ${formatSpanWords(preview - now)}`, 150);
+    if (preview !== null) block.line(image, trFormat("Rings in {0}", formatSpanWords(preview - now, trFormat)), 150);
     const last = this.alarmFieldCount() - 1;
     block.hints(image, [[GESTURE_SCROLL, "adjust"], [GESTURE_CLICK, mode.field < last ? "next" : "save"], [GESTURE_DOUBLE_CLICK, "back"]]);
   }
@@ -1246,14 +1250,14 @@ class StageBlock {
   days(image: GrayImage, mask: number, value: number): void {
     const font = smallFont();
     if (mask === 0) {
-      this.line(image, "Once", Math.round(value * 0.7));
+      this.line(image, tr("Once"), Math.round(value * 0.7));
       return;
     }
     const step = Math.min(26, Math.floor(this.bodyWidth / 7));
     const x = this.bodyX;
     for (let index = 0; index < 7; index++) {
       const on = (mask & DAY_BITS[index]!) !== 0;
-      const letter = DAY_LETTERS[index]!;
+      const letter = uiLanguage() === "ko" ? tr(DAY_NAMES[index]!) : DAY_LETTERS[index]!;
       const letterX = x + index * step + Math.floor((step - font.measureText(letter)) / 2);
       if (on) image.fillRoundedRect(x + index * step + 1, this.cursorY - 2, step - 4, font.lineHeight + 4, 40, 4);
       image.drawText(font, letterX, this.cursorY, letter, on ? value : Math.round(value * 0.35));
@@ -1280,7 +1284,7 @@ class StageBlock {
         image.drawRoundedRect(x, this.cursorY - 2, width, boxHeight, 130, 6);
       }
       image.drawText(font, x + padX, this.cursorY, values[index]!, active ? 250 : 170);
-      const caption = captions[index] ?? "";
+      const caption = tr(captions[index] ?? "");
       if (caption) {
         image.drawText(small, x + Math.floor((width - small.measureText(caption)) / 2), this.cursorY + boxHeight + 2, caption, 110);
       }
@@ -1312,14 +1316,16 @@ class StageBlock {
       } else {
         image.drawRoundedRect(x, y, width, height, 70, 8);
       }
-      const label = labels[index]!;
+      const label = tr(labels[index]!);
       image.drawText(font, x + Math.floor((width - font.measureText(label)) / 2), y + 7, label, active ? 250 : 170);
     }
     this.cursorY = y + height + 6;
   }
 
   hints(image: GrayImage, pairs: Array<[string, string]>): void {
-    image.drawText(smallFont(), this.bodyX, this.hintsTop, gestureHints(pairs), 110);
+    const text = trHints(gestureHints(pairs));
+    const font = smallFont();
+    image.drawText(font, this.bodyX, this.hintsTop, uiLanguage() === "ko" ? truncateText(font, text, this.bodyWidth) : text, 110);
   }
 }
 

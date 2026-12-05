@@ -17,11 +17,16 @@ import { ConfigSettingBoolean, ConfigSettingEnum } from "../../ui/dashboard-sett
 import { shell } from "../../ui/shell/shell";
 import { voiceControlBridge, type VoiceTranscriptEvent } from "../../native/voice-control";
 import { voiceActivity } from "../../ui/shell/voice-activity";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 import { type MathBranchOutcome, MathCoordinator } from "./math/coordinator";
+import { setTranslator } from "./math/copy";
 import { type LongRunOffer, type LongRunProgress, offerGlassesPrompt, progressText } from "./math/workload";
 import { plain } from "./math/text-renderer";
 import { drawGraph } from "./calculator-graph";
-import { type CalculatorListening, type CalculatorMode, CALCULATOR_MODES, cycleMode, isDictationCancellation, isWorthAnswering, listeningLabel, modeCommand, modeLabel } from "./calculator-commands";
+import { type CalculatorListening, type CalculatorMode, CALCULATOR_MODES, cycleMode, isDictationCancellation, isWorthAnswering, listeningLabel, modeCommand, modeLabel, modeSpokenCommands } from "./calculator-commands";
+
+// The maths engine's answers, steps and errors read in the app's language.
+setTranslator(tr);
 
 // ---------------------------------------------------------------------------
 // Settings
@@ -93,6 +98,11 @@ export class CalculatorLayer implements Layer {
    * mis-heard problem from a wrong answer.
    */
   private lastInput = "";
+  /**
+   * Where lastInput came from: the phone keyboard (Entered) or the
+   * microphone (Heard). The view labels it; the maths is the same.
+   */
+  private lastInputOrigin: "voice" | "typed";
   private lastAnswer = "";
   private lastFailure: string | null = null;
   private working = false;
@@ -108,6 +118,7 @@ export class CalculatorLayer implements Layer {
     private readonly actions: LayerActions,
     private readonly textInput?: () => Promise<void>,
   ) {
+    this.lastInputOrigin = this.textInput ? "typed" : "voice";
     this.coordinator.setUsesDegrees(calculatorDegreesSetting.get());
     this.coordinator.onChanged = () => this.handleCoordinatorChanged();
     if (!this.textInput) this.unsubscribeTranscript = voiceControlBridge.onTranscript((event) => this.onTranscript(event));
@@ -184,10 +195,11 @@ export class CalculatorLayer implements Layer {
    * fail as an expression, and a wearer who says it expects the plot of what
    * is already on the lens rather than an error about the word "it".
    */
-  submit(text: string): void {
+  submit(text: string, origin: "voice" | "typed" = this.lastInputOrigin): void {
     const trimmed = text.trim();
     if (!trimmed) return;
     this.lastInput = trimmed;
+    this.lastInputOrigin = origin;
     this.lastFailure = null;
 
     const selected = modeCommand(trimmed);
@@ -220,7 +232,7 @@ export class CalculatorLayer implements Layer {
   performFollowUp(selected: CalculatorMode): void {
     calculatorModeSetting.set(selected);
     if (!this.coordinator.hasProblem) {
-      this.lastFailure = "No problem yet";
+      this.lastFailure = tr("No problem yet");
       this.requestRender();
       return;
     }
@@ -326,14 +338,14 @@ export class CalculatorLayer implements Layer {
       return;
     }
     if (!armed && !isWorthAnswering(text)) return;
-    this.submit(text);
+    this.submit(text, "voice");
   }
 
   // -------------------------------------------------------------------------
   // Input
 
   receiveTextInput(text: string): void {
-    this.submit(text);
+    this.submit(text, "typed");
   }
 
   handleInput(event: InputEvent, _ctx: LayerContext): void {
@@ -420,7 +432,7 @@ export class CalculatorLayer implements Layer {
     }
 
     if (this.working) {
-      this.drawCentered(image, small, column, Math.round((bodyTop + bodyBottom) / 2) - 8, "Working…", 180);
+      this.drawCentered(image, small, column, Math.round((bodyTop + bodyBottom) / 2) - 8, tr("Working…"), 180);
     } else if (this.lastFailure !== null) {
       this.paintFailure(image, small, column, bodyTop, bodyBottom);
     } else if (this.mode === "explain" && this.coordinator.stepPosition !== null) {
@@ -433,7 +445,7 @@ export class CalculatorLayer implements Layer {
       this.paintEmpty(image, small, column, bodyTop, bodyBottom);
     }
 
-    image.drawText(small, column.x, footerY, this.footerHints(), 110);
+    image.drawText(small, column.x, footerY, trHints(this.footerHints()), 110);
     return image;
   }
 
@@ -442,7 +454,7 @@ export class CalculatorLayer implements Layer {
     let x = column.x;
     const underlineY = y + TAB_UNDERLINE_OFFSET;
     for (const mode of CALCULATOR_MODES) {
-      const label = modeLabel(mode);
+      const label = tr(modeLabel(mode));
       const active = mode === this.mode;
       image.drawText(font, x, y, label, active ? 245 : 105);
       image.drawLine(x, underlineY, x + font.measureText(label), underlineY, active ? 200 : 30);
@@ -451,8 +463,8 @@ export class CalculatorLayer implements Layer {
 
     const chips: string[] = [];
     if (calculatorDegreesSetting.get()) chips.push("deg");
-    if (this.dictating) chips.push("listening…");
-    else if (this.continuousActive && this.foreground) chips.push("mic on");
+    if (this.dictating) chips.push(tr("listening…"));
+    else if (this.continuousActive && this.foreground) chips.push(tr("mic on"));
     if (chips.length > 0) {
       const text = chips.join(" · ");
       image.drawText(font, column.x + column.width - font.measureText(text), y, text, this.dictating ? 220 : 110);
@@ -485,7 +497,7 @@ export class CalculatorLayer implements Layer {
     if (!position || !step) return;
 
     let y = bodyTop + 2;
-    image.drawText(small, column.x, y, `Step ${position.index + 1} of ${position.total}`, 130);
+    image.drawText(small, column.x, y, trFormat("Step {0} of {1}", position.index + 1, position.total), 130);
     y += lineStep(small) + 2;
     image.drawText(medium, column.x, y, truncateText(medium, step.title, column.width), 245);
     y += lineStep(medium) + 2;
@@ -555,11 +567,13 @@ export class CalculatorLayer implements Layer {
     bodyTop: number,
     bodyBottom: number,
   ): void {
+    // The spoken command stays as said: the recognizer listens for the English "… it".
+    const [, spokenCommand] = modeSpokenCommands(this.mode);
     const prompt =
-      this.textInput ? "Tap to type a problem on your phone"
+      this.textInput ? tr("Tap to type a problem on your phone")
       : this.listening === "continuous"
-        ? `Say a problem, then "${modeLabel(this.mode).toLowerCase()} it"`
-        : "Tap to say a problem — or use Voice input to type one";
+        ? trFormat("Say a problem, then \"{0}\"", spokenCommand ?? "")
+        : tr("Tap to say a problem — or use Voice input to type one");
     const lines = wrapText(font, prompt, column.width - 2 * PROMPT_INDENT);
     const step = lineStep(font);
     let y = Math.round((bodyTop + bodyBottom - lines.length * step) / 2);
@@ -571,7 +585,7 @@ export class CalculatorLayer implements Layer {
 
   private paintHeardLine(image: GrayImage, font: UiFont, column: Column, y: number): void {
     if (!this.lastInput) return;
-    const label = this.textInput ? "Entered" : "Heard";
+    const label = tr(this.lastInputOrigin === "typed" ? "Entered" : "Heard");
     image.drawText(font, column.x, y, label, 110);
     const x = column.x + font.measureText(label) + 10;
     image.drawText(font, x, y, truncateText(font, this.lastInput, column.x + column.width - x), 160);
@@ -620,8 +634,9 @@ export class CalculatorLayer implements Layer {
         [GESTURE_DOUBLE_CLICK, "cancel"],
       ]);
     }
-    const scrollTarget =
-      this.mode === "explain" && this.coordinator.stepPosition !== null ? "steps" : "mode";
+    // The Korean table's "steps" is the health glance's step count (걸음); Explain's working steps (단계) take their own key.
+    const scrollTarget = this.mode !== "explain" || this.coordinator.stepPosition === null ? "mode"
+      : uiLanguage() === "ko" ? "working steps" : "steps";
     return gestureHints([
       [GESTURE_SCROLL, scrollTarget],
       [GESTURE_CLICK, this.textInput ? "type" : "mic"],

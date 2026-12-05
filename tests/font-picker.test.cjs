@@ -40,6 +40,7 @@ const menu = load('app/ui/menu.ts', {
 const preview = bdf(20);
 const picker = load('app/ui/font-picker.ts', {
   '../graphics/bdffont': { getFont: () => font }, '../graphics/image': graphics, '../graphics/textwrap': textwrap,
+  '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   '../graphics/ttf-font': { TtfFont: { load: () => preview } },
   '../graphics/installed-fonts': { listInstalledFonts: () => [{ path: '/fonts/Roboto-Light.ttf', fileName: 'Roboto-Light.ttf',
     family: 'Roboto', style: 'Light', weightOrder: 300, monospace: false }] },

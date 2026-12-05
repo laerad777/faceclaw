@@ -1,0 +1,11 @@
+"NSBluetoothAlwaysUsageDescription" = "Faceclaw uses Bluetooth to connect to your glasses and ring, display your apps, and receive gestures.";
+"NSMicrophoneUsageDescription" = "Faceclaw uses your phone microphone for voice input when your glasses are disconnected.";
+"NSSpeechRecognitionUsageDescription" = "Faceclaw turns audio from your glasses or phone microphone into text for the app you choose. Dictation uses on-device recognition.";
+"NSCameraUsageDescription" = "Faceclaw uses the camera to scan QR codes for app URLs you open in Developer.";
+"NSCalendarsUsageDescription" = "Faceclaw reads your upcoming calendar events to display them in Calendar and Glanceboard on your glasses.";
+"NSCalendarsFullAccessUsageDescription" = "Faceclaw reads your upcoming calendar events to display them in Calendar and Glanceboard on your glasses.";
+"NSAppleMusicUsageDescription" = "Faceclaw shows what is playing in Apple Music on your glasses, controls playback, and lets you browse and play your music library from the glasses.";
+"NSLocationWhenInUseUsageDescription" = "Faceclaw uses your location for local weather, turn-by-turn navigation, and true north on the glasses compass.";
+/* Core Location looks up the purpose key from NSLocationTemporaryUsageDescriptionDictionary. */
+"Navigation" = "Precise location lets Faceclaw follow your route and show upcoming turns on your glasses.";
+"NSLocalNetworkUsageDescription" = "Faceclaw connects to the terminal servers and developer app URLs you configure on your local network.";

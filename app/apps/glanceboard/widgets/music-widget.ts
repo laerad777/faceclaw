@@ -7,6 +7,7 @@ import { type MenuItem } from "../../../ui/menu";
 import { clamp } from "../../../util/numeric-util";
 import { glanceFont } from "../glance-font";
 import { type GlanceCard, type GlanceWidget } from "../widget";
+import { tr } from "../../../i18n/ko";
 
 /** The album art's side, on a card tall enough for it (a shorter one gets what fits). */
 const ART_SIZE = 96;
@@ -119,8 +120,8 @@ export class MusicWidget implements GlanceWidget {
     if (!media.available || (!media.title && !media.artist)) {
       if (!media.accessEnabled) {
         // Actionable, so it stays as text.
-        image.drawText(small, pad, pad, "Music", 150);
-        image.drawText(small, pad, pad + small.lineHeight + 6, mediaControllerBridge.accessLabel, 140);
+        image.drawText(small, pad, pad, tr("Music"), 150);
+        image.drawText(small, pad, pad + small.lineHeight + 6, tr(mediaControllerBridge.accessLabel), 140);
         return;
       }
       // Nothing playing: a dim note, centred, and nothing else; or a blank card.
@@ -142,13 +143,13 @@ export class MusicWidget implements GlanceWidget {
     // Progress pinned to the art's bottom edge; the state label sits beside it.
     const barY = artY + artSize - PROGRESS_BAR_HEIGHT;
     const timeY = barY - small.lineHeight - TIME_BAR_GAP;
-    const stateLabel = media.playbackState === "playing" ? "" : media.playbackState === "paused" ? "Paused" : media.playbackState;
+    const stateLabel = media.playbackState === "playing" ? "" : tr(media.playbackState === "paused" ? "Paused" : media.playbackState);
     const hasProgress = media.durationMs > 0 && media.positionMs >= 0;
 
     // The title, then the artist and album while they clear the rows below.
     const detailBottom = hasProgress || stateLabel ? timeY : artY + artSize;
     let y = artY;
-    image.drawText(medium, textX, y, truncateText(medium, media.title || "Unknown title", textWidth), 230);
+    image.drawText(medium, textX, y, truncateText(medium, media.title || tr("Unknown title"), textWidth), 230);
     y += medium.lineHeight + LINE_GAP;
     for (const [text, value] of [[media.artist, 170], [media.album, 120]] as const) {
       if (!text || y + small.lineHeight > detailBottom) continue;
@@ -190,8 +191,9 @@ export class MusicWidget implements GlanceWidget {
     } else {
       image.drawRect(artX, artY, artSize, artSize, 60);
       const font = glanceFont.small();
-      image.drawText(font, artX + Math.round((artSize - font.measureText("no art")) / 2),
-        artY + Math.round((artSize - font.lineHeight) / 2), "no art", 90);
+      const noArt = tr("no art");
+      image.drawText(font, artX + Math.round((artSize - font.measureText(noArt)) / 2),
+        artY + Math.round((artSize - font.lineHeight) / 2), noArt, 90);
     }
   }
 }

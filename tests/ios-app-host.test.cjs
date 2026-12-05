@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const ts = require('typescript');
 const path = require('node:path');
+const { englishCopy, i18n } = require('./helpers/i18n.cjs');
 // The provider settings ios-preview-controller hands the voice bridge.
 const voiceSettings = { voiceProviderSetting: { get: () => 'onboard' }, elevenLabsApiKeySetting: { get: () => '' },
   openAiApiKeySetting: { get: () => '' }, sonioxApiKeySetting: { get: () => '' },
@@ -14,7 +15,9 @@ const captureRestart = require('./helpers/load-typescript.cjs').loader()('app/na
 function load(file, context) {
   const sandbox = { exports: {}, ...context };
   const stubbed = sandbox.require;
-  if (stubbed) sandbox.require = id => id.endsWith('/capture-restart') ? captureRestart : id.endsWith('/speech-language') ? { resolveSpeechLanguage: () => '' } : id.endsWith('/app-visibility') ? { visibleLauncherApps: (apps) => apps.filter((app) => app.showInLauncher !== false), bootVisibleApps: (apps, boot, skip) => { for (const app of apps) if (!skip?.(app)) boot(app); } } : stubbed(id);
+  // A test that hands the module a UI language keeps it; any other reads the original English.
+  const copy = (id) => { const given = stubbed(id); return given?.tr ? given : englishCopy; };
+  if (stubbed) sandbox.require = id => id.endsWith('/capture-restart') ? captureRestart : id.endsWith('/i18n/ko') ? copy(id) : id.endsWith('/speech-language') ? { resolveSpeechLanguage: () => '' } : id.endsWith('/app-visibility') ? { visibleLauncherApps: (apps) => apps.filter((app) => app.showInLauncher !== false), bootVisibleApps: (apps, boot, skip) => { for (const app of apps) if (!skip?.(app)) boot(app); } } : stubbed(id);
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, sandbox);
   return sandbox.exports;
@@ -103,10 +106,11 @@ test('iOS settings prompts honor password input and report cancellation', async 
   const prompts = [], writes = [];
   const { IosPreviewController } = load('app/g2/ios-preview-controller.ts', { require: id => id === '@nativescript/core' ? {
     Dialogs: { prompt: async options => { prompts.push(options); return { result: false, text: 'discarded' }; } },
-  } : {} });
+  } : id === '../i18n/ko' ? i18n('ko') : {} });
   const host = Object.create(IosPreviewController.prototype); host.active = true;
   const accepted = await host.editSetting({ editorTitle: 'Password', inputKind: 'password', get: () => '', set: value => writes.push(value) });
   assert.equal(prompts[0].inputType, 'password');
+  assert.deepEqual([prompts[0].cancelButtonText, prompts[0].okButtonText], ['취소', '저장']);
   assert.equal(accepted, false); assert.deepEqual(writes, []);
 });
 
@@ -182,9 +186,11 @@ test('settings-driven repaint runs after font cache invalidation, regardless of 
   assert.deepEqual(painted, ['Bold']);
 });
 
-test('iOS bandwidth footer toggles live, polls only in foreground and resets its rate window on resume', () => {
+test('iOS main page localizes app alert buttons and polls bandwidth only while foregrounded', () => {
   const views = [], intervals = new Map(), appEvents = new Map(), settingListeners = new Set();
   let enabled = false, atMs = 0, totals = { messages: 0, bytes: 0, frames: 0 }, nextId = 0;
+  const alerts = [];
+  let onAppAlert, copy = i18n('ko');
   class View {
     events = new Map(); children = [];
     constructor() { views.push(this); }
@@ -198,7 +204,8 @@ test('iOS bandwidth footer toggles live, polls only in foreground and resets its
   }
   const core = { Application: { suspendEvent: 'suspend', resumeEvent: 'resume',
     on: (key, fn) => appEvents.set(key, fn), off: key => appEvents.delete(key) },
-    Builder: { load: () => new View() }, Observable: View, Button: View, Color: class {}, Dialogs: {}, GridLayout: View, Image: View, Label: View, Page: View, StackLayout: View };
+    Builder: { load: () => new View() }, Observable: View, Button: View, Color: class {},
+    Dialogs: { alert: options => alerts.push(options) }, GridLayout: View, Image: View, Label: View, Page: View, StackLayout: View };
   const modules = {
     "../ui/input-monitor": load("app/ui/input-monitor.ts", {}),
     '../assistant/system-tools': { registerSystemTools() {} },
@@ -212,7 +219,10 @@ test('iOS bandwidth footer toggles live, polls only in foreground and resets its
     '@nativescript/core': core,
     '../apps/launcher': { launcherEntries: () => [] },
     '../apps/all-apps': { ALL_APPS: [] },
-    '../g2/ios-preview-controller': { IosPreviewController: class { resume() {} pause() {} } },
+    '../g2/ios-preview-controller': { IosPreviewController: class {
+      constructor(_onMirror, onAlert) { onAppAlert = onAlert; }
+      resume() {} pause() {}
+    } },
     './phone-gestures': { PhoneGestureRecognizer: class { cancel() {} } },
     './ble-bandwidth-meter': require('../.test-build/app/phone-ui/ble-bandwidth-meter.js'),
     '../native/ble-traffic': { sampleBleTraffic: () => totals },
@@ -224,7 +234,7 @@ test('iOS bandwidth footer toggles live, polls only in foreground and resets its
     '../g2/reconnect-policy': { isAutoReconnectSuppressed: () => false },
     // This fork's design A shell only rearranges the page; the footer is the page's own.
     './fork-shell/fork-shell.ios': { installForkShell() {} },
-    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy, '../i18n/phone-localize': { localizePage() {} },
+    '../i18n/ko': { tr: message => copy.tr(message) }, '../i18n/phone-localize': { localizePage() {} },
   };
   modules['./keyboard-input-view-model'] = load('app/phone-ui/keyboard-input-view-model.ts', { require: id => modules[id] });
   modules['./remote-controls-view-model'] = load('app/phone-ui/remote-controls-view-model.ts', { require: id => modules[id] });
@@ -236,6 +246,10 @@ test('iOS bandwidth footer toggles live, polls only in foreground and resets its
     setTimeout: () => 1, clearTimeout() {},
   });
   const page = createMainPage(), footer = views.find(v => v.accessibilityIdentifier === 'ble-bandwidth-indicator');
+  onAppAlert('Test message');
+  copy = i18n('en');
+  onAppAlert('Test message');
+  assert.deepEqual(alerts.map(({ message, okButtonText }) => [message, okButtonText]), [['Test message', '확인'], ['Test message', 'OK']]);
   page.events.get('loaded')(); assert.equal(intervals.size, 0); assert.equal(footer.visibility, 'collapse');
   enabled = true; for (const fn of settingListeners) fn();
   assert.equal(intervals.size, 1); assert.equal(footer.visibility, 'visible');
@@ -368,6 +382,30 @@ test('iOS preview voice uses the phone microphone, while connected capture stays
   calls.length = 0; host.active = false; host.communicator = null; host.state = { phase: 'disconnected' };
   assert.equal(await host.prepareVoiceCapture(), false); await host.startVoiceCapture();
   assert.deepEqual(calls, []);
+});
+
+test('iOS explains why continuous on-device transcription cannot start and preserves the cloud option', () => {
+  for (const [language, majorVersion, cloud, expected] of [
+    ['ko', 25, false, /^기기 내장 받아쓰기는 iOS 26 이상/],
+    ['ko', 27, false, /^이 기기에서는 기기 내장 받아쓰기를 사용할 수 없습니다\./],
+    ['en', 25, false, /^On-device transcription for Transcribe needs iOS 26 or later;/],
+    ['en', 27, false, /^On-device transcription is unavailable on this device\./],
+    ['ko', 25, true, null], ['ko', 27, true, null],
+  ]) {
+    const voice = { provider: cloud ? 'soniox' : 'onboard' };
+    const { IosPreviewController } = load('app/g2/ios-preview-controller.ts', {
+      NSProcessInfo: { processInfo: { operatingSystemVersion: { majorVersion, minorVersion: 2, patchVersion: 0 } } },
+      require: id => id === '../native/ios-voice-input' ? { iosVoiceInput: { supportsContinuous: () => cloud } }
+        : id === '../i18n/ko' ? i18n(language) : {},
+    });
+    const alerts = [], host = Object.create(IosPreviewController.prototype);
+    Object.assign(host, { continuousClients: new Map(), voiceProvider: () => voice,
+      syncContinuousCapture() {}, syncContinuousRecording() {}, onError: message => alerts.push(message) });
+    host.startContinuousVoiceCapture('transcribe');
+    assert.equal(host.continuousClients.has('transcribe'), !expected);
+    if (expected) assert.match(alerts[0], expected);
+    else assert.deepEqual(alerts, []);
+  }
 });
 
 test('iOS continuous capture is shared by windows and restarts after a disconnect, a lock or backgrounding', async () => {
@@ -513,13 +551,14 @@ test('iOS curve editor retains invalid draft and retries Save with a validation 
   const prompts = [], errors = [], saved = [];
   const answers = [{ result: true, text: '0:0,5:' }, { result: true, text: '0:0,5:100' }];
   const { IosPreviewController } = load('app/g2/ios-preview-controller.ts', { require: id => id === '@nativescript/core'
-    ? { Dialogs: { prompt: async options => { prompts.push(options.defaultText); return answers.shift(); }, alert: async options => errors.push(options.message) } }
-    : {} });
+    ? { Dialogs: { prompt: async options => { prompts.push(options); return answers.shift(); }, alert: async options => errors.push(options) } }
+    : id === '../i18n/ko' ? englishCopy : {} });
   const host = Object.create(IosPreviewController.prototype); host.active = true;
   const curve = require('../.test-build/app/g2/brightness-curve.js');
   assert.equal(await host.editSetting({ editorTitle: 'Auto light curve', get: () => '0:0,8:100',
     set: value => saved.push(value), validationError: curve.brightnessCurveError }), true);
-  assert.deepEqual(prompts, ['0:0,8:100', '0:0,5:']);
-  assert.equal(errors.length, 1);
+  assert.deepEqual(prompts.map(({ defaultText, okButtonText, cancelButtonText }) => [defaultText, okButtonText, cancelButtonText]),
+    [['0:0,8:100', 'Save', 'Cancel'], ['0:0,5:', 'Save', 'Cancel']]);
+  assert.deepEqual(errors.map(({ okButtonText }) => okButtonText), ['OK']);
   assert.deepEqual(saved, ['0:0,5:100']);
 });

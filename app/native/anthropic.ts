@@ -8,6 +8,7 @@ import type {
   LlmToolDefinition,
 } from "../assistant/llm-protocol";
 
+import { tr } from "../i18n/ko";
 import { openSseRequest, type SseListener } from "./sse";
 
 /**
@@ -213,14 +214,14 @@ function describeHttpError(code: number, body: string): string {
   }
   switch (code) {
     case 401:
-      return "Anthropic: invalid API key";
+      return tr("Anthropic: invalid API key");
     case 403:
-      return "Anthropic: API key lacks permission";
+      return tr("Anthropic: API key lacks permission");
     case 429:
-      return "Anthropic: rate limited, try again shortly";
+      return tr("Anthropic: rate limited, try again shortly");
     case 500:
     case 529:
-      return "Anthropic: service overloaded, try again shortly";
+      return tr("Anthropic: service overloaded, try again shortly");
     default:
       return `Anthropic: HTTP ${code}${detail ? ` (${detail})` : ""}`;
   }

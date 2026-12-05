@@ -1,4 +1,5 @@
 import { truncateText, wrapText } from "../../graphics/textwrap";
+import { tr, trFormat } from "../../i18n/ko";
 import { type LayerContext } from "../../ui/layers";
 import { permissionDetail, permissionLabel, type EvenHubPermission } from "./permissions";
 import { openPrivacyPolicyOnPhone } from "./privacy-policy";
@@ -34,7 +35,7 @@ export class EvenHubPermissionDialogLayer extends ScrollingDialogLayer {
     const permLabelStep = lineStep(font) + 1;
     const permDetailStep = lineStep(font) - 1;
     const rows: DialogRow[] = [];
-    const heading = this.permissions.length ? `${this.appName} needs:` : `${this.appName} is ready to run`;
+    const heading = this.permissions.length ? trFormat("{0} needs:", this.appName) : trFormat("{0} is ready to run", this.appName);
     rows.push({
       height: headerStep + 6,
       draw: (top) => image.drawText(font, left, top, truncateText(font, heading, textWidth), 235),
@@ -42,18 +43,19 @@ export class EvenHubPermissionDialogLayer extends ScrollingDialogLayer {
     if (this.permissions.length === 0) {
       rows.push({
         height: permLabelStep + PERM_GAP + 2,
-        draw: (top) => image.drawText(font, left, top, "No special permissions requested.", 140),
+        draw: (top) => image.drawText(font, left, top, tr("No special permissions requested."), 140),
       });
     }
     for (let index = 0; index < this.permissions.length; index++) {
       const permission = this.permissions[index]!;
-      const detail = permissionDetail(permission);
+      // The defaults are table keys; an app's own description passes through unchanged.
+      const detail = tr(permissionDetail(permission));
       // One row per wrapped line, so the explanation scrolls line by line.
       const detailLines = detail ? wrapText(font, detail, textWidth - 8) : [];
       const gapBelow = PERM_GAP + (index === this.permissions.length - 1 ? 2 : 0);
       rows.push({
         height: permLabelStep + (detailLines.length ? 0 : gapBelow),
-        draw: (top) => image.drawText(font, left, top, truncateText(font, permissionLabel(permission.name), textWidth), 220),
+        draw: (top) => image.drawText(font, left, top, truncateText(font, tr(permissionLabel(permission.name)), textWidth), 220),
       });
       for (let line = 0; line < detailLines.length; line++) {
         rows.push({

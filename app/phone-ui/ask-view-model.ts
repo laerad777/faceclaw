@@ -5,6 +5,7 @@ import {
   conversationQaAvailable,
 } from "../apps/microphones/conversation-qa";
 import type { LlmStreamHandle } from "../assistant/llm-protocol";
+import { tr } from "../i18n/ko";
 
 /**
  * "Ask about conversations": free-form questions over the saved transcripts,
@@ -20,14 +21,14 @@ export class AskViewModel extends Observable {
     this.set("question", "");
     this.set("answer", "");
     this.set("contextNote", "");
-    this.set("askLabel", "Ask");
+    this.set("askLabel", tr("Ask"));
     this.set("askEnabled", true);
     this.set("answerVisibility", "collapsed");
     this.set("noteVisibility", "collapsed");
     if (!conversationQaAvailable()) {
       this.set(
         "statusText",
-        "The on-phone model isn't downloaded yet. Enable it on the glasses under Settings > Assistant, then come back — questions are answered entirely on-device.",
+        tr("The on-phone model isn't downloaded yet. Enable it on the glasses under Settings > Assistant, then come back — questions are answered entirely on-device."),
       );
       this.set("statusVisibility", "visible");
     } else {
@@ -41,12 +42,12 @@ export class AskViewModel extends Observable {
     if (!question || this.busy) return;
     this.cancel();
     this.busy = true;
-    this.set("askLabel", "Thinking...");
+    this.set("askLabel", tr("Thinking..."));
     this.set("askEnabled", false);
     this.set("answer", "");
     this.set("answerVisibility", "collapsed");
     this.set("noteVisibility", "collapsed");
-    this.set("statusText", "Reading your conversations...");
+    this.set("statusText", tr("Reading your conversations..."));
     this.set("statusVisibility", "visible");
     this.stream = askConversations(question, {
       onDelta: (textSoFar) => {
@@ -56,7 +57,7 @@ export class AskViewModel extends Observable {
       },
       onDone: (answer, contextNote) => {
         this.finish();
-        this.set("answer", answer || "(no answer)");
+        this.set("answer", answer || tr("(no answer)"));
         this.set("answerVisibility", "visible");
         this.set("contextNote", contextNote);
         this.set("noteVisibility", "visible");
@@ -78,7 +79,7 @@ export class AskViewModel extends Observable {
   private finish(): void {
     this.busy = false;
     this.stream = null;
-    this.set("askLabel", "Ask");
+    this.set("askLabel", tr("Ask"));
     this.set("askEnabled", true);
   }
 }

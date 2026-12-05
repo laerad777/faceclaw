@@ -1,6 +1,7 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
 import { truncateText } from "../../graphics/textwrap";
+import { tr, trFormat } from "../../i18n/ko";
 import { type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext, type PaintBelow } from "../../ui/layers";
 import { Menu, type MenuDrawArgs } from "../../ui/menu-core";
@@ -64,12 +65,12 @@ export class EvenHubApiKeyDialogLayer implements Layer {
     image.drawRoundedRect(DIALOG_X, DIALOG_Y, DIALOG_WIDTH, height, 72);
 
     let y = DIALOG_Y + PADDING;
-    image.drawText(font, left, y, truncateText(font, `${this.appName} wants your keys:`, textWidth), 235);
+    image.drawText(font, left, y, truncateText(font, trFormat("{0} wants your keys:", this.appName), textWidth), 235);
     y += headerStep + 6;
 
     for (const service of this.services) {
       const label = SERVICE_LABELS[service.id] ?? service.id;
-      const text = service.configured ? label : `${label} (not set)`;
+      const text = service.configured ? label : trFormat("{0} (not set)", label);
       image.drawText(font, left + 8, y, truncateText(font, text, textWidth - 8), service.configured ? 220 : 130);
       y += serviceStep;
     }
@@ -118,5 +119,5 @@ export class EvenHubApiKeyDialogLayer implements Layer {
 }
 
 function drawActionRow({ image, item, x, y, selected }: MenuDrawArgs<ConsentAction>): void {
-  image.drawText(getDefaultSmallFont(), x + 10, y + 3, item, selected ? 255 : 200);
+  image.drawText(getDefaultSmallFont(), x + 10, y + 3, tr(item), selected ? 255 : 200);
 }

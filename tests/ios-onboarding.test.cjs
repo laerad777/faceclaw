@@ -188,6 +188,7 @@ test('iOS discovery stops pending scans on cancellation and ignores a late permi
   };
   const { DeviceDiscoveryBridge } = load('app/native/device-discovery.ios.ts', {
     './ios-bluetooth': { iosBluetooth: () => ble }, './device-discovery-common': {},
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   });
   const discovery = new DeviceDiscoveryBridge();
   const pending = discovery.scanCandidates(60_000); await flush(); discovery.stopScan();

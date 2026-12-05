@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -114,6 +115,7 @@ function permissionFixture(initial = 'not-determined') {
   let status = initial, confirm = true;
   const requests = [], dialogs = [], opened = [];
   const api = load('app/native/calendar-permissions.ios.ts', {
+    '../i18n/ko': englishCopy,
     '@nativescript/core': {
       Dialogs: { confirm: async options => { dialogs.push(options); return confirm; }, alert: async options => { dialogs.push(options); } },
       Utils: { openUrl: async url => opened.push(url) },
@@ -163,10 +165,11 @@ function screenFixture() {
     'graphics/textwrap': { truncateText: (_font, text) => text, wrapText: (_font, text) => [text] },
     'native/calendar': f.api, 'native/calendar-permissions': f.permissions, 'ui/metrics': { lineStep: () => 14 },
     'ui/dashboard-settings': { timeFormatSetting: { get: () => '24h' } }, 'ui/gestures': { GESTURE_CLICK: 'Tap' },
+    'i18n/ko': englishCopy,
     'util/numeric-util': { clamp: (n, min, max) => Math.max(min, Math.min(max, n)) }, 'util/date-util': dateUtil,
   };
   const modules = depth => Object.fromEntries(Object.entries(common).map(([key, value]) => [depth + key, value]));
-  const eventDays = load('app/apps/calendar/event-days.ts', { '../../util/date-util': dateUtil });
+  const eventDays = load('app/apps/calendar/event-days.ts', { '../../util/date-util': dateUtil, '../../i18n/ko': englishCopy });
   const calendar = load('app/apps/calendar/calendar.ts', { ...modules('../../'), './event-days': eventDays }, f.clock);
   const widget = load('app/apps/glanceboard/widgets/calendar-widget.ts', {
     ...modules('../../../'), '../../calendar/calendar': calendar, '../../calendar/event-days': eventDays,

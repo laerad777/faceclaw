@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -38,6 +39,7 @@ function fixture({ state = 'connected', pointer = true } = {}) {
     clearInterval: id => timers.delete(id), clearTimeout: id => timers.delete(id),
   };
   const { MouseTestLayer } = load('app/apps/developer/mouse-test.ts', {
+    '../../i18n/ko': englishCopy,
     '../../graphics/ui-fonts': { getDefaultSmallFont: () => font }, '../../graphics/image': graphics,
     '../../g2/keyboard/service': { keyboardService: service },
     '../../ui/shell/shell': { shell: { isWindowVisible: () => visible } },

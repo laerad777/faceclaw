@@ -1,0 +1,10 @@
+[
+  ["app/health/health-card.ts","kcal"],
+  ["app/health/health-chart.ts","Sleep stages through the night"],
+  ["app/health/health-chart.ts","Stage pattern - labels not yet confirmed on live data"],
+  ["app/health/health-glance.ts","-- kcal"],
+  ["app/health/health-glance.ts","{0} kcal"],
+  ["app/health/health-types.ts","HR"],
+  ["app/health/health-types.ts","HRV"],
+  ["app/health/sleep-stages.ts","REM"]
+]

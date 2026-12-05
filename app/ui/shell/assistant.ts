@@ -78,7 +78,8 @@ export class AssistantLayer implements Layer {
     const image = paintBelow();
     const inMenu = this.phase !== "thinking";
     paintInputDialog(image, {
-      title: this.phase === "thinking" ? "Assistant ●" : "Assistant",
+      title: "Assistant",
+      active: this.phase === "thinking",
       status: this.status,
       statusValue: this.phase === "error" ? 200 : 130,
       text: this.replyText,

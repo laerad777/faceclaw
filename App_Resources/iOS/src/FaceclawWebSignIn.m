@@ -1,4 +1,5 @@
 #import "FaceclawWebSignIn.h"
+#import "FaceclawLocalization.h"
 #import "FaceclawLoopbackRedirect.h"
 #import <AuthenticationServices/AuthenticationServices.h>
 #import <UIKit/UIKit.h>
@@ -28,7 +29,7 @@ static NSString *const kUnusedCallbackScheme = @"faceclaw-signin";
     [self finishWithUrl:nil error:@"cancelled"];
     NSURL *url = [NSURL URLWithString:authorizeUrl];
     if (!url || ![url.scheme isEqualToString:@"https"]) {
-        if (completion) completion(nil, @"Invalid sign-in address");
+        if (completion) completion(nil, FaceclawLocalized(@"Invalid sign-in address"));
         return;
     }
     FaceclawLoopbackRedirect *receiver = [FaceclawLoopbackRedirect new];
@@ -75,7 +76,7 @@ static NSString *const kUnusedCallbackScheme = @"faceclaw-signin";
     session.presentationContextProvider = self;
     session.prefersEphemeralWebBrowserSession = NO;
     self.session = session;
-    if (![session start]) [self finishWithUrl:nil error:@"Could not open the sign-in page"];
+    if (![session start]) [self finishWithUrl:nil error:FaceclawLocalized(@"Could not open the sign-in page")];
 }
 
 /** Report the outcome once; tear down the receiver and close the sheet. */

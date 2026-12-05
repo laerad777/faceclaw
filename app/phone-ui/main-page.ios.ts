@@ -1,5 +1,5 @@
 import { KeyboardInputViewModel } from './keyboard-input-view-model'
-import { tr } from '../i18n/ko'
+import { tr, trFormat } from '../i18n/ko'
 import { localizePage } from '../i18n/phone-localize'
 import { Application, Builder, Button, Color, Dialogs, Frame, GridLayout, Image, Label, Page, TextView, type PropertyChangeData, type TouchGestureEventData, type View } from '@nativescript/core'
 import { isPreviewOnlyMode } from './onboarding-state'
@@ -66,7 +66,7 @@ export function createMainPage(): Page {
   const controller = new IosPreviewController((image, pad) => {
     mirror.imageSource = image; model.setPadStatus(pad)
   }, message => {
-    void Dialogs.alert({ title: 'Faceclaw', message, okButtonText: 'OK' })
+    void Dialogs.alert({ title: 'Faceclaw', message, okButtonText: tr('OK') })
   }, connection => {
     state.text = tr(({ connected: 'Connected', disconnected: 'Preview', connecting: 'Connecting',
       retrying: 'Reconnecting', disconnecting: 'Disconnecting', error: 'Failed' })[connection.phase])
@@ -139,8 +139,8 @@ export function createMainPage(): Page {
   async function openDevices(): Promise<void> {
     const connected = ['connected', 'connecting', 'retrying'].includes(controller.connectionState?.phase ?? '')
     const actions = ['Pair glasses', 'Configure devices', connected ? 'Disconnect' : 'Connect', 'Check firmware', 'Install custom firmware', 'Uninstall custom firmware', 'Connection details']
-    const shown = actions.map(tr)
-    const picked = await Dialogs.action({ title: tr('Connection status'), message: controller.connectionState?.status ?? tr('Preview only'), cancelButtonText: tr('Cancel'),
+    const shown = actions.map((action) => tr(action))
+    const picked = await Dialogs.action({ title: tr('Connection status'), message: tr(controller.connectionState?.status ?? 'Preview only'), cancelButtonText: tr('Cancel'),
       actions: shown })
     const choice = actions[shown.indexOf(picked)] ?? picked
     if (['Pair glasses', 'Configure devices', 'Check firmware', 'Install custom firmware', 'Uninstall custom firmware'].includes(choice)) {
@@ -157,7 +157,8 @@ export function createMainPage(): Page {
       }
     } else if (choice === 'Connect') { resumeAutoReconnect(); await controller.connect() }
     else if (choice === 'Disconnect') { suppressAutoReconnect(); await controller.disconnect() }
-    else if (choice === 'Connection details') await Dialogs.alert({ title: 'Connection details', message: controller.connectionDetails, okButtonText: 'OK' })
+    // The details are the session's status and log as they come; only the preview's placeholder is copy.
+    else if (choice === 'Connection details') await Dialogs.alert({ title: tr('Connection details'), message: tr(controller.connectionDetails), okButtonText: tr('OK') })
   }
   const watchInput = new PhoneGestureRecognizer(gesture => controller.gesture(gesture, 'watch'))
   const ringInput = new PhoneGestureRecognizer(gesture => controller.gesture(gesture, 'ring'))
@@ -198,7 +199,7 @@ export function createMainPage(): Page {
   bandwidth.horizontalAlignment = 'center'; bandwidth.verticalAlignment = 'bottom'
   bandwidth.visibility = 'collapse'
   GridLayout.setRow(bandwidth, 1); root.addChild(bandwidth)
-  const bandwidthMeter = new BleBandwidthMeter()
+  const bandwidthMeter = new BleBandwidthMeter(trFormat)
   let bandwidthTimer: ReturnType<typeof setInterval> | null = null
   let foreground = false
   function stopBandwidth(): void {

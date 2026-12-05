@@ -1,4 +1,5 @@
 #import "FaceclawSpeech.h"
+#import "FaceclawLocalization.h"
 #import "FaceclawLc3Decoder.h"
 #import "FaceclawSpeechTranscript.h"
 #import <FaceclawKit/FaceclawKit.h>
@@ -75,19 +76,19 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
 - (NSString *)startWithEndpointing:(BOOL)endpointing phone:(BOOL)phone pcm:(BOOL)pcm {
     [self cancel];
     if (phone && [FaceclawSpeech microphoneAuthorizationStatus] != AVAuthorizationStatusAuthorized)
-        return @"Allow Microphone access for Faceclaw in iPhone Settings.";
+        return FaceclawLocalized(@"Allow Microphone access for Faceclaw in iPhone Settings.");
     NSString *language = NSLocale.preferredLanguages.firstObject ?: @"en-US";
     if (!pcm) {
         if (SFSpeechRecognizer.authorizationStatus != SFSpeechRecognizerAuthorizationStatusAuthorized)
-            return @"Allow Speech Recognition for Faceclaw in iPhone Settings.";
+            return FaceclawLocalized(@"Allow Speech Recognition for Faceclaw in iPhone Settings.");
         self.recognizer = [[SFSpeechRecognizer alloc] initWithLocale:[NSLocale localeWithLocaleIdentifier:language]];
         if (!self.recognizer.supportsOnDeviceRecognition)
-            return [NSString stringWithFormat:@"On-device speech is unavailable for %@. Enable Dictation for that language in iPhone Settings → General → Keyboard, then retry.", language];
-        if (!self.recognizer.available) return @"Speech recognition is temporarily unavailable. Try again shortly.";
+            return [NSString stringWithFormat:FaceclawLocalized(@"On-device speech is unavailable for %@. Enable Dictation for that language in iPhone Settings → General → Keyboard, then retry."), language];
+        if (!self.recognizer.available) return FaceclawLocalized(@"Speech recognition is temporarily unavailable. Try again shortly.");
     }
     if (!phone) {
         self.decoder = [FaceclawLc3Decoder new];
-        if (!self.decoder) return @"Could not initialize the glasses audio decoder.";
+        if (!self.decoder) return FaceclawLocalized(@"Could not initialize the glasses audio decoder.");
     }
     self.pcmOutput = pcm;
     self.bestText = @""; self.accepting = YES;
@@ -124,7 +125,7 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
                 if (!result.final) [owner emit:@{@"kind":@"transcript", @"text":owner.bestText, @"final":@NO}];
             }
             if (result.final || error) {
-                NSString *message = error ? [NSString stringWithFormat:@"Speech recognition: %@", error.localizedDescription] : @"Ready to send";
+                NSString *message = error ? [NSString stringWithFormat:FaceclawLocalized(@"Speech recognition: %@"), error.localizedDescription] : FaceclawLocalized(@"Ready to send");
                 [owner complete:message];
             }
         });
@@ -133,7 +134,7 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
         NSString *error = [self startPhoneAudio];
         if (error.length) { [self cancel]; return error; }
     }
-    [self emit:@{@"kind":@"status", @"message":[NSString stringWithFormat:@"Listening on %@ (%@, on-device)…", phone ? @"phone" : @"glasses", language]}];
+    [self emit:@{@"kind":@"status", @"message":[NSString stringWithFormat:FaceclawLocalized(@"Listening on %@ (%@, on-device)…"), phone ? FaceclawLocalized(@"phone") : FaceclawLocalized(@"glasses"), language]}];
     // Bound a dictation to the recognizer's supported short-session workflow.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 55 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         FaceclawSpeech *owner = weakSelf;
@@ -148,19 +149,19 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
     // including a headset microphone when one is attached.
     if (![session setCategory:AVAudioSessionCategoryPlayAndRecord mode:AVAudioSessionModeMeasurement
                      options:AVAudioSessionCategoryOptionDefaultToSpeaker | AVAudioSessionCategoryOptionAllowBluetoothHFP error:&error])
-        return [NSString stringWithFormat:@"Could not configure phone microphone: %@", error.localizedDescription];
+        return [NSString stringWithFormat:FaceclawLocalized(@"Could not configure phone microphone: %@"), error.localizedDescription];
     if (![session setActive:YES error:&error])
-        return [NSString stringWithFormat:@"Could not activate phone microphone: %@", error.localizedDescription];
+        return [NSString stringWithFormat:FaceclawLocalized(@"Could not activate phone microphone: %@"), error.localizedDescription];
     self.phoneSessionActive = YES;
     self.phoneEngine = [AVAudioEngine new];
     AVAudioInputNode *input = self.phoneEngine.inputNode;
     AVAudioFormat *format = [input outputFormatForBus:0];
-    if (format.sampleRate <= 0 || !format.channelCount) return @"No phone microphone is available. Check your audio input and try again.";
+    if (format.sampleRate <= 0 || !format.channelCount) return FaceclawLocalized(@"No phone microphone is available. Check your audio input and try again.");
     AVAudioConverter *converter = nil;
     if (self.pcmOutput) {
         AVAudioFormat *pcmFormat = [[AVAudioFormat alloc] initWithCommonFormat:AVAudioPCMFormatInt16 sampleRate:16000 channels:1 interleaved:YES];
         converter = [[AVAudioConverter alloc] initFromFormat:format toFormat:pcmFormat];
-        if (!converter) return @"Could not convert phone microphone audio.";
+        if (!converter) return FaceclawLocalized(@"Could not convert phone microphone audio.");
         converter.downmix = YES;
     }
     NSUInteger generation = self.generation;
@@ -203,12 +204,12 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
     self.phoneTapInstalled = YES;
     [self.phoneEngine prepare];
     if (![self.phoneEngine startAndReturnError:&error])
-        return [NSString stringWithFormat:@"Could not start phone microphone: %@", error.localizedDescription];
+        return [NSString stringWithFormat:FaceclawLocalized(@"Could not start phone microphone: %@"), error.localizedDescription];
     self.interruptionObserver = [NSNotificationCenter.defaultCenter addObserverForName:AVAudioSessionInterruptionNotification
         object:session queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *notification) {
             FaceclawSpeech *owner = weakSelf;
             if (owner.generation == generation && [notification.userInfo[AVAudioSessionInterruptionTypeKey] unsignedIntegerValue] == AVAudioSessionInterruptionTypeBegan)
-                [owner complete:@"Phone microphone interrupted. Start voice input again to continue."];
+                [owner complete:FaceclawLocalized(@"Phone microphone interrupted. Start voice input again to continue.")];
         }];
     return @"";
 }
@@ -224,7 +225,7 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
 }
 - (void)acceptPacket:(NSData *)packet {
     if (!self.accepting) return;
-    if (self.pendingPackets >= 40) { [self complete:@"Audio processing fell behind. Please try again."]; return; }
+    if (self.pendingPackets >= 40) { [self complete:FaceclawLocalized(@"Audio processing fell behind. Please try again.")]; return; }
     self.pendingPackets++;
     NSUInteger generation = self.generation;
     FaceclawLc3Decoder *decoder = self.decoder;
@@ -265,7 +266,7 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
             self.pendingPackets--;
             if (speechEnded && self.accepting) [self finish];
             if (pcm.length && packets % 20 == 0) [self emit:@{@"kind":@"audio", @"packets":@(packets), @"seconds":@(packets * 0.05), @"rms":@(rms), @"missing":@(missing), @"errors":@(errors)}];
-            if (errors > 10 && !packets) [self complete:@"Could not decode glasses audio. Reconnect the glasses and retry."];
+            if (errors > 10 && !packets) [self complete:FaceclawLocalized(@"Could not decode glasses audio. Reconnect the glasses and retry.")];
         });
     }});
 }
@@ -282,12 +283,12 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
         if (self.generation != generation) return;
         if (!pcmOutput) { [request endAudio]; return; }
         // Drained chunks are already queued for pcmHandler; "ended" follows them.
-        dispatch_async(dispatch_get_main_queue(), ^{ if (self.generation == generation) [self complete:@"Ready to send"]; });
+        dispatch_async(dispatch_get_main_queue(), ^{ if (self.generation == generation) [self complete:FaceclawLocalized(@"Ready to send")]; });
     });
     __weak FaceclawSpeech *weakSelf = self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 8 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
         FaceclawSpeech *owner = weakSelf;
-        if (owner && owner.generation == generation) [owner complete:@"Ready to send"];
+        if (owner && owner.generation == generation) [owner complete:FaceclawLocalized(@"Ready to send")];
     });
 }
 - (void)complete:(NSString *)status {

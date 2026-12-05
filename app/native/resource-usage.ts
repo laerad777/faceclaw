@@ -1,4 +1,5 @@
 import { formatMb, kbToMb, type ResourceSample } from "./resource-usage-types";
+import { trFormat } from "../i18n/ko";
 
 export * from "./resource-usage-types";
 
@@ -21,8 +22,8 @@ export function sampleResourceUsage(): ResourceSample {
     memoryMb: [kbToMb(Number(raw[2])), kbToMb(Number(raw[3])), kbToMb(Number(raw[4]))],
     threads: Number(raw[6]),
     status: [
-      peakRssMb > 0 ? `peak RSS ${formatMb(peakRssMb)}` : "",
-      `Java heap ${formatMb(javaCommittedMb)} committed`,
+      peakRssMb > 0 ? trFormat("peak RSS {0}", formatMb(peakRssMb)) : "",
+      trFormat("Java heap {0} committed", formatMb(javaCommittedMb)),
     ].filter(Boolean).join(" · "),
   };
 }

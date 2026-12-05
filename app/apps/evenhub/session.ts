@@ -82,6 +82,7 @@ import {
 import { parseWindowIcon, WindowIconRenderer } from "./window-icon";
 import { availableFontFamilies, containerFace, measureContainerText } from "./fonts";
 import { parseFontSpec } from "./font-spec";
+import { tr, trFormat } from "../../i18n/ko";
 
 
 /**
@@ -561,9 +562,9 @@ export class EvenHubSession implements EvenHubMicClient, EvenHubImuClient, EvenH
     if (this.loadError || !this.pageCreated || !this.page) {
       const image = new GrayImage(size.width, size.height, 0);
       const font = EvenHubFont.get();
-      font.drawText(image, 16, 16, `${this.loadError ? 'Could not run' : 'Loading'} ${this.manifest.name}...`, 255);
+      font.drawText(image, 16, 16, this.loadError ? trFormat("Could not run {0}...", this.manifest.name) : trFormat("Loading {0}...", this.manifest.name), 255);
       font.drawTextWrapped(image, 16, 16 + 2 * font.lineHeight, Math.max(1, size.width - 32),
-        this.loadError || "(waiting for the app to build its page)", 120);
+        this.loadError || tr("(waiting for the app to build its page)"), 120);
       return image;
     }
     return compositePage(this.page, size, focused);

@@ -90,9 +90,10 @@ function partial(name, values) {
  * whose app/ sources run; `language` is the stored ui.language ("ko"/"en",
  * or null for unset, the fork's Korean default); `settings` are more stored
  * [key, value] pairs; `overrides` adds or replaces host ports of app modules
- * (e.g. "native/font-renderer").
+ * (e.g. "native/font-renderer"); `globals` adds or replaces sandbox globals
+ * (e.g. NativeScript's `global` with isIOS).
  */
-function createEnv(root, { language = null, settings = [], overrides: extraOverrides = {} } = {}) {
+function createEnv(root, { language = null, settings = [], overrides: extraOverrides = {}, globals = {} } = {}) {
   // Celsius, as a Korean wearer sets it (the app's default unit is Fahrenheit).
   const store = new Map([['display.temperatureUnit', 'celsius'], ...(language ? [['ui.language', language]] : []), ...settings]);
   const listeners = [];
@@ -137,7 +138,7 @@ function createEnv(root, { language = null, settings = [], overrides: extraOverr
     'native/weather': partial('weather', { weatherBridge: { snapshot: () => SAMPLE_WEATHER } }),
   };
   Object.assign(overrides, extraOverrides);
-  load = createAppLoader({ root, overrides, globals: { Date: PreviewDate }, mocks: { '@nativescript/core': core } });
+  load = createAppLoader({ root, overrides, globals: { Date: PreviewDate, ...globals }, mocks: { '@nativescript/core': core } });
   const { BdfFont } = load('app/graphics/bdffont.ts');
   const face = (file) => BdfFont.parse(fs.readFileSync(path.join(appDir, 'fonts/terminus', file), 'utf8'));
   const small = face('ter-u16n.bdf');
@@ -251,25 +252,26 @@ function renderSettings(env, { section = null, openRight = false } = {}) {
  * real LayerStack the size of the window (the shell's is the whole screen,
  * with the window's rect handed in), moved up to Screen brightness as in the
  * design. `closeable: false` is the launcher, which Close window cannot
- * close. `planes` are the surfaces the shell would send.
+ * close. `screen` and `windowRect` put it on a whole display, as the shell
+ * does (default: the window alone). `planes` are the surfaces the shell would send.
  */
-function renderRingMenu(env, { closeable = true } = {}) {
+function renderRingMenu(env, { closeable = true, screen = { width: WINDOW_WIDTH, height: WINDOW_HEIGHT }, windowRect = { x: 0, y: 0, ...screen } } = {}) {
   const { openRingMenu } = env.load('app/ui/fork-hud/ring-menu.ts');
   const { LayerStack } = env.load('app/ui/layers.ts');
   const { GrayImage } = env.load('app/graphics/image.ts');
   const { flattenPlanes } = env.load('app/graphics/plane.ts');
   const runs = [];
-  const base = { paint: () => new GrayImage(WINDOW_WIDTH, WINDOW_HEIGHT, 0), handleInput() {} };
-  const stack = new LayerStack(base, inert('actions'), { width: WINDOW_WIDTH, height: WINDOW_HEIGHT });
+  const base = { paint: () => new GrayImage(screen.width, screen.height, 0), handleInput() {} };
+  const stack = new LayerStack(base, inert('actions'), screen);
   const layer = openRingMenu(stack, {
     voiceInput: () => runs.push('voice'), closeWindow: closeable ? () => runs.push('close') : null,
     openSettings: () => runs.push('settings'),
-    batteries: () => SAMPLE_BATTERY, windowRect: () => ({ x: 0, y: 0, width: WINDOW_WIDTH, height: WINDOW_HEIGHT }),
+    batteries: () => SAMPLE_BATTERY, windowRect: () => windowRect,
     onClosed: () => runs.push('closed'),
   });
   const input = (type) => stack.handleInput({ type, timestampMs: 0, source: 'ring' });
   input('scroll-up');
-  const paint = () => { const planes = stack.paint(); return { planes, image: flattenPlanes(planes, { width: WINDOW_WIDTH, height: WINDOW_HEIGHT }) }; };
+  const paint = () => { const planes = stack.paint(); return { planes, image: flattenPlanes(planes, screen) }; };
   return { ...paint(), paint, layer, stack, input, runs };
 }
 

@@ -3,6 +3,7 @@
  * ssh.ios.ts): the types the app uses and the decoding of the Go
  * transport's events (native/ssh/faceclawssh.go, Listener).
  */
+import { tr, trFormat } from "../i18n/ko";
 
 /** Where and as whom to connect. */
 export type SshEndpoint = {
@@ -123,7 +124,7 @@ export function dispatchSshEvent(listener: SshChannelListener, kind: string, pay
       listener.onFailure(
         failure && typeof failure.kind === "string"
           ? failure
-          : { kind: "internal", message: `bad failure payload: ${payload}` },
+          : { kind: "internal", message: trFormat("bad failure payload: {0}", payload) },
       );
       return;
     }
@@ -142,11 +143,11 @@ function parseJson(text: string): any {
 export function describeSshFailure(failure: SshFailure): string {
   switch (failure.kind) {
     case "hostkey-unknown":
-      return "Host key not yet trusted.";
+      return tr("Host key not yet trusted.");
     case "hostkey-mismatch":
-      return "HOST KEY CHANGED; refusing to connect.";
+      return tr("HOST KEY CHANGED; refusing to connect.");
     case "auth":
-      return failure.message || "Authentication failed.";
+      return failure.message || tr("Authentication failed.");
     default:
       return failure.message || failure.kind;
   }

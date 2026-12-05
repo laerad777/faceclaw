@@ -44,6 +44,7 @@ import {
 import { shell, type AssistantActivityEvent } from "../ui/shell/shell";
 import { voiceActivity } from "../ui/shell/voice-activity";
 import { FACECLAW_VERSION } from "../version";
+import { tr, trFormat } from "../i18n/ko";
 
 /** Protocol revision carried in the state item; bump on incompatible changes. */
 export const WEAR_PROTOCOL_VERSION = 1;
@@ -331,7 +332,8 @@ export class WearRemote {
 
   private async handleMessage(message: WearMessage): Promise<void> {
     const seq = readNumber(message.payload.seq, 0);
-    const ack = (ok: boolean, text = "") => wearBridge.sendAck(message.nodeId, seq, ok, text);
+    // The watch shows the text as sent, so it goes out in the app's language.
+    const ack = (ok: boolean, text = "") => wearBridge.sendAck(message.nodeId, seq, ok, tr(text));
 
     if (message.path === WEAR_PATHS.stateRequest) {
       this.publishNow(true);
@@ -396,7 +398,7 @@ export class WearRemote {
         }
         const window = shell.foregroundWindow();
         if (!window?.receiveTextInput) {
-          ack(false, `${window ? window.title : "The current app"} does not accept typed text.`);
+          ack(false, trFormat("{0} does not accept typed text.", window ? window.title : tr("The current app")));
           return;
         }
         if (!shell.isScreenOn()) shell.wake("window");
@@ -406,14 +408,14 @@ export class WearRemote {
         return;
       }
       default:
-        ack(false, `Unknown message: ${message.path}`);
+        ack(false, trFormat("Unknown message: {0}", message.path));
     }
   }
 
   private async handleInput(payload: Record<string, unknown>, ack: (ok: boolean, text?: string) => void): Promise<void> {
     const gesture = String(payload.gesture ?? "");
     if (!(INPUT_KINDS as readonly string[]).includes(gesture)) {
-      ack(false, `Unknown gesture: ${gesture}`);
+      ack(false, trFormat("Unknown gesture: {0}", gesture));
       return;
     }
     const kind = gesture as WearRemoteInputKind;
@@ -434,7 +436,7 @@ export class WearRemote {
   private async handleCommand(payload: Record<string, unknown>, ack: (ok: boolean, text?: string) => void): Promise<void> {
     const command = String(payload.command ?? "");
     if (!(COMMANDS as readonly string[]).includes(command)) {
-      ack(false, `Unknown command: ${command}`);
+      ack(false, trFormat("Unknown command: {0}", command));
       return;
     }
     const state = this.host.getState();
@@ -477,13 +479,13 @@ export class WearRemote {
         const appId = String(payload.appId ?? "").trim();
         const app = this.listApps().find((entry) => entry.appId === appId);
         if (!app) {
-          ack(false, `Unknown app: ${appId}`);
+          ack(false, trFormat("Unknown app: {0}", appId));
           return;
         }
         shell.wake("window");
         await this.host.launchApp(appId);
         this.schedulePublish();
-        ack(true, `Opened ${app.title}.`);
+        ack(true, trFormat("Opened {0}.", app.title));
         return;
       }
       case "focus-window": {
@@ -508,13 +510,13 @@ export class WearRemote {
           return;
         }
         if (!window.closeable) {
-          ack(false, `${window.title} cannot be closed.`);
+          ack(false, trFormat("{0} cannot be closed.", window.title));
           return;
         }
         shell.closeWindow(windowId);
         this.host.requestShellRender();
         this.schedulePublish();
-        ack(true, `Closed ${window.title}.`);
+        ack(true, trFormat("Closed {0}.", window.title));
         return;
       }
       case "sidebar":
@@ -559,7 +561,7 @@ export class WearRemote {
         ack(true, shell.closeAssistant() ? "" : "The assistant was not open.");
         return;
       default:
-        ack(false, `Unhandled command: ${command}`);
+        ack(false, trFormat("Unhandled command: {0}", command));
     }
   }
 

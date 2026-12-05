@@ -1,4 +1,5 @@
 #import "FaceclawLoopbackRedirect.h"
+#import "FaceclawLocalization.h"
 #import <arpa/inet.h>
 #import <errno.h>
 #import <fcntl.h>
@@ -9,11 +10,14 @@
 /** Request heads beyond this are not a browser's redirect; stop reading. */
 static const NSUInteger kMaxRequestBytes = 16384;
 
-static NSString *const kDonePage =
-    @"<!doctype html><html><head><meta charset=\"utf-8\">"
-    @"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Faceclaw</title></head>"
-    @"<body style=\"font-family: -apple-system, sans-serif; text-align: center; padding: 64px 24px\">"
-    @"<h2>Signed in</h2><p>You can return to Faceclaw.</p></body></html>";
+/** The page the browser shows once the sign-in redirect arrived, in the app's UI language. */
+static NSString *DonePage(void) {
+    return [NSString stringWithFormat:
+        @"<!doctype html><html><head><meta charset=\"utf-8\">"
+        @"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Faceclaw</title></head>"
+        @"<body style=\"font-family: -apple-system, sans-serif; text-align: center; padding: 64px 24px\">"
+        @"<h2>%@</h2><p>%@</p></body></html>", FaceclawLocalized(@"Signed in"), FaceclawLocalized(@"You can return to Faceclaw.")];
+}
 
 @interface FaceclawLoopbackRedirect ()
 @property(nonatomic, strong) dispatch_queue_t queue;
@@ -36,9 +40,9 @@ static NSString *const kDonePage =
 
 - (NSString *)startOnPort:(NSInteger)port path:(NSString *)path {
     [self stop];
-    if (port <= 0 || port > 65535 || ![path hasPrefix:@"/"]) return @"Invalid redirect address";
+    if (port <= 0 || port > 65535 || ![path hasPrefix:@"/"]) return FaceclawLocalized(@"Invalid redirect address");
     int fd = socket(AF_INET, SOCK_STREAM, 0);
-    if (fd < 0) return [NSString stringWithFormat:@"Could not open a socket (errno %d)", errno];
+    if (fd < 0) return [NSString stringWithFormat:FaceclawLocalized(@"Could not open a socket (errno %d)"), errno];
     int yes = 1;
     setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
     struct sockaddr_in address = {0};
@@ -50,8 +54,8 @@ static NSString *const kDonePage =
         int error = errno;
         close(fd);
         return error == EADDRINUSE
-            ? [NSString stringWithFormat:@"Another app is using port %ld; close it and try again", (long)port]
-            : [NSString stringWithFormat:@"Could not listen on port %ld (errno %d)", (long)port, error];
+            ? [NSString stringWithFormat:FaceclawLocalized(@"Another app is using port %ld; close it and try again"), (long)port]
+            : [NSString stringWithFormat:FaceclawLocalized(@"Could not listen on port %ld (errno %d)"), (long)port, error];
     }
     fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK);
     self.port = port;
@@ -99,7 +103,7 @@ static NSString *const kDonePage =
     NSArray<NSString *> *requestLine = [[text componentsSeparatedByString:@"\r\n"].firstObject componentsSeparatedByString:@" "];
     NSString *target = requestLine.count >= 3 && [requestLine[0] isEqualToString:@"GET"] ? requestLine[1] : nil;
     BOOL matched = target && [[target componentsSeparatedByString:@"?"].firstObject isEqualToString:self.path];
-    [self respond:client status:matched ? @"200 OK" : @"404 Not Found" body:matched ? kDonePage : @"Not found"];
+    [self respond:client status:matched ? @"200 OK" : @"404 Not Found" body:matched ? DonePage() : @"Not found"];
     close(client);
     if (!matched) return;
 

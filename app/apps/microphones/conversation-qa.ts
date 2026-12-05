@@ -1,5 +1,6 @@
 import { Utils } from "@nativescript/core";
 
+import { tr, trFormat } from "../../i18n/ko";
 import { isLocalModelReady, streamLocalModel } from "../../native/local-llm";
 import type { LlmStreamHandle } from "../../assistant/llm-protocol";
 import { parseConversationQuery } from "../../phone-ui/conversation-search";
@@ -211,11 +212,14 @@ function buildContext(question: string): { context: string; note: string } {
   }
 
   const context = `${header}${EXCERPTS_HEADING}${excerptLines.join("\n") || "(no matching lines)"}`;
-  const note =
-    `${sessions.length} conversation${sessions.length === 1 ? "" : "s"}, ` +
-    `${segments.length} transcript line${segments.length === 1 ? "" : "s"} consulted` +
-    (terms.length ? ` (keywords: ${terms.join(", ")})` : "") +
-    (truncated ? "; context truncated to fit the on-device model" : "");
+  const note = trFormat(
+    sessions.length === 1
+      ? segments.length === 1 ? "{0} conversation, {1} transcript line consulted" : "{0} conversation, {1} transcript lines consulted"
+      : segments.length === 1 ? "{0} conversations, {1} transcript line consulted" : "{0} conversations, {1} transcript lines consulted",
+    sessions.length,
+    segments.length,
+  ) + (terms.length ? trFormat(" (keywords: {0})", terms.join(", ")) : "")
+    + (truncated ? tr("; context truncated to fit the on-device model") : "");
   return { context, note };
 }
 
@@ -232,7 +236,7 @@ export function askConversations(
     setTimeout(
       () =>
         callbacks.onError(
-          "The on-phone model isn't downloaded yet — enable it under Settings > Assistant on the glasses.",
+          tr("The on-phone model isn't downloaded yet — enable it under Settings > Assistant on the glasses."),
         ),
       0,
     );
@@ -242,7 +246,7 @@ export function askConversations(
   try {
     context = buildContext(question);
   } catch (error) {
-    setTimeout(() => callbacks.onError(`Could not read the conversation store: ${String(error)}`), 0);
+    setTimeout(() => callbacks.onError(trFormat("Could not read the conversation store: {0}", String(error))), 0);
     return { cancel: () => {} };
   }
   return streamLocalModel({
@@ -265,6 +269,6 @@ export function askConversations(
     maxTokens: 400,
     onTextDelta: (_delta, textSoFar) => callbacks.onDelta?.(textSoFar),
     onDone: (result) => callbacks.onDone(result.text.trim(), context.note),
-    onError: (message) => callbacks.onError(message),
+    onError: (message) => callbacks.onError(tr(message)),
   });
 }

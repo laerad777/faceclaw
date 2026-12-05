@@ -133,6 +133,7 @@ function loadRemote({ phase = 'disconnected', preview = false, now = 1_800_000_0
       '../ui/shell/shell': { shell },
       '../ui/shell/voice-activity': { voiceActivity: { subscribe() {}, isActive: () => false } },
       '../version': { FACECLAW_VERSION: 'test' },
+      '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     })[id] ?? {},
   });
   const remote = new WearRemote({

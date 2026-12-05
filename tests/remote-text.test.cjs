@@ -13,7 +13,7 @@ function evaluate(source, context) {
   }).outputText, context);
 }
 test('CLI text and text -n reach the real terminal client with exactly one Enter or none', async () => {
-  const sent = [], native = { exports: {}, require: () => ({}), global: { isIOS: true }, NSUTF8StringEncoding: 4,
+  const sent = [], native = { exports: {}, require: id => (id === '../i18n/ko' ? require('./helpers/i18n.cjs').englishCopy : {}), global: { isIOS: true }, NSUTF8StringEncoding: 4,
     NSString: { stringWithString: text => ({ lengthOfBytesUsingEncoding: () => Buffer.byteLength(text),
       dataUsingEncoding: () => ({ base64EncodedStringWithOptions: () => Buffer.from(text).toString('base64') }) }) } };
   evaluate(fs.readFileSync('app/native/g2mirror-client.ts', 'utf8'), native);

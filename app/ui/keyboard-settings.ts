@@ -5,6 +5,7 @@ import { keyboardService } from "../g2/keyboard/service";
 import { ConfigSettingString, textSettingMenuItem } from "./dashboard-settings";
 import type { LayerContext } from "./layers";
 import { drawRightValueMenuItem, MenuLayer, type MenuItem } from "./menu";
+import { tr, trFormat } from "../i18n/ko";
 
 /**
  * Settings > Keyboard: pairing a Bluetooth keyboard with the glasses (the
@@ -34,25 +35,25 @@ function advertLabel(advert: KeyboardAdvert): string {
 
 /** One line saying where the keyboard stands, for the Settings row and the menu's first row. */
 export function keyboardStatusText(snapshot: KeyboardBridgeSnapshot): string {
-  const name = snapshot.activeName || snapshot.saved?.name || "keyboard";
+  const name = snapshot.activeName || snapshot.saved?.name || tr("keyboard");
   switch (snapshot.state) {
     case "unavailable":
-      return snapshot.saved ? "Glasses not connected" : "Not set up";
+      return snapshot.saved ? tr("Glasses not connected") : tr("Not set up");
     case "scanning":
-      return "Scanning...";
+      return tr("Scanning...");
     case "connecting":
-      return `Connecting to ${name}...`;
+      return trFormat("Connecting to {0}...", name);
     case "pairing":
-      return `Pairing with ${name}...`;
+      return trFormat("Pairing with {0}...", name);
     case "configuring":
-      return `Setting up ${name}...`;
+      return trFormat("Setting up {0}...", name);
     case "connected":
-      return `Connected: ${name}`;
+      return trFormat("Connected: {0}", name);
     case "error":
-      return snapshot.error || "Failed";
+      return tr(snapshot.error || "Failed");
     default:
-      if (snapshot.waiting) return `Waiting for ${name}`;
-      return snapshot.saved ? `${name} (disconnected)` : "Not set up";
+      if (snapshot.waiting) return trFormat("Waiting for {0}", name);
+      return snapshot.saved ? trFormat("{0} (disconnected)", name) : tr("Not set up");
   }
 }
 
@@ -131,15 +132,15 @@ class KeyboardSettingsLayer extends MenuLayer {
 
     if (snapshot.state === "unavailable") {
       rows.push(info("Connect G2 glasses to pair one."));
-      if (snapshot.saved) rows.push({ label: `Forget ${snapshot.saved.name || "keyboard"}`, onSelect: () => this.run(() => bridge.forget()) });
+      if (snapshot.saved) rows.push({ label: trFormat("Forget {0}", snapshot.saved.name || tr("keyboard")), onSelect: () => this.run(() => bridge.forget()) });
     } else if (snapshot.pairing) {
       const pairing = snapshot.pairing;
       shape = `pairing:${pairing.kind}`;
       if (pairing.kind === "display") {
-        rows.push(info(`Type ${sixDigits(pairing.pin)} on the keyboard,`), info("then press Enter."));
+        rows.push(info(trFormat("Type {0} on the keyboard,", sixDigits(pairing.pin))), info("then press Enter."));
       } else if (pairing.kind === "compare") {
         rows.push(
-          info(`Does the keyboard show ${sixDigits(pairing.value)}?`),
+          info(trFormat("Does the keyboard show {0}?", sixDigits(pairing.value))),
           { label: "Yes, pair", onSelect: () => this.run(() => bridge.answerCompare(true)) },
           { label: "No", onSelect: () => this.run(() => bridge.answerCompare(false)) },
         );
@@ -177,7 +178,9 @@ class KeyboardSettingsLayer extends MenuLayer {
       if (others.length && this.showOthers) rows.push(...others.map(pick));
       else if (others.length) {
         rows.push({
-          label: `Show ${others.length} other device${others.length === 1 ? "" : "s"}`,
+          label: others.length === 1
+            ? trFormat("Show {0} other device", others.length)
+            : trFormat("Show {0} other devices", others.length),
           onSelect: (ctx) => {
             this.showOthers = true;
             this.updateRows();
@@ -187,7 +190,7 @@ class KeyboardSettingsLayer extends MenuLayer {
       }
       if (snapshot.state !== "scanning") rows.push(scanRow("Scan again"));
       if (snapshot.saved && snapshot.state !== "scanning") {
-        rows.push({ label: `Reconnect ${snapshot.saved.name || "keyboard"}`, disabled: snapshot.busy, onSelect: () => this.run(() => bridge.reconnect()) });
+        rows.push({ label: trFormat("Reconnect {0}", snapshot.saved.name || tr("keyboard")), disabled: snapshot.busy, onSelect: () => this.run(() => bridge.reconnect()) });
       }
     } else if (snapshot.state === "connected") {
       rows.push(

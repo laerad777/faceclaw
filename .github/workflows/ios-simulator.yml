@@ -83,6 +83,9 @@ jobs:
       - name: Install NativeScript CLI
         run: npm install --global nativescript@9
 
+      - name: Test localized resources in the generated Xcode project
+        run: node --test scripts/test-ios-localized-resources.cjs
+
       - name: Select Xcode
         run: |
           set -euo pipefail
@@ -144,14 +147,24 @@ jobs:
         if: success()
         run: |
           set -euo pipefail
-          app="$(find platforms/ios/build -type d -name 'faceclaw.app' -path '*iphonesimulator*' | head -n 1)"
-          if [[ -z "${app}" ]]; then
-            app="$(find platforms/ios -type d -name '*.app' | head -n 1)"
-          fi
-          if [[ -z "${app}" ]]; then
-            echo "::error::No simulator .app was produced"
-            find platforms/ios -maxdepth 4 -type d | head -n 80
+          shopt -s nullglob
+          apps=(platforms/ios/build/*-iphonesimulator/*.app)
+          if [[ "${#apps[@]}" != 1 ]]; then
+            echo "::error::Expected one simulator .app, found ${#apps[@]}"
             exit 1
+          fi
+          app="${apps[0]}"
+          # Xcode may compile the source .strings files to a binary plist.
+          plutil -lint "${app}/en.lproj/InfoPlist.strings" "${app}/ko.lproj/InfoPlist.strings"
+          plutil -extract NSBluetoothAlwaysUsageDescription raw -o - "${app}/ko.lproj/InfoPlist.strings"
+          native_strings="${app}/ko.lproj/FaceclawNative.strings"
+          test -f "$native_strings"
+          plutil -lint "$native_strings"
+          native_korean="$(plutil -extract 'Scan app QR code' raw -o - "$native_strings")"
+          printf 'Scan app QR code (ko): %s\n' "$native_korean"
+          test "$native_korean" = '앱 QR 코드 스캔'
+          if [[ -f App_Resources/iOS/en.lproj/FaceclawNative.strings ]]; then
+            plutil -lint "${app}/en.lproj/FaceclawNative.strings"
           fi
           mkdir -p ci-artifacts
           # ditto keeps the bundle, symlinks, and extended attributes.

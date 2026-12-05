@@ -1,8 +1,6 @@
-/**
- * Which day an event is listed under, and how a multi-day span reads. Pure (no
- * native or UI imports) so it can be unit-tested.
- */
+/** Which day an event is listed under, and how a multi-day span reads. */
 import { MONTH_ABBREVIATIONS, WEEKDAY_ABBREVIATIONS } from "../../util/date-util";
+import { koreanDate, tr, trFormat, uiLanguage } from "../../i18n/ko";
 
 export type DayEvent = { startMs: number; endMs: number; allDay: boolean };
 
@@ -45,6 +43,7 @@ export function spansDays(event: DayEvent): boolean {
 export function spanLabel(event: DayEvent): string {
   const start = new Date(event.startMs);
   const last = new Date(lastMomentMs(event));
+  if (uiLanguage() === "ko") return `${koreanDate(start, "short")} - ${koreanDate(last, "short")}`;
   const day = (date: Date) => `${WEEKDAY_ABBREVIATIONS[date.getDay()]} ${date.getDate()}`;
   return start.getMonth() === last.getMonth() && start.getFullYear() === last.getFullYear()
     ? `${day(start)} – ${day(last)} ${MONTH_ABBREVIATIONS[last.getMonth()]}`
@@ -61,6 +60,11 @@ export function endTimeLabel(event: DayEvent, fromMs: number, formatTime: (times
   const time = formatTime(event.endMs);
   if (midnight(lastMomentMs(event)) <= midnight(fromMs)) return time;
   const end = new Date(event.endMs);
+  if (uiLanguage() === "ko") {
+    return daysBetween(fromMs, event.endMs) < 7
+      ? `${tr(WEEKDAY_ABBREVIATIONS[end.getDay()]!)} ${time}`
+      : `${koreanDate(end, "short")} ${time}`;
+  }
   return daysBetween(fromMs, event.endMs) < 7
     ? `${WEEKDAY_ABBREVIATIONS[end.getDay()]} ${time}`
     : `${end.getDate()} ${MONTH_ABBREVIATIONS[end.getMonth()]} ${time}`;
@@ -74,5 +78,5 @@ export function endTimeLabel(event: DayEvent, fromMs: number, formatTime: (times
  */
 export function carriedOverLabel(event: DayEvent, nowMs: number, formatTime: (timestampMs: number) => string): string | null {
   if (event.allDay || listingDayMs(event, nowMs) <= midnight(event.startMs)) return null;
-  return `Until ${endTimeLabel(event, nowMs, formatTime)}`;
+  return trFormat("Until {0}", endTimeLabel(event, nowMs, formatTime));
 }

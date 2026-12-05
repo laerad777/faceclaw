@@ -1,0 +1,16 @@
+[
+  ["app/apps/navigate/navigate-app.worker.ts","Arrived at {0}."],
+  ["app/apps/navigate/navigate-app.worker.ts","Destination to search for, e.g. 'Golden Gate Park' or '410 Townsend St'."],
+  ["app/apps/navigate/navigate-app.worker.ts","ETA {0}."],
+  ["app/apps/navigate/navigate-app.worker.ts","Get the current navigation status: next maneuver, distance to it, remaining distance/time, and ETA."],
+  ["app/apps/navigate/navigate-app.worker.ts","Navigating to {0}; waiting for a GPS fix."],
+  ["app/apps/navigate/navigate-app.worker.ts","Navigation is not active."],
+  ["app/apps/navigate/navigate-app.worker.ts","Next: {0} in {1}. "],
+  ["app/apps/navigate/navigate-app.worker.ts","Other matches: {0}. Call start_route with a more specific query to pick one of these instead."],
+  ["app/apps/navigate/navigate-app.worker.ts","Showing the map around your current location. No destination set."],
+  ["app/apps/navigate/navigate-app.worker.ts","Start turn-by-turn navigation to a destination. Give the destination as free text (a place name, business, or address); it is resolved near the user's current location. The name of one of the user's saved destinations (e.g. 'home', 'work') is used directly. Returns the resolved destination, distance, and estimated time. If the wrong place was picked, call again with a more specific query."],
+  ["app/apps/navigate/navigate-app.worker.ts","Stop the current navigation session."],
+  ["app/apps/navigate/navigate-app.worker.ts","Travel mode (default driving)."],
+  ["app/apps/navigate/navigate-app.worker.ts","{0} and {1} remaining; "],
+  ["app/apps/navigate/navigate-app.worker.ts","{0} ft"]
+]

@@ -2,6 +2,7 @@ import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { truncateText, truncateLeft } from "../../graphics/textwrap";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { renderIcon, type IconName } from "../../graphics/icons";
+import { tr, trFormat, uiLanguage } from "../../i18n/ko";
 import { type MenuItem } from "../../ui/menu";
 import { Menu, type MenuDrawArgs } from "../../ui/menu-core";
 import { IconGrid, iconGridIconSize } from "../../ui/icon-grid";
@@ -44,7 +45,7 @@ export const filesViewModeSetting = new ConfigSettingEnum<FilesViewMode>({
   storageKey: "files.viewMode",
   defaultValue: "icons",
   values: ["icons", "list"],
-  formatValue: (value) => (value === "icons" ? "Icons" : "List"),
+  formatValue: (value) => tr(value === "icons" ? "Icons" : "List"),
 });
 
 // Bookmarked paths, in bookmarking order, stored as a JSON string array.
@@ -163,9 +164,11 @@ export class FileBrowserLayer implements Layer {
     const rowsWidth = Math.max(0, width - padding.left - padding.right);
 
     const titleX = rowsX + HEADER_INSET_X;
-    image.drawText(font, titleX, padding.top, "Files", 220);
-    const pathLabel = this.location === null ? "Places" : this.location;
-    const pathX = titleX + font.measureText("Files") + HEADER_PATH_GAP;
+    const title = tr("Files");
+    image.drawText(font, titleX, padding.top, title, 220);
+    // "Places" in the calculator means precision, not file locations.
+    const pathLabel = this.location ?? tr(uiLanguage() === "ko" ? "File locations" : "Places");
+    const pathX = titleX + font.measureText(title) + HEADER_PATH_GAP;
     image.drawText(font, pathX, padding.top, truncateLeft(font, pathLabel, rowsX + rowsWidth - HEADER_INSET_X - pathX), 130);
 
     // The header stays put and the rows scroll under it, as far as the
@@ -247,7 +250,7 @@ export class FileBrowserLayer implements Layer {
       const path = target.entry.path;
       const name = truncateChars(target.entry.name || path, 24);
       items.push({
-        label: isBookmarked(path) ? `Remove bookmark: ${name}` : `Bookmark: ${name}`,
+        label: trFormat(isBookmarked(path) ? "Remove bookmark: {0}" : "Bookmark: {0}", name),
         onSelect: (ctx) => {
           toggleBookmark(path);
           this.listMenu.setItems(this.flatRows());
@@ -353,12 +356,12 @@ export class FileBrowserLayer implements Layer {
       // Only on Places: without All Files access some folders (e.g. Download)
       // may still be readable, and the prompt shouldn't crowd their listings.
       if (!hasAllFilesAccess()) {
-        rows.push({ kind: "grant", label: "Grant file access (opens phone Settings)" });
+        rows.push({ kind: "grant", label: tr("Grant file access (opens phone Settings)") });
       }
       for (const path of getBookmarkedPaths()) {
         rows.push(this.bookmarkItem(path));
       }
-      rows.push(this.placeItem(global.isIOS ? "Faceclaw documents" : "Internal storage", externalStorageRootPath()));
+      rows.push(this.placeItem(tr(global.isIOS ? "Faceclaw documents" : "Internal storage"), externalStorageRootPath()));
       if (!global.isIOS) rows.push(this.placeItem("/", "/"));
       return rows;
     }
@@ -375,7 +378,7 @@ export class FileBrowserLayer implements Layer {
       });
     }
     if (!rows.some((row) => row.kind === "entry")) {
-      rows.push({ kind: "info", label: this.listingFailed ? "(unreadable directory)" : "(empty directory)" });
+      rows.push({ kind: "info", label: tr(this.listingFailed ? "(unreadable directory)" : "(empty directory)") });
     }
     return rows;
   }
@@ -399,7 +402,7 @@ export class FileBrowserLayer implements Layer {
       return {
         kind: "entry",
         entry: { name, path, isDirectory: false, sizeBytes: 0, modifiedMs: 0 },
-        label: `${name} (missing)`,
+        label: trFormat("{0} (missing)", name),
         icon: "file",
         supported: false,
         missing: true,

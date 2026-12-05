@@ -1,0 +1,19 @@
+[
+  ["app/apps/calculator/calculator-app.ts","Clear"],
+  ["app/apps/calculator/calculator-app.ts","Solve a maths problem stated in words or notation ('2x + 7 = 19', 'what is 15 percent of 240', 'is 91 prime', 'where does 11 first appear in pi', 'area of a circle with radius 3'). Do NOT work it out yourself first — hand the words over verbatim; the calculator answers exactly and shows the result on the glasses. Follow-ups like 'graph it' and 'explain it' act on the problem already standing."],
+  ["app/apps/calculator/calculator-app.ts","The problem or follow-up, exactly as asked."],
+  ["app/apps/calculator/math/advanced.ts","End"],
+  ["app/apps/calculator/math/advanced.ts","Places"],
+  ["app/apps/calculator/math/advanced.ts","gcd({0}, {1}) = {2}"],
+  ["app/apps/calculator/math/advanced.ts","lcm({0}, {1}) = {2}"],
+  ["app/apps/calculator/math/advanced.ts","{0} × {1} ≡ 1 (mod {2})."],
+  ["app/apps/calculator/math/advanced.ts","{0}⁻¹ ≡ {1} (mod {2})"],
+  ["app/apps/calculator/math/constant-digits.ts","phi"],
+  ["app/apps/calculator/math/constant-digits.ts","pi"],
+  ["app/apps/calculator/math/constant-digits.ts","sqrt2"],
+  ["app/apps/calculator/math/constant-digits.ts","sqrt3"],
+  ["app/apps/calculator/math/constant-digits.ts","sqrt5"],
+  ["app/apps/calculator/math/geometry.ts","Volume"],
+  ["app/apps/calculator/math/normalizer.ts","log"],
+  ["app/apps/calculator/math/normalizer.ts","sqrt"]
+]

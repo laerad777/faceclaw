@@ -5,6 +5,7 @@ import type { InputEvent } from "../../ui/gestures";
 import { addInputListener, InputEventLog, inputTimestamp } from "../../ui/input-monitor";
 import type { Layer, LayerContext } from "../../ui/layers";
 import { drawListScrollbar, type MenuItem } from "../../ui/menu";
+import { tr, trFormat } from "../../i18n/ko";
 
 /** Room the log's rows keep free on the right for the scrollbar, and the bar's own width. */
 const SCROLLBAR_GUTTER = 6;
@@ -70,10 +71,10 @@ export class InputEventsLayer implements Layer {
     const listBottom = footerY - FOOTER_GAP;
     // The rows stop short of the scrollbar, which keeps inside the padding.
     const rowsRight = right - SCROLLBAR_GUTTER;
-    image.drawText(font, left, top, "Input events", 230);
-    const status = `${this.log.paused ? "Paused" : "Live"}  ${this.log.count} events`;
+    image.drawText(font, left, top, tr("Input events"), 230);
+    const status = trFormat("{0}  {1} events", tr(this.log.paused ? "Paused" : "Live"), this.log.count);
     image.drawText(font, right - font.measureText(status), top, status, 180);
-    image.drawText(font, left, top + 20, this.phoneTime ? "Phone receive time | gap ms | source | event" : "Time (R=ring tick) | gap | source | event", 140);
+    image.drawText(font, left, top + 20, tr(this.phoneTime ? "Phone receive time | gap ms | source | event" : "Time (R=ring tick) | gap | source | event"), 140);
     const lineHeight = Math.max(18, font.lineHeight + 2);
     const rowHeight = lineHeight * 2 + 4;
     this.visibleRows = Math.max(1, Math.floor((listBottom - listTop) / rowHeight));
@@ -83,8 +84,8 @@ export class InputEventsLayer implements Layer {
     const sourceX = gapX + font.measureText("+99999") + 12;
     const eventX = sourceX + font.measureText("right-arm") + 12;
     if (!this.log.entries.length) {
-      image.drawText(font, left, listTop + 12, "Touch, tap, double-tap, hold, or swipe the ring.", 210);
-      image.drawText(font, left, listTop + 32, "Press arrives before an interpreted gesture.", 150);
+      image.drawText(font, left, listTop + 12, tr("Touch, tap, double-tap, hold, or swipe the ring."), 210);
+      image.drawText(font, left, listTop + 32, tr("Press arrives before an interpreted gesture."), 150);
     }
     for (const [index, entry] of this.log.entries.slice(this.scrollRow, this.scrollRow + this.visibleRows).entries()) {
       const { event } = entry;
@@ -94,7 +95,7 @@ export class InputEventsLayer implements Layer {
       const gap = gapMs === null ? "-" : `${gapMs >= 0 ? "+" : ""}${gapMs}`;
       const source = "source" in event ? event.source ?? "-" : "-";
       const label = (entry.filtered ? "*" : "") + (event.type === "unknown"
-        ? event.ringInput ? `ring type ${event.ringInput.type}` : `${event.kind} ${event.eventSource}/${event.eventType}`
+        ? event.ringInput ? trFormat("ring type {0}", event.ringInput.type) : `${event.kind} ${event.eventSource}/${event.eventType}`
         : event.type);
       image.drawText(font, timeX, y, ringTime ? `R${ringTime.tick}` : inputTimestamp(event.timestampMs), 170);
       image.drawText(font, gapX, y, truncateText(font, gap, sourceX - gapX - 4), 160);
@@ -103,7 +104,7 @@ export class InputEventsLayer implements Layer {
       if (event.ringInput) {
         const { type, aux, speed } = event.ringInput;
         // These are the original report bytes, not physical distance/speed units.
-        const details = `Raw ring: type ${type}   AUX ${aux}   speed ${speed}`;
+        const details = trFormat("Raw ring: type {0}   AUX {1}   speed {2}", type, aux, speed);
         image.drawText(font, timeX + DETAIL_INDENT, y + lineHeight,
           truncateText(font, details, rowsRight - timeX - 2 * DETAIL_INDENT), 170);
       }
@@ -113,7 +114,7 @@ export class InputEventsLayer implements Layer {
         this.scrollRow, this.visibleRows, this.log.entries.length);
     }
     image.drawText(font, left, footerY,
-      this.log.paused ? "Scroll: history   Tap-hold: controls" : "Unfiltered (*=dedup)  Tap-hold: controls", 140);
+      tr(this.log.paused ? "Scroll: history   Tap-hold: controls" : "Unfiltered (*=dedup)  Tap-hold: controls"), 140);
     return image;
   }
 

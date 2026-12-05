@@ -4,6 +4,7 @@ import { GrayImage, type UiFont } from "../../graphics/image";
 import { type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { MenuLayer, type MenuPageLayout } from "../../ui/menu";
+import { tr, trFormat } from "../../i18n/ko";
 
 /**
  * Unicode test: sample texts chosen to exercise text-rendering features that
@@ -201,7 +202,7 @@ export class UnicodeSampleLayer implements Layer {
     const left = padding.left;
     const textWidth = Math.max(0, width - padding.left - padding.right);
 
-    image.drawText(font, left, padding.top, truncateText(font, this.sample.label, textWidth), 220);
+    image.drawText(font, left, padding.top, truncateText(font, tr(this.sample.label), textWidth), 220);
     const noteY = padding.top + font.lineHeight;
     const noteLines = wrapText(font, this.sample.exercises, textWidth);
     for (let i = 0; i < noteLines.length; i++) {
@@ -220,7 +221,7 @@ export class UnicodeSampleLayer implements Layer {
     }
 
     const page = Math.floor(this.firstLine / this.pageStep()) + 1;
-    image.drawText(font, left, footerY, `Page ${page}/${this.pageCount(lines.length)}`, 110);
+    image.drawText(font, left, footerY, trFormat("Page {0}/{1}", page, this.pageCount(lines.length)), 110);
     const fontLabel = fontSelectionLabel(getUiFontSelection());
     image.drawText(font, width - padding.right - font.measureText(fontLabel), footerY, fontLabel, 110);
     return image;

@@ -1,4 +1,5 @@
 import type { LlmStreamHandle, LlmStreamOptions } from "../assistant/llm-protocol";
+import { tr } from "../i18n/ko";
 import { openSseRequest, type SseListener } from "./sse";
 
 /**
@@ -125,7 +126,7 @@ export function streamHermesChat(options: HermesStreamOptions): LlmStreamHandle 
 }
 
 function describeHttpError(code: number, body: string): string {
-  if (code === 401 || code === 403) return "Hermes: the API server rejected the key";
+  if (code === 401 || code === 403) return tr("Hermes: the API server rejected the key");
   let detail = "";
   try {
     detail = String(JSON.parse(body)?.error?.message ?? "");

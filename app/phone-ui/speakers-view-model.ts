@@ -2,6 +2,7 @@ import { Frame, Observable, action, alert, confirm, prompt } from "@nativescript
 
 import { speakerRegistry, type SpeakerProfile } from "../apps/microphones/speakers";
 import { formatDateTime } from "./conversation-format";
+import { tr, trFormat } from "../i18n/ko";
 
 /** One speaker row; tap handler rides on the item itself (see pairing-view-model). */
 export type SpeakerRowItem = {
@@ -9,6 +10,7 @@ export type SpeakerRowItem = {
   tag: string;
   tagVisibility: "visible" | "collapse";
   wearerVisibility: "visible" | "collapse";
+  wearerLabel: string;
   swatchColor: string;
   meta: string;
   onRowTap: () => void;
@@ -45,7 +47,7 @@ export class SpeakersViewModel extends Observable {
 
   reload(): void {
     if (!global.isAndroid) {
-      this.setRows([], "Speaker management is only available on Android.");
+      this.setRows([], tr("Speaker management is only available on Android."));
       return;
     }
     speakerRegistry.reload();
@@ -54,7 +56,7 @@ export class SpeakersViewModel extends Observable {
       profiles.map((profile) => this.toRowItem(profile)),
       profiles.length > 0
         ? ""
-        : "No speakers yet — voices are enrolled automatically while Captions + Save captions run in the Microphones app on the glasses.",
+        : tr("No speakers yet \u2014 voices are enrolled automatically while Captions + Save captions run in the Microphones app on the glasses."),
     );
   }
 
@@ -68,15 +70,16 @@ export class SpeakersViewModel extends Observable {
 
   private toRowItem(profile: SpeakerProfile): SpeakerRowItem {
     const metaParts: string[] = [];
-    if (profile.lastHeardAt > 0) metaParts.push(`Last heard ${formatDateTime(profile.lastHeardAt)}`);
-    metaParts.push(`${profile.segmentCount} lines`);
+    if (profile.lastHeardAt > 0) metaParts.push(trFormat("Last heard {0}", formatDateTime(profile.lastHeardAt)));
+    metaParts.push(trFormat("{0} lines", profile.segmentCount));
     return {
       name: profile.name,
       tag: profile.tag,
       tagVisibility: profile.tag ? "visible" : "collapse",
       wearerVisibility: profile.isWearer ? "visible" : "collapse",
+      wearerLabel: tr("my voice"),
       swatchColor: profile.color || "#90A4AE",
-      meta: metaParts.join(" · "),
+      meta: metaParts.join(tr(" \u00b7 ")),
       onRowTap: () => {
         void this.onSpeakerTap(profile.id);
       },
@@ -86,21 +89,25 @@ export class SpeakersViewModel extends Observable {
   private async onSpeakerTap(speakerId: number): Promise<void> {
     const profile = speakerRegistry.byId(speakerId);
     if (!profile) return;
+    const actions = [
+      "View insights",
+      "Rename",
+      "Set tag",
+      "Set color",
+      "Set as my voice",
+      "Merge into...",
+      "View conversations",
+      "Delete",
+    ];
+    const labels = actions.map((entry) => tr(entry));
     const choice = await action({
       title: profile.name,
-      cancelButtonText: "Cancel",
-      actions: [
-        "View insights",
-        "Rename",
-        "Set tag",
-        "Set color",
-        "Set as my voice",
-        "Merge into...",
-        "View conversations",
-        "Delete",
-      ],
+      cancelButtonText: tr("Cancel"),
+      actions: labels,
     });
-    switch (choice) {
+    switch (actions[labels.indexOf(choice)]) {
+      case undefined:
+        break;
       case "View insights":
         await this.viewInsights(profile);
         break;
@@ -135,33 +142,32 @@ export class SpeakersViewModel extends Observable {
   /** The contact's conversation memory: last heard, recap, action items, facts. */
   private async viewInsights(profile: SpeakerProfile): Promise<void> {
     const parts: string[] = [];
-    if (profile.lastHeardAt > 0) parts.push(`Last heard ${formatDateTime(profile.lastHeardAt)}.`);
-    if (profile.lastRecap) parts.push(`Last conversation: ${profile.lastRecap}`);
+    if (profile.lastHeardAt > 0) parts.push(trFormat("Last heard {0}.", formatDateTime(profile.lastHeardAt)));
+    if (profile.lastRecap) parts.push(trFormat("Last conversation: {0}", profile.lastRecap));
     if (profile.actionItems.length) {
-      parts.push(`Action items:\n${profile.actionItems.map((item) => `• ${item}`).join("\n")}`);
+      parts.push(trFormat("Action items:\n{0}", profile.actionItems.map((item) => trFormat("• {0}", item)).join("\n")));
     }
     if (profile.facts.length) {
-      parts.push(`Facts:\n${profile.facts.map((fact) => `• ${fact}`).join("\n")}`);
+      parts.push(trFormat("Facts:\n{0}", profile.facts.map((fact) => trFormat("• {0}", fact)).join("\n")));
     }
     if (!profile.lastRecap && !profile.actionItems.length && !profile.facts.length) {
       parts.push(
-        "No conversation insights yet — they are generated on-device when a captioned " +
-          "conversation with this person ends (requires the downloaded assistant model).",
+        tr("No conversation insights yet \u2014 they are generated on-device when a captioned conversation with this person ends (requires the downloaded assistant model)."),
       );
     }
     await alert({
       title: profile.name,
       message: parts.join("\n\n"),
-      okButtonText: "Close",
+      okButtonText: tr("Close"),
     });
   }
 
   private async renameSpeaker(profile: SpeakerProfile): Promise<void> {
     const result = await prompt({
-      title: "Rename speaker",
+      title: tr("Rename speaker"),
       defaultText: profile.name,
-      okButtonText: "Rename",
-      cancelButtonText: "Cancel",
+      okButtonText: tr("Rename"),
+      cancelButtonText: tr("Cancel"),
     });
     const name = result.result ? result.text.trim() : "";
     if (!name || name === profile.name) return;
@@ -171,11 +177,11 @@ export class SpeakersViewModel extends Observable {
 
   private async setSpeakerTag(profile: SpeakerProfile): Promise<void> {
     const result = await prompt({
-      title: "Set tag",
-      message: "A short label like \"work\", \"family\", or \"neighbor\".",
+      title: tr("Set tag"),
+      message: tr("A short label like \"work\", \"family\", or \"neighbor\"."),
       defaultText: profile.tag,
-      okButtonText: "Save",
-      cancelButtonText: "Cancel",
+      okButtonText: tr("Save"),
+      cancelButtonText: tr("Cancel"),
     });
     if (!result.result) return;
     speakerRegistry.setTag(profile.id, result.text.trim());
@@ -183,12 +189,13 @@ export class SpeakersViewModel extends Observable {
   }
 
   private async setSpeakerColor(profile: SpeakerProfile): Promise<void> {
+    const colors = PRESET_COLORS.map((color) => `${tr(color.label)} (${color.hex})`);
     const picked = await action({
-      title: "Set color",
-      cancelButtonText: "Cancel",
-      actions: PRESET_COLORS.map((color) => `${color.label} (${color.hex})`),
+      title: tr("Set color"),
+      cancelButtonText: tr("Cancel"),
+      actions: colors,
     });
-    const chosen = PRESET_COLORS.find((color) => `${color.label} (${color.hex})` === picked);
+    const chosen = PRESET_COLORS[colors.indexOf(picked)];
     if (!chosen) return;
     speakerRegistry.setColor(profile.id, chosen.hex);
     this.reload();
@@ -198,18 +205,18 @@ export class SpeakersViewModel extends Observable {
     const others = speakerRegistry.all().filter((candidate) => candidate.id !== profile.id);
     if (others.length === 0) return;
     const picked = await action({
-      title: "Merge into...",
-      message: `${profile.name}'s lines and voice-print will move to the speaker you pick.`,
-      cancelButtonText: "Cancel",
+      title: tr("Merge into..."),
+      message: trFormat("{0}'s lines and voice-print will move to the speaker you pick.", profile.name),
+      cancelButtonText: tr("Cancel"),
       actions: others.map((candidate) => candidate.name),
     });
     const target = others.find((candidate) => candidate.name === picked);
     if (!target) return;
     const confirmed = await confirm({
-      title: "Merge speakers",
-      message: `Merge ${profile.name} into ${target.name}? This cannot be undone.`,
-      okButtonText: "Merge",
-      cancelButtonText: "Cancel",
+      title: tr("Merge speakers"),
+      message: trFormat("Merge {0} into {1}? This cannot be undone.", profile.name, target.name),
+      okButtonText: tr("Merge"),
+      cancelButtonText: tr("Cancel"),
     });
     if (!confirmed) return;
     speakerRegistry.merge(profile.id, target.id);
@@ -218,10 +225,10 @@ export class SpeakersViewModel extends Observable {
 
   private async deleteSpeaker(profile: SpeakerProfile): Promise<void> {
     const confirmed = await confirm({
-      title: "Delete speaker",
-      message: `Delete ${profile.name}? Their transcript lines stay but lose the speaker label.`,
-      okButtonText: "Delete",
-      cancelButtonText: "Cancel",
+      title: tr("Delete speaker"),
+      message: trFormat("Delete {0}? Their transcript lines stay but lose the speaker label.", profile.name),
+      okButtonText: tr("Delete"),
+      cancelButtonText: tr("Cancel"),
     });
     if (!confirmed) return;
     speakerRegistry.remove(profile.id);

@@ -28,6 +28,7 @@ import { TtfFont } from "../../graphics/ttf-font";
 import * as frameTimings from "../../native/frame-timings";
 import { playWorkerBuzzerSequence } from "../../native/worker-buzzer";
 import { getActiveDisplay } from "../../native/active-display";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 import { buildSoundSequencePayload, type Step } from "../../ui/sound-effects";
 import { loadSoundEnabled, saveSoundEnabled } from "../../ui/sound-setting";
 import { WindowMenu } from "../../ui/window-menu";
@@ -260,7 +261,7 @@ function windowMenuItems(window: FreecellWindow): MenuItem[] {
   const items: MenuItem[] = [];
   if (window.undoStack.length > 0 && window.phase === "playing") {
     items.push({
-      label: `Undo (${window.undoStack.length})`,
+      label: trFormat("Undo ({0})", window.undoStack.length),
       onSelect: (ctx) => {
         ctx.stack.pop();
         undoMove(window);
@@ -285,7 +286,7 @@ function windowMenuItems(window: FreecellWindow): MenuItem[] {
       },
     },
     {
-      label: window.soundOn ? "Sound: on" : "Sound: off",
+      label: trFormat("Sound: {0}", tr(window.soundOn ? "On" : "Off").toLowerCase()),
       onSelect: (ctx) => {
         ctx.stack.pop();
         window.soundOn = !window.soundOn;
@@ -919,10 +920,10 @@ function paintWinOverlay(image: GrayImage, window: FreecellWindow): void {
   // when this overlay composites as its own plane over the board.
   image.fillRoundedRect(x, y, width, height, 1, 8);
   image.drawRoundedRect(x, y, width, height, 200, 8);
-  drawCenteredIn(image, largeFont, x, width, y + 14, "You win!", 255);
-  drawCenteredIn(image, smallFont, x, width, y + 56, `${window.moves} moves`, 170);
-  drawCenteredIn(image, smallFont, x, width, y + 80, `${GESTURE_CLICK} new game   ${GESTURE_DOUBLE_CLICK} leave`, 150);
-  drawCenteredIn(image, smallFont, x, width, y + 98, `${GESTURE_LONG_PRESS} menu`, 150);
+  drawCenteredIn(image, largeFont, x, width, y + 14, tr("You win!"), 255);
+  drawCenteredIn(image, smallFont, x, width, y + 56, trFormat("{0} moves", window.moves), 170);
+  drawCenteredIn(image, smallFont, x, width, y + 80, trFormat("{0} new game   {1} leave", GESTURE_CLICK, GESTURE_DOUBLE_CLICK), 150);
+  drawCenteredIn(image, smallFont, x, width, y + 98, trHints(`${GESTURE_LONG_PRESS} menu`), 150);
 }
 
 function drawCenteredIn(

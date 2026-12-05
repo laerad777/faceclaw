@@ -60,6 +60,7 @@ import {
 } from "./session-list";
 import * as frameTimings from "../../native/frame-timings";
 import { getActiveDisplay } from "../../native/active-display";
+import { tr, trFormat, trHints, uiLanguage, UI_LANGUAGE_KEY } from "../../i18n/ko";
 import { GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
 import type { KeyEvent } from "../../g2/keyboard/keys";
 import { encodeTerminalKey, terminalScrollbackKey } from "./terminal-keys";
@@ -561,6 +562,11 @@ onSettingsStoreChanged((key) => {
     reportIdle();
     return;
   }
+  if (key === UI_LANGUAGE_KEY) {
+    for (const window of windows.values()) scheduleRender(window);
+    publishSessionsSnapshot();
+    return;
+  }
   if (!key.startsWith("terminal.")) return;
   switch (key) {
     case TERMINAL_CONNECTIONS_KEY:
@@ -752,7 +758,7 @@ function clientOptionsFor(connection: TerminalConnection): ClientRecipe | null {
           cols,
           rows,
           transport: {
-            label: `${label} over SSH`,
+            label: trFormat("{0} over SSH", label),
             open: (listener) => {
               const channel = openSshChannel(endpoint(), { type: "websocket", url }, {
                 onOpen: () => listener.onOpen(),
@@ -783,7 +789,7 @@ function clientOptionsFor(connection: TerminalConnection): ClientRecipe | null {
             listener.onFailure(describeSshFailure(failure));
           },
         });
-      return new TmuxClient({ openChannel, label, cols, rows, stateKey: role === "control" ? connectionId : "" });
+      return new TmuxClient({ openChannel, label, cols, rows, stateKey: role === "control" ? connectionId : "", trFormat });
     },
   };
 }
@@ -1032,7 +1038,7 @@ function publishSessionsSnapshot(): void {
         name: connectionDisplayName(control.config),
         sessions: sessions.map((session) => ({
           key: recencyKey(connectionId, session.socket),
-          label: sessionLabel(session),
+          label: sessionLabel(session, tr("session")),
           activeUntilMs: (sessionActivity.get(recencyKey(connectionId, session.socket)) ?? -ACTIVITY_ACTIVE_MS) + ACTIVITY_ACTIVE_MS,
           openGlyph: viewGlyphForSocket(connectionId, session.socket),
         })),
@@ -1152,7 +1158,7 @@ function createViewWindow(
     emulator: new TerminalEmulator(gridCols, gridRows),
     receivedData: false,
     attachRequested: false,
-    status: "Connecting...",
+    status: tr("Connecting..."),
     unsubscribers: [],
     historyNext: 0,
     historyOldest: 0,
@@ -1188,7 +1194,7 @@ function createViewWindow(
       }
       if (state.phase === "connected") window.reconnectDelayMs = RECONNECT_MIN_DELAY_MS;
       if (state.phase === "failed") handleViewConnectionLost(window);
-      window.status = state.status;
+      window.status = terminalStatus(state);
       scheduleRender(window);
     }),
     client.onSessionAttached(() => {
@@ -1204,7 +1210,7 @@ function createViewWindow(
       window.emulator.write(data, () => scheduleRender(window));
     }),
     client.onSessionDetached((reason) => {
-      window.status = `Detached (${reason}).`;
+      window.status = trFormat("Detached ({0}).", reason);
       scheduleRender(window);
     }),
   );
@@ -1255,7 +1261,7 @@ function maybeReconnectView(window: ViewWindow): void {
 function reconnectView(window: ViewWindow): void {
   window.needsReconnect = false;
   window.attachRequested = false;
-  window.status = "Reconnecting...";
+  window.status = tr("Reconnecting...");
   window.client.start();
   scheduleRender(window);
 }
@@ -1310,7 +1316,7 @@ function windowMenuItems(window: TerminalWindow): MenuItem[] {
   const openInNewWindow = openInNewWindowAction(window);
   if (openInNewWindow) {
     items.push({
-      label: "Open in new window",
+      label: tr("Open in new window"),
       onSelect: (ctx) => {
         ctx.stack.pop();
         openInNewWindow();
@@ -1328,8 +1334,8 @@ function windowMenuItems(window: TerminalWindow): MenuItem[] {
     for (const control of connected) {
       for (const preset of launchPresetNames()) {
         const label = multiHost
-          ? `Launch ${preset} @ ${connectionDisplayName(control.config)}`
-          : `Launch ${preset}`;
+          ? trFormat("Launch {0} @ {1}", preset, connectionDisplayName(control.config))
+          : trFormat("Launch {0}", preset);
         items.push({
           label,
           onSelect: (ctx) => {
@@ -1342,7 +1348,7 @@ function windowMenuItems(window: TerminalWindow): MenuItem[] {
   } else {
     if (window.client.state().phase === "failed") {
       items.push({
-        label: "Reconnect",
+        label: tr("Reconnect"),
         onSelect: (ctx) => {
           ctx.stack.pop();
           if (window.reconnectTimer) {
@@ -1356,14 +1362,14 @@ function windowMenuItems(window: TerminalWindow): MenuItem[] {
     }
     items.push(
       {
-        label: "Send <Enter>",
+        label: tr("Send <Enter>"),
         onSelect: (ctx) => {
           ctx.stack.pop();
           window.client.sendInput("\r");
         },
       },
       {
-        label: "Send <Esc>",
+        label: tr("Send <Esc>"),
         onSelect: (ctx) => {
           ctx.stack.pop();
           window.client.sendInput("\u001b");
@@ -1632,7 +1638,7 @@ function openSshIssuePage(window: HubWindow, control: ControlConnection): void {
   } else if (issue.kind === "auth" && issue.passwordAllowed) {
     openPasswordPage(window, control, Boolean(issue.passwordTried));
   } else if (issue.kind === "auth") {
-    openClientKeyPage(window, `${connectionDisplayName(control.config)} didn't accept this device's key (and doesn't take passwords).\n`);
+    openClientKeyPage(window, trFormat("{0} didn't accept this device's key (and doesn't take passwords).\n", connectionDisplayName(control.config)));
   }
 }
 
@@ -1653,12 +1659,12 @@ function hostKeyFile(type: string): string {
 function openHostKeyPage(window: HubWindow, control: ControlConnection, hostKey: SshHostKey): void {
   const returnMode = hubListMode(window);
   openHubPage(window, {
-    title: "Verify host key",
+    title: tr("Verify host key"),
     body: () =>
-      `First connection to ${connectionStringHostLabel(control.config.url)}. Its ${hostKeyTypeName(hostKey.type)} host key fingerprint is:\n` +
+      trFormat("First connection to {0}. Its {1} host key fingerprint is:\n", connectionStringHostLabel(control.config.url), hostKeyTypeName(hostKey.type)) +
       `${hostKey.fingerprint}\n\n` +
-      `To check it, run this on the host and compare:\nssh-keygen -lf ${hostKeyFile(hostKey.type)}`,
-    hint: `click trust and connect  ${GESTURE_DOUBLE_CLICK} cancel`,
+      trFormat("To check it, run this on the host and compare:\nssh-keygen -lf {0}", hostKeyFile(hostKey.type)),
+    hint: trFormat("click trust and connect  {0}", trHints(`${GESTURE_DOUBLE_CLICK} cancel`)),
     onClick: () => {
       const hostKeys = [...control.config.hostKeys.filter((key) => key !== hostKey.key), hostKey.key];
       control.config.hostKeys = hostKeys;
@@ -1674,13 +1680,12 @@ function openHostKeyPage(window: HubWindow, control: ControlConnection, hostKey:
 function openHostKeyChangedPage(window: HubWindow, control: ControlConnection, hostKey: SshHostKey): void {
   const returnMode = hubListMode(window);
   openHubPage(window, {
-    title: "HOST KEY CHANGED",
+    title: tr("HOST KEY CHANGED"),
     body: () =>
-      `${connectionStringHostLabel(control.config.url)} presented a different host key than the one trusted before: ` +
+      trFormat("{0} presented a different host key than the one trusted before: ", connectionStringHostLabel(control.config.url)) +
       `${hostKeyTypeName(hostKey.type)} ${hostKey.fingerprint}\n\n` +
-      "Someone may be intercepting the connection, so Faceclaw won't connect. If the host was reinstalled or its keys " +
-      'were regenerated, use "Forget host key" on this connection in Manage Connections, then verify the new fingerprint.',
-    hint: `${GESTURE_DOUBLE_CLICK} back`,
+      tr("Someone may be intercepting the connection, so Faceclaw won't connect. If the host was reinstalled or its keys were regenerated, use \"Forget host key\" on this connection in Manage Connections, then verify the new fingerprint."),
+    hint: trHints(`${GESTURE_DOUBLE_CLICK} back`),
     onBack: () => closeHubPage(window, returnMode),
   });
 }
@@ -1691,17 +1696,17 @@ function openPasswordPage(window: HubWindow, control: ControlConnection, rejecte
   terminalSshPasswordSetting.set("");
   post({ type: "start-text-setting-edit", settingId: terminalSshPasswordSetting.id });
   openHubPage(window, {
-    title: "SSH password",
+    title: tr("SSH password"),
     body: () => {
       const typed = terminalSshPasswordSetting.get();
       return (
-        (rejected ? "The host refused the saved password.\n" : "") +
-        `Type the password for ${connectionStringHostLabel(control.config.url)} in the phone app, then click to connect. ` +
-        "It is saved encrypted on this phone.\n\n" +
-        (typed ? "*".repeat(Math.min(typed.length, 32)) : "(nothing typed yet)")
+        (rejected ? tr("The host refused the saved password.\n") : "") +
+        trFormat("Type the password for {0} in the phone app, then click to connect. ", connectionStringHostLabel(control.config.url)) +
+        tr("It is saved encrypted on this phone.\n\n") +
+        (typed ? "*".repeat(Math.min(typed.length, 32)) : tr("(nothing typed yet)"))
       );
     },
-    hint: `click connect  ${GESTURE_DOUBLE_CLICK} cancel`,
+    hint: trFormat("click connect  {0}", trHints(`${GESTURE_DOUBLE_CLICK} cancel`)),
     onClick: () => {
       const password = terminalSshPasswordSetting.get();
       if (!password) return;
@@ -1730,17 +1735,17 @@ function openClientKeyPage(window: HubWindow, intro = ""): void {
   }
   let copied = false;
   openHubPage(window, {
-    title: "This device's SSH key",
+    title: tr("This device's SSH key"),
     body: () =>
       key
-        ? `${intro}Add this line to ~/.ssh/authorized_keys on each host to log in with this phone's key:\n` +
+        ? trFormat("{0}Add this line to ~/.ssh/authorized_keys on each host to log in with this phone's key:\n", intro) +
           `${key.authorizedKey}\n${key.fingerprint}` +
-          (copied ? "\n\nCopied to the phone's clipboard." : "")
-        : `Couldn't create this device's key: ${error}`,
-    hint: key ? `click copy to phone clipboard  ${GESTURE_DOUBLE_CLICK} back` : `${GESTURE_DOUBLE_CLICK} back`,
+          (copied ? tr("\n\nCopied to the phone's clipboard.") : "")
+        : trFormat("Couldn't create this device's key: {0}", error),
+    hint: key ? trFormat("click copy to phone clipboard  {0}", trHints(`${GESTURE_DOUBLE_CLICK} back`)) : trHints(`${GESTURE_DOUBLE_CLICK} back`),
     onClick: key
       ? () => {
-          copyToPhoneClipboard("SSH public key", key!.authorizedKey);
+          copyToPhoneClipboard(tr("SSH public key"), key!.authorizedKey);
           copied = true;
         }
       : undefined,
@@ -1790,12 +1795,12 @@ function hubItems(window: HubWindow): HubItem[] {
 function hubSessionItems(window: HubWindow): HubItem[] {
   const items: HubItem[] = [
     {
-      label: "Manage Connections",
+      label: tr("Manage Connections"),
       topLevel: true,
       onSelect: () => setHubMode(window, "connections"),
     },
     {
-      label: "Settings",
+      label: tr("Settings"),
       topLevel: true,
       submenu: true,
       onSelect: () => windowMenu(window).open(settingsMenuItems(), "Terminal settings"),
@@ -1823,7 +1828,7 @@ function hubSessionItems(window: HubWindow): HubItem[] {
         // selecting it retries once the host is fixed.
         const unfixable = control.config.enabled && control.state?.retryable === false;
         items.push({
-          label: unfixable ? control.state!.status : control.reconnectTimer ? "Connect now" : "Connect",
+          label: unfixable ? control.state!.status : tr(control.reconnectTimer ? "Connect now" : "Connect"),
           onSelect: () => connectControl(control),
         });
       }
@@ -1838,7 +1843,7 @@ function hubSessionItems(window: HubWindow): HubItem[] {
     const sessions = orderedSessions(window, control);
     for (const session of sessions) {
       items.push({
-        label: sessionLabel(session),
+        label: sessionLabel(session, tr("session")),
         active: isSessionActive(control.config.id, session.socket),
         openGlyph: viewGlyphForSocket(control.config.id, session.socket),
         sessionRow: { control, session },
@@ -1850,10 +1855,10 @@ function hubSessionItems(window: HubWindow): HubItem[] {
     if (!sessions.length) {
       items.push({
         label: isTmux(control)
-          ? "(no tmux sessions; select the host to start one)"
+          ? tr("(no tmux sessions; select the host to start one)")
           : multiHost
-            ? "(no live sessions)"
-            : "(no live sessions; run g2mirror <command>)",
+            ? tr("(no live sessions)")
+            : tr("(no live sessions; run g2mirror <command>)"),
         onSelect: () => control.client?.listSessions(),
       });
     }
@@ -1871,15 +1876,15 @@ function hubConnectionItems(window: HubWindow): HubItem[] {
   }
   items.push(
     {
-      label: "Add connection",
+      label: tr("Add connection"),
       onSelect: () => beginAddConnection(window),
     },
     {
-      label: "This device's SSH key",
+      label: tr("This device's SSH key"),
       onSelect: () => openClientKeyPage(window),
     },
     {
-      label: "Done",
+      label: tr("Done"),
       onSelect: () => setHubMode(window, "sessions"),
     },
   );
@@ -1887,24 +1892,24 @@ function hubConnectionItems(window: HubWindow): HubItem[] {
 }
 
 function controlStatusWord(control: ControlConnection): string {
-  if (!control.config.enabled) return "off";
+  if (!control.config.enabled) return tr("off");
   const issue = control.sshIssue;
   if (issue) {
-    if (issue.kind === "hostkey-unknown") return "verify host key";
-    if (issue.kind === "hostkey-mismatch") return "HOST KEY CHANGED";
-    if (issue.passwordTried) return "password rejected";
-    return issue.passwordAllowed ? "password needed" : "key not authorized";
+    if (issue.kind === "hostkey-unknown") return tr("verify host key");
+    if (issue.kind === "hostkey-mismatch") return tr("HOST KEY CHANGED");
+    if (issue.passwordTried) return tr("password rejected");
+    return tr(issue.passwordAllowed ? "password needed" : "key not authorized");
   }
   switch (control.state?.phase) {
     case "connected":
     case "attached":
-      return "connected";
+      return tr("connected");
     case "connecting":
-      return "connecting";
+      return tr("connecting");
     case "failed":
-      return control.reconnectTimer ? "retrying" : "failed";
+      return tr(control.reconnectTimer ? "retrying" : "failed");
     default:
-      return clientOptionsFor(control.config) ? "off" : "bad connection string";
+      return tr(clientOptionsFor(control.config) ? "off" : "bad connection string");
   }
 }
 
@@ -1930,7 +1935,7 @@ function openConnectionActions(window: HubWindow, control: ControlConnection): v
     ...(control.config.hostKeys.length
       ? [
           {
-            label: "Forget host key",
+            label: tr("Forget host key"),
             onSelect: (ctx: { stack: { pop(): unknown } }) => {
               ctx.stack.pop();
               control.config.hostKeys = [];
@@ -1945,7 +1950,7 @@ function openConnectionActions(window: HubWindow, control: ControlConnection): v
     ...(isSshConnection(control) && getSshSecret(sshPasswordSecretId(control.config.id))
       ? [
           {
-            label: "Forget saved password",
+            label: tr("Forget saved password"),
             onSelect: (ctx: { stack: { pop(): unknown } }) => {
               ctx.stack.pop();
               removeSshSecret(sshPasswordSecretId(control.config.id));
@@ -1954,7 +1959,7 @@ function openConnectionActions(window: HubWindow, control: ControlConnection): v
         ]
       : []),
     {
-      label: `Remove ${name}`,
+      label: trFormat("Remove {0}", name),
       onSelect: (ctx) => {
         ctx.stack.pop();
         removeControl(control);
@@ -2016,8 +2021,8 @@ function saveAddConnection(window: HubWindow): void {
   const url = terminalNewConnectionSetting.get();
   if (!parseAnyConnectionString(url)) {
     window.addError = url
-      ? "Not an ssh://user@host or g2mirror://token@host string."
-      : "Enter a connection string first.";
+      ? tr("Not an ssh://user@host or g2mirror://token@host string.")
+      : tr("Enter a connection string first.");
     scheduleRender(window);
     return;
   }
@@ -2259,7 +2264,7 @@ function launchOnHost(window: HubWindow, control: ControlConnection): void {
   }
   windowMenu(window).open(
     presets.map((preset) => ({
-      label: `Launch ${preset}`,
+      label: trFormat("Launch {0}", preset),
       onSelect: (ctx) => {
         ctx.stack.pop();
         launchFromUi(control, preset);
@@ -2307,14 +2312,14 @@ function paintHub(window: HubWindow): GrayImage {
   // The header stays put inside the window's top padding, its title in line
   // with the rows' text. Long statuses get a wrapped block and move the list
   // below it.
-  const title = window.mode === "connections" ? "Terminal - Connections" : "Terminal";
+  const title = tr(window.mode === "connections" ? "Terminal - Connections" : "Terminal");
   const header = layoutHubHeader(font, title, hubStatusLine(window), { width, padding }, step);
   image.drawText(font, header.titleX, header.titleY, title, 220);
   header.lines.forEach((line, index) => image.drawText(font, header.x, header.y + index * step, line, 170));
 
   let listTop = header.listTop;
   if (window.mode === "sessions" && controls.size === 0) {
-    image.drawText(font, header.titleX, listTop, "Add an ssh:// (tmux) or g2mirror:// connection to get started, see:", 150);
+    image.drawText(font, header.titleX, listTop, tr("Add an ssh:// (tmux) or g2mirror:// connection to get started, see:"), 150);
     image.drawText(font, header.titleX, listTop + step, "https://github.com/jimrandomh/g2mirror", 190);
     listTop += 2 * step + 6;
   }
@@ -2353,18 +2358,23 @@ function paintAddConnection(window: HubWindow): GrayImage {
   const step = lineStep(font);
   // A page of text: its title sits at the window's top and left padding, the
   // body indented under it, and the hint line on the bottom padding.
-  image.drawText(font, padding.left, padding.top, "Add connection", 220);
+  image.drawText(font, padding.left, padding.top, tr("Add connection"), 220);
   const bodyX = padding.left + PAGE_BODY_INDENT;
   const instructionsY = padding.top + 10 + step;
-  image.drawText(font, bodyX, instructionsY, "Type ssh://user@host (tmux) or g2mirror://token@host in", 170);
-  image.drawText(font, bodyX, instructionsY + step, "the phone app (or use voice input from the menu).", 170);
-  const draftY = instructionsY + 3 * step;
+  const instructionWidth = width - padding.right - bodyX;
+  const instructions = [
+    tr("Type ssh://user@host (tmux) or g2mirror://token@host in"),
+    tr("the phone app (or use voice input from the menu)."),
+  ];
+  const lines = uiLanguage() === "en" ? instructions : instructions.flatMap((text) => wrapText(font, text, instructionWidth));
+  lines.forEach((line, index) => image.drawText(font, bodyX, instructionsY + index * step, line, 170));
+  const draftY = instructionsY + (lines.length + 1) * step;
   const draft = terminalNewConnectionSetting.get();
-  image.drawText(font, bodyX, draftY, truncateLabel(draft || "(empty)", 52), 220);
+  image.drawText(font, bodyX, draftY, truncateLabel(draft || tr("(empty)"), 52), 220);
   if (window.addError) {
     image.drawText(font, bodyX, draftY + step + 6, window.addError, 150);
   }
-  image.drawText(font, bodyX, height - padding.bottom - font.lineHeight, `click save  ${GESTURE_DOUBLE_CLICK} cancel`, 110);
+  image.drawText(font, bodyX, height - padding.bottom - font.lineHeight, trFormat("click save  {0}", trHints(`${GESTURE_DOUBLE_CLICK} cancel`)), 110);
   return image;
 }
 
@@ -2390,10 +2400,10 @@ function paintHubPage(window: HubWindow, page: HubPage): GrayImage {
 
 /** The action row under a host whose SSH connection needs the user. */
 function sshIssueAction(issue: SshFailure): string {
-  if (issue.kind === "hostkey-unknown") return "Verify host key...";
-  if (issue.kind === "hostkey-mismatch") return "Host key changed!";
-  if (issue.passwordAllowed) return issue.passwordTried ? "Re-enter password..." : "Enter password...";
-  return "Show this device's SSH key...";
+  if (issue.kind === "hostkey-unknown") return tr("Verify host key...");
+  if (issue.kind === "hostkey-mismatch") return tr("Host key changed!");
+  if (issue.passwordAllowed) return tr(issue.passwordTried ? "Re-enter password..." : "Enter password...");
+  return tr("Show this device's SSH key...");
 }
 
 function truncateLabel(text: string, maxLength: number): string {
@@ -2402,7 +2412,7 @@ function truncateLabel(text: string, maxLength: number): string {
 
 function hubStatusLine(window: HubWindow): string {
   if (window.mode === "connections") {
-    return "Select a connection to connect, disconnect, or remove.";
+    return tr("Select a connection to connect, disconnect, or remove.");
   }
   return sessionsStatusLine();
 }
@@ -2410,16 +2420,37 @@ function hubStatusLine(window: HubWindow): string {
 /** The sessions view's status line (also published with the session snapshot). */
 function sessionsStatusLine(): string {
   if (controls.size === 0) {
-    return "No connections configured.";
+    return tr("No connections configured.");
   }
   const anyRetrying = [...controls.values()].some((control) => control.reconnectTimer);
   if (controls.size === 1) {
     const control = [...controls.values()][0]!;
-    const status = control.config.enabled ? (control.state?.status ?? "Not connected.") : "Disconnected.";
-    return anyRetrying ? `${status} Retrying...` : status;
+    const status = !control.config.enabled ? tr("Disconnected.") : control.state ? terminalStatus(control.state) : tr("Not connected.");
+    return anyRetrying ? trFormat("{0} Retrying...", status) : status;
   }
-  const summary = `${connectedControls().length} of ${controls.size} hosts connected.`;
-  return anyRetrying ? `${summary} Retrying...` : summary;
+  const summary = trFormat("{0} of {1} hosts connected.", connectedControls().length, controls.size);
+  return anyRetrying ? trFormat("{0} Retrying...", summary) : summary;
+}
+
+/** Preserve the g2mirror backend's opaque details while translating its fixed status prefixes. */
+function terminalStatus({ status }: G2MirrorState): string {
+  if (uiLanguage() === "en") return status;
+  const connecting = /^Connecting to (.*)\.\.\.$/.exec(status);
+  if (connecting) return trFormat("Connecting to {0}...", connecting[1]!);
+  const closed = /^Connection closed \(([^:]*?)(: [\s\S]*)?\)\.$/.exec(status);
+  if (closed) return trFormat("Connection closed ({0}{1}).", closed[1]!, closed[2] ?? "");
+  const pair = /^([A-Za-z ]+): ([\s\S]*)$/.exec(status);
+  if (pair) {
+    const detail = pair[2]!;
+    switch (pair[1]) {
+      case "Connection failed": return trFormat("Connection failed: {0}", detail);
+      case "Rejected": return trFormat("Rejected: {0}", detail);
+      case "Server error": return trFormat("Server error: {0}", detail);
+      case "Attached": return trFormat("Attached: {0}", detail);
+    }
+  }
+  const exited = /^Session exited \(status (.*)\)\.$/.exec(status);
+  return exited ? trFormat("Session exited (status {0}).", exited[1] === "signal" ? tr("signal") : exited[1]!) : tr(status);
 }
 
 /**
@@ -2567,12 +2598,12 @@ function renderAndSubmit(window: TerminalWindow, inputFrameId: number): void {
   }
 }
 
-function sessionLabel(session: G2MirrorSession): string {
+function sessionLabel(session: G2MirrorSession, fallback = "session"): string {
   if (session.title) {
     return session.title;
   }
   const hint = session.cwdHint.replace(/^_+/, "").replace(/_+/g, "/");
-  return hint || "session";
+  return hint || fallback;
 }
 
 /** Dispatch an assistant tool-call (unprefixed name) to its handler. */

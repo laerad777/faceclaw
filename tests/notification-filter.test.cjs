@@ -35,6 +35,7 @@ function dashboardSettings(settings, prefs) {
     if (id.includes('notification-sources')) return prefs;
     if (id.includes('brightness-curve')) return require('../.test-build/app/g2/brightness-curve.js');
     if (id.includes('animation-speed')) return require('../.test-build/app/ui/animation-speed.js');
+    if (id.includes('i18n/ko')) return require('./helpers/i18n.cjs').englishCopy;
     return { Layer: class {}, ASSISTANT_MODEL_CHOICES: [] };
   }, { global: { isIOS: false } });
 }

@@ -1,5 +1,6 @@
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { type GrayImage, type UiFont } from "../../graphics/image";
+import { tr } from "../../i18n/ko";
 import { type InputEvent } from "../../ui/gestures";
 import { type Layer, type LayerContext, type PaintBelow } from "../../ui/layers";
 import { drawListScrollbar, drawSelectionHighlight } from "../../ui/menu";
@@ -80,7 +81,7 @@ export abstract class ScrollingDialogLayer implements Layer {
           if (selected) {
             drawSelectionHighlight(image, dialogX + 12, top, dialogWidth - 24, actionRowH - 1, focused, 8);
           }
-          image.drawText(font, dialogX + 22, top + 3, actions[index]!, selected ? 255 : 200);
+          image.drawText(font, dialogX + 22, top + 3, tr(actions[index]!), selected ? 255 : 200);
         },
       });
     }

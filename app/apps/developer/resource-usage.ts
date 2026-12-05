@@ -4,6 +4,7 @@ import { clamp } from "../../util/numeric-util";
 import { GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { shell } from "../../ui/shell/shell";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 import {
   MEMORY_SERIES,
   formatMb,
@@ -74,19 +75,19 @@ export class ResourceUsageLayer implements Layer {
     const right = width - padding.right;
     const footerY = height - padding.bottom - font.lineHeight;
 
-    image.drawText(font, left, top, "Resource usage — last minute", 230);
+    image.drawText(font, left, top, tr("Resource usage — last minute"), 230);
     if (!latest) {
-      image.drawText(font, left, top + 25, this.sampleError || "Waiting for first sample…", 170);
-      image.drawText(font, left, footerY, `${GESTURE_DOUBLE_CLICK} back`, 110);
+      image.drawText(font, left, top + 25, this.sampleError || tr("Waiting for first sample…"), 170);
+      image.drawText(font, left, footerY, trHints(`${GESTURE_DOUBLE_CLICK} back`), 110);
       return image;
     }
 
-    const cpuText = `CPU ${formatPercent(latest.cpuPercent)}  ${latest.threads} threads`;
+    const cpuText = trFormat("CPU {0}  {1} threads", formatPercent(latest.cpuPercent), latest.threads);
     image.drawText(font, right - font.measureText(cpuText), top, cpuText, 200);
     image.drawText(font, left, top + 16, this.sampleError || latest.status, this.sampleError ? 170 : 140);
 
     const memorySeries = MEMORY_SERIES.map((label, index) => ({
-      label,
+      label: tr(label),
       shade: MEMORY_SHADES[index] ?? 80,
       value: (sample: ChartSample) => sample.memoryMb[index] ?? 0,
     }));
@@ -100,7 +101,7 @@ export class ResourceUsageLayer implements Layer {
       legendY,
       memorySeries.map((series) => [`${series.label} ${formatMb(series.value(latest))}`, series.shade] as const),
     );
-    const scaleLabel = `Memory 0–${formatMb(memoryScale)}`;
+    const scaleLabel = trFormat("Memory 0–{0}", formatMb(memoryScale));
     const shortScaleLabel = `0–${formatMb(memoryScale)}`;
     image.drawText(
       font,
@@ -121,14 +122,14 @@ export class ResourceUsageLayer implements Layer {
     const cpuPeak = Math.max(...this.samples.map((sample) => sample.cpuPercent), 100);
     const cpuScale = roundUp(cpuPeak * 1.08, 25);
     const cpuLabelY = chartsTop + memoryHeight + CHART_GAP;
-    image.drawText(font, left, cpuLabelY, `CPU 0–${Math.round(cpuScale)}% (one core)`, 140);
+    image.drawText(font, left, cpuLabelY, trFormat("CPU 0–{0}% (one core)", Math.round(cpuScale)), 140);
     drawChart(image, this.samples, latest.atMs,
       { x: left, y: cpuLabelY + CHART_LABEL_HEIGHT, width: chartWidth, height: Math.floor(CPU_CHART_HEIGHT * fit) }, cpuScale, [
         { value: (sample) => sample.cpuPercent, shade: 220 },
       ]);
 
     image.drawText(font, left, footerY, `-60s`, 80);
-    const nowLabel = `now`;
+    const nowLabel = tr("now");
     image.drawText(font, right - font.measureText(nowLabel), footerY, nowLabel, 110);
     return image;
   }
@@ -156,7 +157,7 @@ export class ResourceUsageLayer implements Layer {
       while (this.samples.length > MAX_SAMPLES) this.samples.shift();
       this.sampleError = "";
     } catch (error) {
-      this.sampleError = `Sampling failed: ${(error as Error)?.message ?? error}`;
+      this.sampleError = trFormat("Sampling failed: {0}", String((error as Error)?.message ?? error));
     }
     if (shell.isWindowVisible(this.windowId)) {
       this.requestRender();

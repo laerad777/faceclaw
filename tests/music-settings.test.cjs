@@ -86,6 +86,7 @@ function bridges() {
   }
   const dependencies = {
     '@nativescript/core': { Utils: { android: { getApplicationContext: () => ({}) } } },
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     './media-apps': prefs,
     './settings-store': storage,
     '../graphics/image': {},

@@ -11,6 +11,7 @@ import {
   type SessionRow,
 } from "./conversation-format";
 import { parseConversationQuery } from "./conversation-search";
+import { tr, trFormat } from "../i18n/ko";
 
 /** One session row in the Repeater; tap handler rides on the item itself (see pairing-view-model). */
 export type SessionRowItem = {
@@ -117,7 +118,7 @@ export class ConversationsViewModel extends Observable {
 
   private refreshSessions(): void {
     if (!global.isAndroid) {
-      this.setSessions([], "Conversation review is only available on Android.");
+      this.setSessions([], tr("Conversation review is only available on Android."));
       return;
     }
     const parsed = parseConversationQuery(this._searchText);
@@ -134,12 +135,12 @@ export class ConversationsViewModel extends Observable {
       rows = JSON.parse(String(conversationStore().querySessions(JSON.stringify(filter)))) as SessionRow[];
     } catch (error) {
       console.error(`conversations query failed: ${String(error)}`);
-      this.setSessions([], "Could not read saved conversations.");
+      this.setSessions([], tr("Could not read saved conversations."));
       return;
     }
     this.setSessions(
       rows.map((row) => this.toRowItem(row)),
-      rows.length > 0 ? "" : filtered ? "No conversations match this search." : NO_CONVERSATIONS_MESSAGE,
+      rows.length > 0 ? "" : filtered ? tr("No conversations match this search.") : tr(NO_CONVERSATIONS_MESSAGE),
     );
   }
 
@@ -153,14 +154,14 @@ export class ConversationsViewModel extends Observable {
 
   private toRowItem(row: SessionRow): SessionRowItem {
     const durationMs = row.endedAt > row.startedAt ? row.endedAt - row.startedAt : 0;
-    const metaParts = [formatDateTime(row.startedAt), formatDuration(durationMs), `${row.segmentCount} lines`];
+    const metaParts = [formatDateTime(row.startedAt), formatDuration(durationMs), trFormat("{0} lines", row.segmentCount)];
     const chips = (row.speakers ?? []).map((speaker) => ({
       name: speaker.name,
       chipBackground: speaker.color || "#90A4AE",
     }));
     return {
       title: row.title || formatDateTime(row.startedAt),
-      meta: metaParts.filter((part) => part.length > 0).join(" · "),
+      meta: metaParts.filter((part) => part.length > 0).join(tr(" \u00b7 ")),
       sentimentColor: SENTIMENT_BUCKET_COLORS[sentimentBucket(row.avgSentiment ?? 0)],
       speakerChips: chips,
       chipsVisibility: chips.length > 0 ? "visible" : "collapse",

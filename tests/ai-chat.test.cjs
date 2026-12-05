@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -46,8 +47,10 @@ function sessions() {
 function conversations(saved = '') {
   const env = sessions();
   const { AssistantConversations } = load('app/assistant/conversations.ts', {
+    '../i18n/ko': englishCopy,
     './session': { AssistantSession: env.AssistantSession },
     './models': { supportedAssistantModel: value => value, ASSISTANT_MODEL_VALUES: ['auto', 'terra', 'sonnet'] },
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
   });
   let stored = '';
   const store = new AssistantConversations((model, effort) => config(model, effort), () => 'terra', (value) => { stored = value; }, saved);
@@ -152,6 +155,7 @@ function draftEnv({ prepare = async () => true, start = async () => {}, stop = (
   const sent = [];
   let starts = 0, stops = 0, mic = false, timerId = 0;
   const { VoiceDraft } = load('app/apps/ai-chat/voice-draft.ts', {
+    '../../i18n/ko': englishCopy,
     '../../native/voice-control': { voiceControlBridge: {
       onTranscript(cb) { transcripts.add(cb); return () => transcripts.delete(cb); },
       onStatus(cb) { statuses.add(cb); cb({ status: initialStatus }); return () => statuses.delete(cb); },
@@ -272,6 +276,7 @@ function shellEnv({ wakeAction = 'voice-input', skipConfirmation = false } = {})
   const settings = { wakeWordActionSetting: { get: () => wakeAction }, brightnessSetting: { get: () => 'auto' },
     assistantSkipConfirmationSetting: { get: () => skipConfirmation } };
   const { shell, rawInputEventToInputEvent } = load('app/ui/shell/shell.ts', {
+    '../../i18n/ko': englishCopy,
     '../../graphics/shell-scene': { encodeShellScene: () => new Uint8Array([0, 0]) },
     '../../native/frame-timings': { runWithFrame: (frameId, fn) => fn(), spanCurrent: (name, fn) => fn() },
     '../../graphics/image': images, '../../graphics/plane': {}, '../../graphics/ui-fonts': {}, '../../g2/events': load('app/g2/events.ts', {}),
@@ -392,10 +397,12 @@ function chatLayerEnv() {
   const font = BdfFont.parse(fs.readFileSync(path.join(__dirname, '../app/fonts/terminus/ter-u12n.bdf'), 'utf8'));
   let windowOptions;
   const { createAiChatWindow } = load('app/apps/ai-chat/ai-chat-app.ts', {
+    '../../i18n/ko': englishCopy,
     '../../graphics/image': graphics, '../../graphics/ui-fonts': { getDefaultSmallFont: () => font },
     '../../graphics/textwrap': textwrap, '../../assistant/models': { assistantModelLabel: (s) => s },
     '../../ui/dashboard-settings': { assistantBackendSetting: { get: () => 'direct' } },
     '../../ui/gestures': load('app/ui/gestures.ts', {}), '../../ui/window-menu': {},
+    '../../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     '../../ui/fork-hud/ai-chat-hud': require('./helpers/fork-hud.cjs').forkHudOff,
     '../../ui/shell/in-process-window': { createInProcessWindow(options) {
       windowOptions = options; return { requestRender() {} };

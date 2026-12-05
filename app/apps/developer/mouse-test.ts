@@ -5,6 +5,7 @@ import { keyboardService } from "../../g2/keyboard/service";
 import { type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { shell } from "../../ui/shell/shell";
+import { tr, trFormat } from "../../i18n/ko";
 import { clamp } from "../../util/numeric-util";
 
 // How often to reconcile holding the pointer with window visibility.
@@ -146,18 +147,18 @@ export class MouseTestLayer implements Layer {
     const top = padding.top;
     const line = font.lineHeight + 4;
 
-    image.drawText(font, left, top, "Mouse cursor", 220);
+    image.drawText(font, left, top, tr("Mouse cursor"), 220);
     const snapshot = keyboardService.snapshot();
     const problem = snapshot.state !== "connected"
       ? "No keyboard is connected."
       : !snapshot.pointer ? "This keyboard has no touchpad or mouse buttons." : null;
     if (problem) {
-      image.drawText(font, left, top + 2 * line, problem, 190);
-      image.drawText(font, left, top + 3 * line, "Pair one under Settings > Keyboard.", 120);
+      image.drawText(font, left, top + 2 * line, tr(problem), 190);
+      image.drawText(font, left, top + 3 * line, tr("Pair one under Settings > Keyboard."), 120);
       return image;
     }
 
-    const position = this.x < 0 ? "move the pointer" : `${Math.round(this.x)}, ${Math.round(this.y)}`;
+    const position = this.x < 0 ? tr("move the pointer") : `${Math.round(this.x)}, ${Math.round(this.y)}`;
     image.drawText(font, right - font.measureText(position), top, position, 150);
     // Buttons: a box each, filled while held.
     let x = left;
@@ -171,10 +172,10 @@ export class MouseTestLayer implements Layer {
       image.drawText(font, x + 5, boxY + 1, label, held ? 1 : 170);
       x += boxW + 4;
     }
-    image.drawText(font, x + 8, boxY + 1, `wheel ${this.wheel}`, 150);
+    image.drawText(font, x + 8, boxY + 1, trFormat("wheel {0}", this.wheel), 150);
     const rate = `${this.rate}/s`;
     image.drawText(font, right - font.measureText(rate), boxY + 1, rate, 110);
-    const hint = "Left click marks, right click clears. Esc or double tap: back";
+    const hint = tr("Left click marks, right click clears. Esc or double tap: back");
     image.drawText(font, left, height - padding.bottom - font.lineHeight, hint, 90);
 
     for (const mark of this.marks) {

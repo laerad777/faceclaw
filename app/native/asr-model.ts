@@ -1,4 +1,5 @@
 import { Utils } from "@nativescript/core";
+import { tr } from "../i18n/ko";
 
 declare const com: any;
 declare const java: any;
@@ -43,7 +44,8 @@ type AsrModelFile = {
 };
 
 type AsrModelDef = {
-  label: string;
+  /** In the UI language. */
+  readonly label: string;
   dirName: string;
   baseUrl: string;
   files: AsrModelFile[];
@@ -52,7 +54,9 @@ type AsrModelDef = {
 
 export const ASR_MODELS: Record<AsrModelId, AsrModelDef> = {
   moonshine: {
-    label: "Moonshine (English)",
+    get label() {
+      return tr("Moonshine (English)");
+    },
     dirName: "sherpa-onnx-moonshine-base-en-quantized-2026-02-27",
     // Hugging Face mirror of the sherpa-onnx release asset of the same name.
     // The GitHub release only offers a tar.bz2, which the phone can't unpack;
@@ -79,7 +83,9 @@ export const ASR_MODELS: Record<AsrModelId, AsrModelDef> = {
     totalBytes: 141300566,
   },
   "whisper-base-en": {
-    label: "Whisper (English, base)",
+    get label() {
+      return tr("Whisper (English, base)");
+    },
     dirName: "sherpa-onnx-whisper-base-en-int8",
     // csukuangfj/sherpa-onnx-whisper-base.en on Hugging Face: the sherpa-onnx
     // maintainer's own mirror of the project's whisper export, individual

@@ -27,7 +27,7 @@ import {
   calculatorListeningSetting,
   calculatorModeSetting,
 } from "./calculator";
-import { CALCULATOR_MODES, modeLabel } from "./calculator-commands";
+import { CALCULATOR_MODES, modeActionLabel } from "./calculator-commands";
 
 export const CALCULATOR_WINDOW_ID = "calculator";
 export const CALCULATOR_SURFACE_ID = "window:calculator";
@@ -63,7 +63,7 @@ export function createCalculatorAppWindow(options: InProcessAppOptions): InProce
   const menuItems = (): MenuItem[] => [
     ...CALCULATOR_MODES.map(
       (mode): MenuItem => ({
-        label: `${modeLabel(mode)} it`,
+        label: modeActionLabel(mode),
         onSelect: (ctx) => {
           ctx.stack.pop();
           layer.performFollowUp(mode);

@@ -1,0 +1,21 @@
+[
+  ["app/g2/android-permissions.ts","Voice control"],
+  ["app/g2/dashboard-controller.ts","EVEN_AI_UNKNOWN_{0}"],
+  ["app/g2/dashboard-controller.ts","WATCH_UNKNOWN_{0}"],
+  ["app/g2/keyboard/bindings.ts","Alt"],
+  ["app/g2/keyboard/bindings.ts","Caps Lock"],
+  ["app/g2/keyboard/bindings.ts","Ctrl"],
+  ["app/g2/keyboard/bindings.ts","Esc"],
+  ["app/g2/keyboard/bindings.ts","Key 0x{0}"],
+  ["app/g2/keyboard/bindings.ts","Media key 0x{0}"],
+  ["app/g2/keyboard/bindings.ts","Meta"],
+  ["app/g2/keyboard/bindings.ts","Mouse button {0}"],
+  ["app/g2/keyboard/bindings.ts","Num Lock"],
+  ["app/g2/keyboard/bindings.ts","Numpad {0}"],
+  ["app/g2/keyboard/bindings.ts","Page Down"],
+  ["app/g2/keyboard/bindings.ts","Page Up"],
+  ["app/g2/keyboard/bindings.ts","Print Screen"],
+  ["app/g2/keyboard/bindings.ts","Scroll Lock"],
+  ["app/g2/keyboard/bindings.ts","Shift"],
+  ["app/g2/keyboard/client.ts","Glasses link lost"]
+]

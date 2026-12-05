@@ -17,6 +17,7 @@ import { LIST_ROW_TEXT_INSET, listRowHeight } from "../../ui/metrics";
 import type { Edges } from "../../ui/viewport";
 import { onboardingFont } from "./onboarding-fonts";
 import { drawPageHeading, PAGE_TEXT_INSET, type OnboardingNav, type OnboardingPage } from "./onboarding-page";
+import { tr, trFormat } from "../../i18n/ko";
 
 const CONTENT_GAP = 10;
 const COLUMN_GAP = 12;
@@ -88,9 +89,9 @@ export class TextSizePage implements OnboardingPage {
       const top = drawPageHeading(
         image,
         padding,
-        "Text size",
-        `Your UI font, ${this.face.label}, comes in one size. To choose a size, pick a different font in ` +
-          "Settings > Customization. Tap to continue.",
+        tr("Text size"),
+        trFormat("Your UI font, {0}, comes in one size. To choose a size, pick a different font in Settings > Customization. Tap to continue.",
+          this.face.label),
         3,
       ) + CONTENT_GAP;
       drawPreview(image, getDefaultSmallFont(), { x: padding.left, y: top, width: right - padding.left, height: bottom - top });
@@ -99,13 +100,13 @@ export class TextSizePage implements OnboardingPage {
     const top = drawPageHeading(
       image,
       padding,
-      "Text size",
-      "Swipe to choose a size, then tap to continue. The typeface and weight can be changed in Settings.",
+      tr("Text size"),
+      tr("Swipe to choose a size, then tap to continue. The typeface and weight can be changed in Settings."),
     ) + CONTENT_GAP;
     const body = onboardingFont("body");
     // TTF widths are fractional; the menu's row images need whole pixels.
     const columnWidth = Math.ceil(2 * PAGE_TEXT_INSET + Math.max(...this.face.sizes.map((size) => body.measureText(sizeLabel(size)))) +
-      NOTE_GAP + onboardingFont("detail").measureText(RECOMMENDED_NOTE));
+      NOTE_GAP + onboardingFont("detail").measureText(tr(RECOMMENDED_NOTE)));
     // The list scrolls, so it runs to the window's bottom edge, with that
     // edge's padding after its last row.
     const menuBox = { x: padding.left, y: top, width: columnWidth, height: Math.max(0, image.height - top), padBottom: padding.bottom };
@@ -146,7 +147,7 @@ export class TextSizePage implements OnboardingPage {
     if (size !== defaultUiFontSize()) return;
     const detail = onboardingFont("detail");
     const noteY = y + Math.round((height - detail.lineHeight) / 2);
-    image.drawText(detail, x + PAGE_TEXT_INSET + body.measureText(label) + NOTE_GAP, noteY, RECOMMENDED_NOTE, selected ? 210 : 150);
+    image.drawText(detail, x + PAGE_TEXT_INSET + body.measureText(label) + NOTE_GAP, noteY, tr(RECOMMENDED_NOTE), selected ? 210 : 150);
   }
 }
 
@@ -163,7 +164,7 @@ function drawPreview(image: GrayImage, font: UiFont, box: MenuBox): void {
   let y = box.y + PREVIEW_PADDING;
   for (const [index, paragraph] of PREVIEW_PARAGRAPHS.entries()) {
     if (index > 0) y += font.lineHeight >> 1;
-    for (const line of wrapText(font, paragraph, width)) {
+    for (const line of wrapText(font, tr(paragraph), width)) {
       if (y + font.lineHeight > bottom) return;
       image.drawText(font, left, y, line, 220);
       y += font.lineHeight;

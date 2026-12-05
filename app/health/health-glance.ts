@@ -47,6 +47,7 @@ import {
   type SampleMetric,
 } from "./health-types";
 import { stageLabel, type SleepStageName } from "./sleep-stages";
+import { ENGLISH_HEALTH_COPY, type HealthCopy } from "./health-copy";
 
 const GUTTER = 14;
 /** Below this content width the two columns stack instead. */
@@ -142,25 +143,26 @@ export function drawGlancePage(
   fonts: GlanceFonts,
   page: GlancePage,
   data: GlanceData,
+  copy: HealthCopy = ENGLISH_HEALTH_COPY,
 ): void {
   switch (page.kind) {
     case "overview":
-      drawOverview(image, size, fonts, data);
+      drawOverview(image, size, fonts, data, copy);
       break;
     case "metric":
-      drawMetricDetail(image, size, fonts, page.metric, data);
+      drawMetricDetail(image, size, fonts, page.metric, data, copy);
       break;
     case "sleep":
-      drawSleepDetail(image, size, fonts, data);
+      drawSleepDetail(image, size, fonts, data, copy);
       break;
   }
-  if (data.fixture) drawSampleDataModal(image, size, fonts);
+  if (data.fixture) drawSampleDataModal(image, size, fonts, copy.tr);
 }
 
 /** Keep example measurements unmistakable on every page until live data lands. */
-function drawSampleDataModal(image: GrayImage, size: GlanceSize, fonts: GlanceFonts): void {
-  const title = "Sample data";
-  const lines = ["These are example measurements.", "No ring measurements saved yet."];
+function drawSampleDataModal(image: GrayImage, size: GlanceSize, fonts: GlanceFonts, tr: HealthCopy["tr"]): void {
+  const title = tr("Sample data");
+  const lines = [tr("These are example measurements."), tr("No ring measurements saved yet.")];
   const { small, large } = fonts;
   const width = Math.min(size.width - 20,
     Math.max(large.measureText(title), ...lines.map((line) => small.measureText(line))) + 40);
@@ -243,15 +245,17 @@ function drawOverview(
   size: GlanceSize,
   fonts: GlanceFonts,
   data: GlanceData,
+  copy: HealthCopy,
 ): void {
+  const { tr, trFormat } = copy;
   const { small, large } = fonts;
   const step = lineStep(small);
   const frame = frameOf(size);
-  const headerBottom = drawHeader(image, size, fonts, "HEALTH", shortDate(data.nowMs));
+  const headerBottom = drawHeader(image, size, fonts, tr("HEALTH"), (copy.shortDate ?? shortDate)(data.nowMs));
   const summary = data.summary;
 
   if (!summary) {
-    image.drawText(small, frame.left, headerBottom + step, "Waiting for ring data...", INK.dim);
+    image.drawText(small, frame.left, headerBottom + step, tr("Waiting for ring data..."), INK.dim);
     drawFooter(image, size, fonts, "");
     return;
   }
@@ -268,6 +272,7 @@ function drawOverview(
     width: columnWidth,
     fonts,
     step,
+    copy,
   });
   const nightTop = twoColumn ? top : todayBottom + 8;
   const nightBottom = drawNightColumn(image, summary, {
@@ -276,6 +281,7 @@ function drawOverview(
     width: columnWidth,
     fonts,
     step,
+    copy,
   });
 
   if (twoColumn) {
@@ -290,7 +296,7 @@ function drawOverview(
   }
 
   void large;
-  drawFooter(image, size, fonts, `${GESTURE_SCROLL} detail`);
+  drawFooter(image, size, fonts, trFormat("{0} detail", GESTURE_SCROLL));
 }
 
 type ColumnLayout = {
@@ -299,14 +305,16 @@ type ColumnLayout = {
   width: number;
   fonts: GlanceFonts;
   step: number;
+  copy: HealthCopy;
 };
 
 function drawTodayColumn(image: GrayImage, summary: DailySummary, layout: ColumnLayout): number {
   const { x, width, fonts, step } = layout;
+  const { tr, trFormat } = layout.copy;
   const { small, large } = fonts;
   let y = layout.y;
 
-  image.drawText(small, x, y, "TODAY", INK.label);
+  image.drawText(small, x, y, tr("TODAY"), INK.label);
   y += step;
 
   // Steps get the large font: it is the number a glance is most often for.
@@ -317,7 +325,7 @@ function drawTodayColumn(image: GrayImage, summary: DailySummary, layout: Column
     small,
     x + stepsWidth + 6,
     y + large.lineHeight - small.lineHeight - 1,
-    "steps",
+    tr("steps"),
     INK.label,
   );
   y += large.lineHeight + 4;
@@ -334,7 +342,7 @@ function drawTodayColumn(image: GrayImage, summary: DailySummary, layout: Column
   ];
   for (const [label, metricSummary, unit] of rows) {
     image.drawText(small, x, y, label, INK.label);
-    drawTextRight(image, small, x + width, y, rangeAverageText(metricSummary, unit), INK.line);
+    drawTextRight(image, small, x + width, y, rangeAverageText(metricSummary, unit, trFormat), INK.line);
     y += step;
   }
   return y;
@@ -342,22 +350,23 @@ function drawTodayColumn(image: GrayImage, summary: DailySummary, layout: Column
 
 function drawNightColumn(image: GrayImage, summary: DailySummary, layout: ColumnLayout): number {
   const { x, width, fonts, step } = layout;
+  const { tr } = layout.copy;
   const { small, large } = fonts;
   let y = layout.y;
 
-  image.drawText(small, x, y, "LAST NIGHT", INK.label);
+  image.drawText(small, x, y, tr("LAST NIGHT"), INK.label);
   y += step;
 
   const sleep = summary.sleep;
   if (!sleep) {
-    image.drawText(small, x, y, "No sleep record", INK.dim);
+    image.drawText(small, x, y, tr("No sleep record"), INK.dim);
     return y + step;
   }
 
   image.drawText(large, x, y, formatDuration(sleep.totalSec), INK.title);
   y += large.lineHeight + 4;
 
-  image.drawText(small, x, y, "Efficiency", INK.label);
+  image.drawText(small, x, y, tr("Efficiency"), INK.label);
   drawTextRight(image, small, x + width, y, `${Math.round(sleep.efficiencyPercent)}%`, INK.line);
   y += step + 3;
 
@@ -370,7 +379,7 @@ function drawNightColumn(image: GrayImage, summary: DailySummary, layout: Column
     ["Light", sleep.lightPercent],
   ];
   for (const [label, percent] of rows) {
-    image.drawText(small, x, y, label, INK.label);
+    image.drawText(small, x, y, tr(label), INK.label);
     drawTextRight(image, small, x + width, y, `${Math.round(percent)}%`, INK.line);
     y += step;
   }
@@ -394,6 +403,7 @@ function drawMetricDetail(
   fonts: GlanceFonts,
   metric: SampleMetric,
   data: GlanceData,
+  { tr, trFormat }: HealthCopy,
 ): void {
   const { small, large } = fonts;
   const step = lineStep(small);
@@ -402,8 +412,8 @@ function drawMetricDetail(
     image,
     size,
     fonts,
-    SAMPLE_METRIC_LABELS[metric].toUpperCase(),
-    "today, by hour",
+    tr(SAMPLE_METRIC_LABELS[metric]).toUpperCase(),
+    tr("today, by hour"),
   );
   let y = headerBottom + 6;
 
@@ -428,7 +438,7 @@ function drawMetricDetail(
     }
     y += large.lineHeight + 6;
   } else {
-    image.drawText(small, frame.left, y, rangeAverageText(summary, unit), INK.line);
+    image.drawText(small, frame.left, y, rangeAverageText(summary, unit, trFormat), INK.line);
     y += step + 4;
   }
 
@@ -442,6 +452,7 @@ function drawMetricDetail(
         metric,
         points,
         font: small,
+        tr,
         // Just format the hour - `drawMetricChart` already thins labels to
         // whatever the column width fits. Thinning here as well multiplies the
         // two and leaves a single label at midnight.
@@ -450,7 +461,7 @@ function drawMetricDetail(
     );
   }
 
-  drawFooter(image, size, fonts, `${GESTURE_SCROLL} ${pageHint(metric)}`);
+  drawFooter(image, size, fonts, `${GESTURE_SCROLL} ${pageHint(metric, tr)}`);
 }
 
 function summaryFor(metric: SampleMetric, summary: DailySummary | null): MetricSummary {
@@ -467,13 +478,13 @@ function isCumulativeMetric(metric: SampleMetric): boolean {
 }
 
 /** "SpO2 · HRV" - what scrolling either way from here reaches. */
-function pageHint(metric: SampleMetric): string {
+function pageHint(metric: SampleMetric, tr: HealthCopy["tr"]): string {
   const index = GLANCE_PAGES.findIndex(
     (page) => page.kind === "metric" && page.metric === metric,
   );
   const previous = GLANCE_PAGES[index - 1];
   const next = GLANCE_PAGES[index + 1];
-  return [pageName(previous), pageName(next)].filter(Boolean).join(" · ");
+  return [tr(pageName(previous)), tr(pageName(next))].filter(Boolean).join(tr(" · "));
 }
 
 function pageName(page: GlancePage | undefined): string {
@@ -504,17 +515,19 @@ function drawSleepDetail(
   size: GlanceSize,
   fonts: GlanceFonts,
   data: GlanceData,
+  { tr, trFormat }: HealthCopy,
 ): void {
   const { small, large } = fonts;
   const step = lineStep(small);
   const sleep = data.summary?.sleep ?? null;
   const frame = frameOf(size);
-  const headerBottom = drawHeader(image, size, fonts, "SLEEP", "last night");
+  const headerBottom = drawHeader(image, size, fonts, tr("SLEEP"), tr("last night"));
+  const footer = trFormat("{0} Calories · Summary", GESTURE_SCROLL);
   let y = headerBottom + 6;
 
   if (!sleep) {
-    image.drawText(small, frame.left, y, "No sleep record", INK.dim);
-    drawFooter(image, size, fonts, `${GESTURE_SCROLL} Calories · Summary`);
+    image.drawText(small, frame.left, y, tr("No sleep record"), INK.dim);
+    drawFooter(image, size, fonts, footer);
     return;
   }
 
@@ -526,7 +539,7 @@ function drawSleepDetail(
     small,
     frame.right,
     y + large.lineHeight - small.lineHeight - 1,
-    `${Math.round(sleep.efficiencyPercent)}% efficiency`,
+    trFormat("{0}% efficiency", Math.round(sleep.efficiencyPercent)),
     INK.label,
   );
   y += large.lineHeight + 6;
@@ -540,8 +553,9 @@ function drawSleepDetail(
       {
         bands: data.stageBands,
         font: small,
+        tr,
         laneText: (stage) => ({
-          label: stageLabel(stage),
+          label: tr(stageLabel(stage)),
           value: formatDuration(stageSeconds(stage, sleep)),
         }),
       },
@@ -549,6 +563,6 @@ function drawSleepDetail(
     y += laneHeight;
   }
 
-  image.drawText(small, frame.left, y, hypnogramCaptionShort(), INK.faint);
-  drawFooter(image, size, fonts, `${GESTURE_SCROLL} Calories · Summary`);
+  image.drawText(small, frame.left, y, hypnogramCaptionShort(tr), INK.faint);
+  drawFooter(image, size, fonts, footer);
 }

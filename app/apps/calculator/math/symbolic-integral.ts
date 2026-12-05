@@ -35,6 +35,7 @@ import { simplify } from "./simplifier";
 import { differentiate, integrateNumeric } from "./derivative";
 import { evaluateValue } from "./evaluator";
 import { Polynomial } from "./polynomial";
+import { tr } from "./copy";
 
 /** Indefinite integral with respect to `variable`, without the constant. */
 export function integrate(expression: MathExpression, variable: string): MathExpression | null {
@@ -301,7 +302,7 @@ export function definite(
   }
   const value = integrateNumeric(expression, variable, lower, upper);
   if (value === null) {
-    return { kind: "failed", reason: "The function is undefined somewhere in that range" };
+    return { kind: "failed", reason: tr("The function is undefined somewhere in that range") };
   }
   return { kind: "numeric", value };
 }

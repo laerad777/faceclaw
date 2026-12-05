@@ -1,6 +1,7 @@
 import { GrayImage } from "../../graphics/image";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
-import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, type InputEvent } from "../../ui/gestures";
+import { tr, trFormat, trHints } from "../../i18n/ko";
+import { GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL, gestureHints, type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
 import { micSession, type MicSessionState } from "./mic-session";
 import { dotBrightness } from "./radar-dots";
@@ -53,8 +54,8 @@ export class RadarLayer implements Layer {
     const centerY = ((ringTop + ringBottom) / 2) | 0;
     const radius = Math.max(0, Math.min(centerX - RING_SIDE_CLEARANCE, ((ringBottom - ringTop) / 2) | 0));
 
-    image.drawText(font, padding.left, padding.top, "Sonic Radar", 220);
-    const modeText = state.mode === "extended" ? "4-mic array" : "firmware DoA";
+    image.drawText(font, padding.left, padding.top, tr("Sonic Radar"), 220);
+    const modeText = tr(state.mode === "extended" ? "4-mic array" : "firmware DoA");
     image.drawText(font, width - padding.right - font.measureText(modeText), padding.top, modeText, 110);
 
     // Beam wedge (device frame; the head is the reference for display).
@@ -87,7 +88,8 @@ export class RadarLayer implements Layer {
     // Radar rings.
     drawCircle(image, centerX, centerY, radius, 60);
     drawCircle(image, centerX, centerY, (radius / 2) | 0, 30);
-    image.drawText(font, centerX - (font.measureText("front") / 2) | 0, centerY - radius - FRONT_LABEL_BAND, "front", 90);
+    const front = tr("front");
+    image.drawText(font, centerX - (font.measureText(front) / 2) | 0, centerY - radius - FRONT_LABEL_BAND, front, 90);
 
     // Compass north tick: anchors the world frame visually as the head turns.
     if (state.headingDeg !== null) {
@@ -151,13 +153,13 @@ export class RadarLayer implements Layer {
     // Side panel: beam + level readouts, in a column that ends at the right
     // edge's padding and is wide enough for its longest line.
     const panelLines: Array<[text: string, value: number]> = [
-      state.headingDeg !== null ? [`Heading ${Math.round(state.headingDeg)}°`, 150] : ["No compass", 90],
-      [`Beam ${Math.round(state.beamWorldDeg)}°`, 170],
-      [`Width ${Math.round(state.beamWidthDeg)}°`, 130],
-      [state.beamLocked ? "Locked on talker" : "Manual aim", 130],
+      state.headingDeg !== null ? [trFormat("Heading {0}°", Math.round(state.headingDeg)), 150] : [tr("No compass"), 90],
+      [trFormat("Beam {0}°", Math.round(state.beamWorldDeg)), 170],
+      [trFormat("Width {0}°", Math.round(state.beamWidthDeg)), 130],
+      [tr(state.beamLocked ? "Locked on talker" : "Manual aim"), 130],
     ];
-    if (state.doaDeviceDeg !== null) panelLines.push([`Heard ${Math.round(state.doaDeviceDeg)}°`, 200]);
-    panelLines.push([state.beamFilterOn ? "Filter: beam only" : "Filter: off", 130]);
+    if (state.doaDeviceDeg !== null) panelLines.push([trFormat("Heard {0}°", Math.round(state.doaDeviceDeg)), 200]);
+    panelLines.push([tr(state.beamFilterOn ? "Filter: beam only" : "Filter: off"), 130]);
     const panelWidth = Math.max(PANEL_MIN_WIDTH, ...panelLines.map(([text]) => Math.ceil(font.measureText(text))));
     const panelX = width - padding.right - panelWidth;
     let panelY = padding.top + PANEL_OFFSET_Y;
@@ -170,7 +172,7 @@ export class RadarLayer implements Layer {
       font,
       padding.left,
       footerY,
-      `${GESTURE_SCROLL} aim   ${GESTURE_CLICK} lock   ${GESTURE_DOUBLE_CLICK} back`,
+      trHints(gestureHints([[GESTURE_SCROLL, "aim"], [GESTURE_CLICK, "lock"], [GESTURE_DOUBLE_CLICK, "back"]])),
       110,
     );
     return image;
