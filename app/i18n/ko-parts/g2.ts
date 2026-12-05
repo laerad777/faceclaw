@@ -97,4 +97,12 @@ export const ko: Record<string, string> = {
     "기기 내장 받아쓰기는 iOS 26 이상에서 지원합니다. 이전 버전에서는 설정 > 음성 > 음성 인식 엔진에서 클라우드 또는 Whisper 서버를 선택하세요.",
   "On-device transcription is unavailable on this device. Choose a cloud or Whisper server transcription provider (Settings > Voice > Transcription Provider).":
     "이 기기에서는 기기 내장 받아쓰기를 사용할 수 없습니다. 설정 > 음성 > 음성 인식 엔진에서 클라우드 또는 Whisper 서버를 선택하세요.",
+  // Session states the Kotlin glasses session emits (GlassesSessionCore.kt,
+  // GlassesSessionG1.kt, GlassesSessionControls.kt). Lines with runtime values
+  // are matched by shape in trStatus().
+  "Glasses charging.": "안경 충전 중.",
+  "Pairing with the glasses...": "안경과 페어링하는 중...",
+  "Pairing with the glasses again.": "안경과 다시 페어링하는 중.",
+  "The glasses firmware is not compatible with this version of Faceclaw. Install the custom firmware, then connect.":
+    "안경 펌웨어가 이 버전의 Faceclaw와 호환되지 않습니다. 커스텀 펌웨어를 설치한 뒤 연결하세요.",
 };

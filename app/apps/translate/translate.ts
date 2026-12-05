@@ -1,6 +1,6 @@
 import { GrayImage } from "../../graphics/image";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
-import { tr, trFormat } from "../../i18n/ko";
+import { tr, trFormat, trStatus } from "../../i18n/ko";
 import { lineStep } from "../../ui/metrics";
 import { MicLevelMeter, paintListeningHeader, RECORDING_FAILED_NOTICE } from "../../ui/listening-header";
 import { writeTextToDownloads } from "../../native/file-access";
@@ -79,7 +79,7 @@ export class TranslateLayer implements Layer {
 
     const status = this.problem
       ? tr("Setup needed")
-      : voiceControlBridge.recordingFailed ? tr(RECORDING_FAILED_NOTICE) : this.translationError?.() ?? tr(this.status);
+      : voiceControlBridge.recordingFailed ? tr(RECORDING_FAILED_NOTICE) : this.translationError?.() ?? trStatus(this.status);
     const meter = this.listening && !this.problem ? this.meter : null;
     const bodyTop = paintListeningHeader(
       image, font, "Translate", this.saveNotice?.() ?? status, meter, viewport.padding, voiceControlBridge.recording,
