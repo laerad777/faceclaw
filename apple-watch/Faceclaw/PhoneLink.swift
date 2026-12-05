@@ -178,7 +178,7 @@ final class PhoneLink: NSObject {
         heldExpiry = nil
         guard !held.isEmpty else { return }
         held = []
-        showNotice(link.phoneAppInstalled ? "The phone is out of range." : "Faceclaw isn't installed on the phone.", isError: true)
+        showNotice(L(link.phoneAppInstalled ? "The phone is out of range." : "Faceclaw isn't installed on the phone."), isError: true)
     }
 
     private func transmit(_ message: Outgoing) {
@@ -191,7 +191,7 @@ final class PhoneLink: NSObject {
             try? await Task.sleep(nanoseconds: Self.ackTimeoutNanos)
             guard !Task.isCancelled, let self, self.pendingAcks.removeValue(forKey: message.seq) != nil else { return }
             if self.link.appRunning == nil { self.link.appRunning = false }
-            if !message.quiet { self.showNotice("No reply from the phone.", isError: true) }
+            if !message.quiet { self.showNotice(L("No reply from the phone."), isError: true) }
         }
     }
 
@@ -208,9 +208,9 @@ final class PhoneLink: NSObject {
         guard !message.quiet else { return }
         let code = (error as? WCError)?.code
         switch code {
-        case .notReachable: showNotice("The phone is out of range.", isError: true)
-        case .companionAppNotInstalled: showNotice("Faceclaw isn't installed on the phone.", isError: true)
-        default: showNotice("Couldn't reach the phone.", isError: true)
+        case .notReachable: showNotice(L("The phone is out of range."), isError: true)
+        case .companionAppNotInstalled: showNotice(L("Faceclaw isn't installed on the phone."), isError: true)
+        default: showNotice(L("Couldn't reach the phone."), isError: true)
         }
     }
 
@@ -252,7 +252,7 @@ final class PhoneLink: NSObject {
         pendingAcks.removeValue(forKey: ack.seq)?.cancel()
         link.appRunning = ack.jsReady
         if !ack.ok {
-            showNotice(ack.message.isEmpty ? "The phone refused that." : ack.message, isError: true)
+            showNotice(ack.message.isEmpty ? L("The phone refused that.") : ack.message, isError: true)
         } else if !ack.message.isEmpty {
             showNotice(ack.message, isError: false)
         }
