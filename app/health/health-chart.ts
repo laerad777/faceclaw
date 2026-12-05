@@ -34,6 +34,7 @@ import {
 } from "./health-types";
 import { bandIsMeaningful, formatValue, primaryValue } from "./health-derive";
 import { STAGE_MAPPING_CONFIRMED, type SleepStageName } from "./sleep-stages";
+import { ENGLISH_HEALTH_COPY, type HealthCopy } from "./health-copy";
 
 /**
  * The grey ramp. Everything drawn here uses one of these.
@@ -74,6 +75,7 @@ export type ChartOptions = {
   font: UiFont;
   /** Formats a point's x-axis label; return "" to leave a tick unlabelled. */
   xLabel: (point: RollupPoint, index: number) => string;
+  tr?: (source: string) => string;
   /**
    * `band` draws a min/max band with the average through it; `bars` draws a
    * column per bucket from zero. Defaults to bars for the cumulative metrics.
@@ -102,7 +104,7 @@ export function drawMetricChart(image: GrayImage, rect: ChartRect, options: Char
 
   const withData = points.filter((point) => point.count > 0);
   if (withData.length === 0) {
-    drawNoData(image, rect, font);
+    drawNoData(image, rect, font, options.tr);
     return;
   }
 
@@ -158,8 +160,8 @@ export function drawMetricChart(image: GrayImage, rect: ChartRect, options: Char
   drawXLabels(image, plot, points, font, rect, options.xLabel);
 }
 
-function drawNoData(image: GrayImage, rect: ChartRect, font: UiFont): void {
-  const message = "No data for this range";
+function drawNoData(image: GrayImage, rect: ChartRect, font: UiFont, tr: (source: string) => string = (source) => source): void {
+  const message = tr("No data for this range");
   image.drawText(
     font,
     rect.x + Math.round((rect.width - font.measureText(message)) / 2),
@@ -305,8 +307,8 @@ export function hypnogramCaption(): string {
 }
 
 /** The same caption for the glasses, where the line is 300-odd pixels wide. */
-export function hypnogramCaptionShort(): string {
-  return STAGE_MAPPING_CONFIRMED ? "Stages through the night" : "Stages - labels unconfirmed";
+export function hypnogramCaptionShort(tr: (source: string) => string = (source) => source): string {
+  return tr(STAGE_MAPPING_CONFIRMED ? "Stages through the night" : "Stages - labels unconfirmed");
 }
 
 // ===========================================================================
@@ -563,6 +565,7 @@ export function drawSleepLanes(
     font: UiFont;
     /** Left-column label + total for each lane, in lane order. */
     laneText: (stage: SleepStageName) => { label: string; value: string };
+    tr?: (source: string) => string;
   },
 ): void {
   const { bands, font } = options;
@@ -571,7 +574,7 @@ export function drawSleepLanes(
   let total = 0;
   for (const band of bands) total += band.seconds;
   if (total <= 0) {
-    drawNoData(image, rect, font);
+    drawNoData(image, rect, font, options.tr);
     return;
   }
 
@@ -664,11 +667,13 @@ export function tripleText(
 export function rangeAverageText(
   summary: { min: number; max: number; avg: number; hasData: boolean },
   unit: string,
+  trFormat: HealthCopy["trFormat"] = ENGLISH_HEALTH_COPY.trFormat,
 ): string {
   if (!summary.hasData) return "--";
   const whole = (value: number): string => `${Math.round(value)}`;
   const range = `${whole(summary.min)}-${whole(summary.max)}`;
-  return unit ? `${range} ${unit}, avg ${whole(summary.avg)}` : `${range}, avg ${whole(summary.avg)}`;
+  const avg = whole(summary.avg);
+  return unit ? trFormat("{0} {1}, avg {2}", range, unit, avg) : trFormat("{0}, avg {1}", range, avg);
 }
 
 /** A right-aligned draw, for readouts that should line up on their last digit. */

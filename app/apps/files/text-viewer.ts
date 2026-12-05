@@ -4,6 +4,7 @@ import { TtfFont } from "../../graphics/ttf-font";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext } from "../../ui/layers";
+import { tr, trFormat } from "../../i18n/ko";
 
 /** The title: how far right of the body's column, and from its top to the first body line's. */
 const TITLE_INSET_X = 4;
@@ -37,7 +38,7 @@ export class TextViewerLayer implements Layer {
 
   constructor(
     private readonly documentText: string,
-    private readonly title = "Text",
+    private readonly title?: string,
   ) {}
 
   paint(ctx: LayerContext): GrayImage {
@@ -50,7 +51,7 @@ export class TextViewerLayer implements Layer {
     const bodyY = padding.top + TITLE_BAND;
     const footerY = height - padding.bottom - font.lineHeight;
     this.bodyLineCount = Math.max(1, Math.floor((footerY - bodyY) / lineStep));
-    image.drawText(font, bodyX + TITLE_INSET_X, padding.top, truncateText(font, this.title, bodyWidth - 2 * TITLE_INSET_X), 220);
+    image.drawText(font, bodyX + TITLE_INSET_X, padding.top, truncateText(font, this.title ?? tr("Text"), bodyWidth - 2 * TITLE_INSET_X), 220);
 
     const lines = this.getLines(font, bodyWidth);
     const visibleLines = lines.slice(this.firstLine, this.firstLine + this.bodyLineCount);
@@ -59,7 +60,7 @@ export class TextViewerLayer implements Layer {
     }
 
     const currentPage = Math.floor(this.firstLine / this.pageStep()) + 1;
-    image.drawText(font, bodyX, footerY, `Page ${currentPage}/${this.totalPageCount(lines.length)}`, 110);
+    image.drawText(font, bodyX, footerY, trFormat("Page {0}/{1}", currentPage, this.totalPageCount(lines.length)), 110);
     return image;
   }
 

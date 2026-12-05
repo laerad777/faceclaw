@@ -260,12 +260,12 @@ export function sortAlarms(alarms: readonly Alarm[]): Alarm[] {
   return [...alarms].sort((a, b) => a.hour * 60 + a.minute - (b.hour * 60 + b.minute) || a.id - b.id);
 }
 
-export function formatDays(days: number): string {
-  if (days === 0) return "Once";
-  if (days === EVERY_DAY_MASK) return "Every day";
-  if (days === WEEKDAYS_MASK) return "Weekdays";
-  if (days === WEEKEND_MASK) return "Weekends";
-  return DAY_NAMES.filter((_, index) => days & DAY_BITS[index]!).join(" ");
+export function formatDays(days: number, tr: (source: string) => string = (source) => source): string {
+  if (days === 0) return tr("Once");
+  if (days === EVERY_DAY_MASK) return tr("Every day");
+  if (days === WEEKDAYS_MASK) return tr("Weekdays");
+  if (days === WEEKEND_MASK) return tr("Weekends");
+  return DAY_NAMES.filter((_, index) => days & DAY_BITS[index]!).map((day) => tr(day)).join(" ");
 }
 
 // ---------------------------------------------------------------------------
@@ -296,30 +296,36 @@ export function formatElapsed(elapsedMs: number, tenths: boolean): string {
   return tenths ? `${digits}.${Math.floor(clamped / 100) % 10}` : digits;
 }
 
+type DurationFormat = (source: string, ...values: number[]) => string;
+
+function englishDurationFormat(source: string, ...values: number[]): string {
+  return source.replace(/\{(\d+)\}/g, (_, slot: string) => String(values[Number(slot)]));
+}
+
 /** A set duration in words: "20 min", "1h 30m", "45s", "2m 30s". */
-export function formatDurationWords(durationMs: number): string {
+export function formatDurationWords(durationMs: number, trFormat: DurationFormat = englishDurationFormat): string {
   const totalSeconds = Math.round(durationMs / 1000);
   const seconds = totalSeconds % 60;
   const totalMinutes = Math.floor(totalSeconds / 60);
   const minutes = totalMinutes % 60;
   const hours = Math.floor(totalMinutes / 60);
-  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
-  if (minutes > 0) return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes} min`;
-  return `${seconds}s`;
+  if (hours > 0) return minutes > 0 ? trFormat("{0}h {1}m", hours, minutes) : trFormat("{0}h", hours);
+  if (minutes > 0) return seconds > 0 ? trFormat("{0}m {1}s", minutes, seconds) : trFormat("{0} min", minutes);
+  return trFormat("{0}s", seconds);
 }
 
 /** A span until something: "9h 12m", "12m", "45s". Coarse on purpose. */
-export function formatSpanWords(spanMs: number): string {
+export function formatSpanWords(spanMs: number, trFormat: DurationFormat = englishDurationFormat): string {
   const totalSeconds = Math.max(0, Math.round(spanMs / 1000));
-  if (totalSeconds < 60) return `${totalSeconds}s`;
+  if (totalSeconds < 60) return trFormat("{0}s", totalSeconds);
   const totalMinutes = Math.floor(totalSeconds / 60);
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
-  if (hours === 0) return `${minutes}m`;
-  if (hours < 24) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  if (hours === 0) return trFormat("{0}m", minutes);
+  if (hours < 24) return minutes > 0 ? trFormat("{0}h {1}m", hours, minutes) : trFormat("{0}h", hours);
   const days = Math.floor(hours / 24);
   const restHours = hours % 24;
-  return restHours > 0 ? `${days}d ${restHours}h` : `${days}d`;
+  return restHours > 0 ? trFormat("{0}d {1}h", days, restHours) : trFormat("{0}d", days);
 }
 
 /** Wall-clock time of day in the wearer's chosen format. */
@@ -336,8 +342,8 @@ export function formatClockAt(timestampMs: number, twelveHour: boolean): string 
 }
 
 /** Row/stage label for a timer: its label, else its set duration. */
-export function timerDisplayName(timer: CountdownTimer): string {
-  return timer.label || formatDurationWords(timer.durationMs);
+export function timerDisplayName(timer: CountdownTimer, format?: DurationFormat): string {
+  return timer.label || formatDurationWords(timer.durationMs, format);
 }
 
 // ---------------------------------------------------------------------------

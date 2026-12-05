@@ -140,7 +140,9 @@ test('cloud captures use the speech-language setting on both phone hosts', () =>
 });
 
 test('Korean copy is one table: known strings translate, unknown strings stay English', () => {
-  const { tr, uiLanguage } = load('app/i18n/ko.ts', { '../native/settings-store': settingsStore(new Map()) });
+  const parts = Object.fromEntries(fs.readdirSync(path.join(__dirname, '../app/i18n/ko-parts'))
+    .map((name) => [`./ko-parts/${name.replace(/\.ts$/, '')}`, load(`app/i18n/ko-parts/${name}`, {})]));
+  const { tr, uiLanguage } = load('app/i18n/ko.ts', { '../native/settings-store': settingsStore(new Map()), ...parts });
   assert.equal(uiLanguage(), 'ko');
   assert.equal(tr('Settings'), '설정');
   assert.equal(tr('AI Chat'), 'AI 대화');
@@ -149,7 +151,9 @@ test('Korean copy is one table: known strings translate, unknown strings stay En
 });
 
 test('Korean copy uses only Hangul syllables the bundled glasses font maps', () => {
-  const source = fs.readFileSync(path.join(__dirname, '../app/i18n/ko.ts'), 'utf8');
+  const parts = path.join(__dirname, '../app/i18n/ko-parts');
+  const source = [path.join(__dirname, '../app/i18n/ko.ts'), ...fs.readdirSync(parts).map((name) => path.join(parts, name))]
+    .map((file) => fs.readFileSync(file, 'utf8')).join('\n');
   const hangul = source.match(/[\uAC00-\uD7A3]/g) ?? [];
   const font = hangulCoverage();
   const missing = hangul.filter((ch) => !font.has(ch.codePointAt(0)));
@@ -315,13 +319,30 @@ test('the ring menu opens on the app switcher; scrolling skips Close window wher
 test('the ring menu covers the window in shell surfaces of at most 64 KiB each, darkening what is under it', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
   const { encodeShellScene } = env.load('app/graphics/shell-scene.ts');
-  const { planes, stack } = preview.renderRingMenu(env);
-  assert.doesNotThrow(() => encodeShellScene(planes));
-  // Opaque black (1) over the whole window, so nothing of it shows through on any host.
-  const backdrop = planes.at(-2).image.withDrawsBaked(false).pixels;
-  const rows = planes.at(-1).image.withDrawsBaked(false).pixels;
-  assert.ok(backdrop.every((value, index) => value !== 0 || rows[index] !== 0), 'no transparent pixel left');
-  assert.ok(stack.baseDim() < 0.01, `the window under it dims to ${stack.baseDim()}`);
+  const g2 = { width: 640, height: 480 };
+  for (const [name, options] of Object.entries({
+    'the window alone': {},
+    // A G2's screen: a band window, a Tall one beside the app switcher, and a Full Screen one
+    // (whose lower half once made one 640x316 surface, over the 64 KiB limit).
+    band: { screen: g2, windowRect: { x: 64, y: 124, width: 576, height: 288 } },
+    tall: { screen: g2, windowRect: { x: 64, y: 28, width: 576, height: 452 } },
+    'full screen': { screen: g2, windowRect: { x: 0, y: 0, width: 640, height: 480 } },
+  })) {
+    const { planes, stack } = preview.renderRingMenu(env, options);
+    assert.doesNotThrow(() => encodeShellScene(planes), name);
+    // Opaque black (1) over the whole window, so nothing of it shows through on any host, and nothing past it.
+    const { width, height } = options.screen ?? planes[0].image;
+    const rect = options.windowRect ?? { x: 0, y: 0, width, height };
+    const menu = planes.slice(1).map((plane) => plane.image.withDrawsBaked(false).pixels);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const inside = x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+        const covered = menu.some((pixels) => pixels[y * width + x] !== 0);
+        if (covered !== inside) assert.fail(`${name}: (${x}, ${y}) is ${covered ? '' : 'not '}covered`);
+      }
+    }
+    assert.ok(stack.baseDim() < 0.01, `${name}: the window under it dims to ${stack.baseDim()}`);
+  }
 });
 
 test('Close window is drawn dim over a window it cannot close', () => {

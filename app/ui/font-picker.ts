@@ -26,6 +26,7 @@ import {
   type UiFontOverride,
   type UiFontSelection,
 } from "../graphics/ui-fonts";
+import { tr, trFormat } from "../i18n/ko";
 import { type InputEvent } from "./gestures";
 import { drawRightValueMenuItem, openModalMenu, type MenuItem } from "./menu";
 import { Menu, type MenuDrawArgs } from "./menu-core";
@@ -40,7 +41,9 @@ const ROW_TEXT_INSET = 10;
 /** The title: below the window's top padding, and the gap under its line. */
 const TITLE_OFFSET_Y = 2;
 const TITLE_GAP = 10;
+/** The preview's sample (English source, through tr()), and the shorter one for a narrow preview. */
 const PREVIEW_TEXT = "The quick brown fox jumps over 0123456789";
+const SHORT_PREVIEW_TEXT = "The quick brown fox 0123";
 const INHERIT_UI_FONT_LABEL = "Same as UI font";
 const UI_BITMAP_FACES: FontPickerOptions["bitmapFaces"] = [
   { face: "terminus", label: "Terminus" },
@@ -145,14 +148,14 @@ export class FontPickerLayer implements Layer {
     const rowX = padding.left + ROW_TEXT_INSET;
     const rowWidth = width - padding.left - padding.right - 2 * ROW_TEXT_INSET;
     const titleY = padding.top + TITLE_OFFSET_Y;
-    image.drawText(font, rowX, titleY, this.options.title, 220);
+    image.drawText(font, rowX, titleY, tr(this.options.title), 220);
 
     const rowHeight = listRowHeight(font);
     const rowsTop = titleY + font.lineHeight + TITLE_GAP;
     const rowsHeight = ROWS.length * rowHeight;
     const bottom = height - padding.bottom;
     const preview = this.previewFont();
-    const info = `Line height: ${preview.lineHeight}px`;
+    const info = trFormat("Line height: {0}px", preview.lineHeight);
 
     // Preview under the rows, where its sample line and the info line fit
     // (the G2's window): a separator, then the sample line in the draft font.
@@ -160,8 +163,9 @@ export class FontPickerLayer implements Layer {
     if (previewTop + 8 + preview.lineHeight + 6 + font.lineHeight <= bottom) {
       this.menu.paint(image, { x: rowX - ROW_TEXT_INSET, y: rowsTop, width: rowWidth + 2 * ROW_TEXT_INSET, height: rowsHeight }, focused);
       image.drawLine(rowX - ROW_TEXT_INSET, previewTop, rowX + rowWidth + ROW_TEXT_INSET, previewTop, 60);
+      const sampleText = tr(PREVIEW_TEXT);
       const sample =
-        preview.measureText(PREVIEW_TEXT) <= rowWidth + 2 * ROW_TEXT_INSET ? PREVIEW_TEXT : "The quick brown fox 0123";
+        preview.measureText(sampleText) <= rowWidth + 2 * ROW_TEXT_INSET ? sampleText : tr(SHORT_PREVIEW_TEXT);
       preview.drawText(image, rowX - 4, previewTop + 8, sample, 230);
       image.drawText(font, rowX - 4, previewTop + 8 + preview.lineHeight + 6, info, 110);
       return image;
@@ -174,7 +178,7 @@ export class FontPickerLayer implements Layer {
     const dividerX = rowX + columnWidth + 2 * ROW_TEXT_INSET;
     image.drawLine(dividerX, rowsTop, dividerX, Math.min(rowsTop + rowsHeight, bottom), 60);
     const previewX = dividerX + 12;
-    const lines = wrapText(preview, PREVIEW_TEXT, width - padding.right - previewX);
+    const lines = wrapText(preview, tr(PREVIEW_TEXT), width - padding.right - previewX);
     const infoY = bottom - font.lineHeight;
     let y = rowsTop + 4;
     for (const line of lines) {
@@ -192,13 +196,13 @@ export class FontPickerLayer implements Layer {
     const textX = x + ROW_TEXT_INSET;
     const textWidth = width - 2 * ROW_TEXT_INSET;
     if (row === "save") {
-      image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, "Save", selected ? 255 : 200);
+      image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, tr("Save"), selected ? 255 : 200);
       return;
     }
     const label = row === "face" ? "Font" : row === "weight" ? "Weight" : "Size";
     const value = this.rowValue(row);
     if (this.rowDisabled(row)) {
-      image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, label, 70);
+      image.drawText(font, textX, y + LIST_ROW_TEXT_INSET, tr(label), 70);
       image.drawText(font, textX + textWidth - font.measureText(value) - 2, y + LIST_ROW_TEXT_INSET, value, 70);
     } else {
       drawRightValueMenuItem(image, font, textX, y, textWidth, label, value);
@@ -263,7 +267,7 @@ export class FontPickerLayer implements Layer {
     }
     for (const bitmap of this.options.bitmapFaces) {
       items.push({
-        label: `${bitmap.label} (bitmap)`,
+        label: trFormat("{0} (bitmap)", bitmap.label),
         onSelect: (innerCtx) => {
           this.draft = { kind: "bitmap", face: bitmap.face };
           innerCtx.stack.pop();

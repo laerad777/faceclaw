@@ -661,7 +661,7 @@ const notificationTypes = require('../.test-build/app/native/notification-types.
 // A G2's notification icons, and a RayNeo iO's.
 const ICON = notificationTypes.NOTIFICATION_ICON_SIZE;
 const IO_ICON = notificationTypes.RAYNEO_IO_NOTIFICATION_ICON_SIZE;
-function chromeLayer(g, { notifications = 0, phoneBattery = null, windows = 1, trayIcons = [], glassesModel = 'G2' } = {}) {
+function chromeLayer(g, { notifications = 0, phoneBattery = null, windows = 1, trayIcons = [], glassesModel = 'G2', titles = [], language = null } = {}) {
   const measuredText = [];
   const font = { lineHeight: 12, ascent: 10, measureText: (text) => { measuredText.push(text); return text.length * 4; },
     drawText: (image, x, y, text, value) => { for (let i = 0; i < text.length; i++) image.fillRect(x + i * 4, y + 2, 2, 6, value); } };
@@ -689,6 +689,7 @@ function chromeLayer(g, { notifications = 0, phoneBattery = null, windows = 1, t
     '../dashboard-settings': { batteryDisplayModeSetting: { get: () => 'icon' }, phoneBatteryVisibilitySetting: settings,
       glassesBatteryVisibilitySetting: settings, glassesModelName: () => glassesModel, batteryIndicatorVisible: () => true },
     '../clock-format': { formatClockDate: () => 'Thu Oct 2', formatClockTime: () => '9:41' },
+    '../../i18n/ko': language ? require('./helpers/i18n.cjs').i18n(language) : require('./helpers/i18n.cjs').englishCopy,
     '../layers': { LayerStack: { allocateShellKey: () => nextKey++ } },
     // As in menu.ts.
     '../menu': { scrollToKeepSelectionVisible: (scroll, selected, visible, count) => Math.min(Math.max(0, count - visible),
@@ -698,7 +699,7 @@ function chromeLayer(g, { notifications = 0, phoneBattery = null, windows = 1, t
   const context = { exports: {}, require: (name) => modules[name] ?? {} };
   vm.runInNewContext(js(read('app/ui/shell/chrome-layer.ts')), context);
   const state = {
-    windows: Array.from({ length: windows }, (_, i) => ({ title: `Window ${i}`, attention: false,
+    windows: Array.from({ length: windows }, (_, i) => ({ title: titles[i] ?? `Window ${i}`, attention: false,
       drawIcon: (image, x, y, size) => image.fillRect(x, y, size, size, 120) })),
     selectedIndex: 0, focus: 'window', foregroundHeightMode: 'min',
     battery: { headset: null, ring: null, watch: null }, trayIcons,
@@ -1065,6 +1066,23 @@ test('a popup app switcher shows a box of window icons over the dimmed window wh
   assert.deepEqual([at(popup, 74, 244), at(popup, 565, 244)], [150, 150]);
 });
 
+test('the popup switcher titles the selected window in the UI language: Korean app names, English unchanged', () => {
+  const g = geometry();
+  g.settings.appSwitcherPositionSetting.value = 'popup';
+  const titles = ['Settings', 'Apps', 'AI Chat', 'Translate', 'Transcribe'];
+  for (const [language, expected] of [['ko', ['설정', '앱', 'AI 대화', '통역', '받아쓰기']], ['en', titles]]) {
+    const { chrome, state, measuredText } = chromeLayer(g, { windows: titles.length, titles, language });
+    state.focus = 'sidebar';
+    const shown = titles.map((_, index) => {
+      state.selectedIndex = index;
+      measuredText.length = 0;
+      chrome.paintParts();
+      return measuredText.at(-1);
+    });
+    assert.deepEqual(shown, expected, language);
+  }
+});
+
 test('a popup switcher\'s status bar can sit at the bottom, show only in the switcher, or go without the frame', () => {
   const g = geometry();
   g.settings.appSwitcherPositionSetting.value = 'popup';
@@ -1399,7 +1417,8 @@ test('resizing a terminal reconnects with the new grid and ignores callbacks fro
   };
   const socketContext = { exports: {}, com: context.com, require: () => ({ toJavaBytes: bytes => bytes }) };
   vm.runInNewContext(js(read('app/native/socket.ts')), socketContext);
-  context.require = name => name === './socket' ? socketContext.exports : {};
+  context.require = name => name === './socket' ? socketContext.exports
+    : name === '../i18n/ko' ? require('./helpers/i18n.cjs').englishCopy : {};
   vm.runInNewContext(js(read('app/native/g2mirror-client.ts')), context);
   const client = new context.exports.G2MirrorClient({ host: 'localhost', port: 1234, cols: 72, rows: 28 });
   client.start();

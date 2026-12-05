@@ -3,6 +3,19 @@ import { GrayImage, type PlacedImage } from './image'
 import type { Plane } from './plane'
 
 /**
+ * A shell surface travels as one image resource: a header, then two 4-bit
+ * pixels a byte. The glasses cache a resource of at most 64 KiB; keep in sync
+ * with MAX_RESOURCE_SIZE in native/kotlin/shared/.../g2protocol/ResourceCacheState.kt.
+ */
+const SHELL_SURFACE_MAX_BYTES = 65536
+const SHELL_SURFACE_HEADER_BYTES = 5
+
+/** The most rows a shell surface `width` pixels wide may have. */
+export function shellSurfaceMaxRows(width: number): number {
+  return Math.floor((SHELL_SURFACE_MAX_BYTES - SHELL_SURFACE_HEADER_BYTES) / Math.ceil(width / 2))
+}
+
+/**
  * Crop one independently owned, opaque shell surface; never split it into
  * tiles. A fractional rect (TTF-measured layout) widens to the whole pixels it
  * touches, since a fractional row stride overruns the crop's buffer.
@@ -32,7 +45,7 @@ export function encodeShellScene(planes: readonly Plane[], screenDepth = 0): Uin
     }
     if (right < left) continue
     const w = right - left + 1, h = bottom - top + 1
-    if (5 + Math.ceil(w / 2) * h > 65536) throw new Error(`Shell surface ${plane.shellKey} exceeds 64 KiB (${w}×${h})`)
+    if (SHELL_SURFACE_HEADER_BYTES + Math.ceil(w / 2) * h > SHELL_SURFACE_MAX_BYTES) throw new Error(`Shell surface ${plane.shellKey} exceeds 64 KiB (${w}×${h})`)
     const cropped = shellCrop(image, left, top, w, h, plane.shellKey!)
     const selections = plane.image.draws
       .filter((d): d is PlacedImage => d.kind === "image" && !!d.presentation)

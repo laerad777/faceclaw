@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../i18n/ko";
 import { nightscoutApiTokenSetting, nightscoutSiteUrlSetting } from "../ui/dashboard-settings";
 import { fetchTextWithUserAgent } from "../util/http";
 import { bolusKindFromTreatment, type BolusKind } from "../apps/nightscout/missed-bolus-detector";
@@ -212,7 +213,7 @@ export class NightscoutBridge {
       if (!siteUrl || !apiToken) {
         this.state = {
           ...DEFAULT_NIGHTSCOUT_STATE,
-          status: "Configure Nightscout site URL and API token.",
+          status: tr("Configure Nightscout site URL and API token."),
           configurationMissing: true,
         };
         this.emit();
@@ -272,7 +273,7 @@ export class NightscoutBridge {
 
       this.state = {
         available: latest !== null,
-        status: latest ? "Nightscout updated." : "No Nightscout glucose entries.",
+        status: tr(latest ? "Nightscout updated." : "No Nightscout glucose entries."),
         units: typeof status?.settings?.units === "string" ? status.settings.units : "mg/dL",
         history: history.map(({ timestampMs, sgv }) => ({ timestampMs, sgv })),
         latest: latest ? { timestampMs: latest.timestampMs, sgv: latest.sgv } : null,
@@ -299,7 +300,7 @@ export class NightscoutBridge {
       this.state = {
         ...this.state,
         available: this.state.latest !== null,
-        status: `Nightscout refresh failed: ${message}`,
+        status: trFormat("Nightscout refresh failed: {0}", message),
         // A fetch failure is not a configuration problem: the settings guard
         // above already handled missing config, so a latched stale value here
         // must not keep the UI on "Needs setup" (which hides the real error).
@@ -406,7 +407,7 @@ function formatPumpStatus(status: NightscoutDeviceStatusResponse | undefined, no
   const stateLabel = summarizePumpState(status);
   const parts: string[] = [];
   if (commTimestampMs > 0) {
-    parts.push(`${formatElapsedShort(nowMs - commTimestampMs)} ago`);
+    parts.push(trFormat("{0} ago", formatElapsedShort(nowMs - commTimestampMs)));
   }
   if (stateLabel) {
     parts.push(stateLabel);

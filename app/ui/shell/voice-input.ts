@@ -258,9 +258,11 @@ export class VoiceInputLayer implements Layer {
     const inMenu = this.phase === "menu";
     if (inMenu) this.menu.setItems(this.menuRows());
     paintInputDialog(image, {
-      title: this.capturing && this.listening ? "Voice ●" : "Voice",
+      title: "Voice",
+      active: this.capturing && this.listening,
       status: this.stoppingCapture ? "Finishing transcription..." : this.status,
-      text: this.displayText() || this.placeholderText(),
+      text: this.displayText(),
+      placeholder: this.placeholderText(),
       menu: inMenu ? this.menu : null,
       hint: inMenu ? undefined : this.hintText(),
     });
@@ -457,12 +459,12 @@ export class VoiceInputLayer implements Layer {
       case "capturing":
         return this.clickEndsCapture
           ? gestureHints([[GESTURE_CLICK, "done"], [GESTURE_DOUBLE_CLICK, "close"]])
-          : `${GESTURE_DOUBLE_CLICK} close`;
+          : gestureHints([[GESTURE_DOUBLE_CLICK, "close"]]);
       case "continuing":
         return gestureHints([[GESTURE_CLICK, "done"], [GESTURE_DOUBLE_CLICK, "cancel"]]);
       case "refining":
       default:
-        return `${GESTURE_DOUBLE_CLICK} cancel`;
+        return gestureHints([[GESTURE_DOUBLE_CLICK, "cancel"]]);
     }
   }
 

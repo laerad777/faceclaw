@@ -16,6 +16,7 @@
  */
 import type { T3ModelOptionSelection, T3ModelSelection, T3ProjectShell } from "./t3-model";
 import { uuidv4 } from "./t3-model";
+import { ENGLISH_T3_COPY, type T3Copy } from "./t3-copy";
 
 // ---------------------------------------------------------------------------
 // Wire shapes (subset)
@@ -446,17 +447,18 @@ export function resolveLaunch(draft: LaunchDraft, context: LaunchContext): Resol
 }
 
 /** "Current checkout", "Existing worktree" or "New worktree". */
-export function workspaceLabel(resolved: Pick<ResolvedLaunch, "workspaceMode" | "worktreePath">): string {
-  if (resolved.workspaceMode === "worktree") return "New worktree";
-  return resolved.worktreePath ? "Existing worktree" : "Current checkout";
+export function workspaceLabel(resolved: Pick<ResolvedLaunch, "workspaceMode" | "worktreePath">, { tr }: T3Copy = ENGLISH_T3_COPY): string {
+  if (resolved.workspaceMode === "worktree") return tr("New worktree");
+  return tr(resolved.worktreePath ? "Existing worktree" : "Current checkout");
 }
 
 /** The branch row: "main", or a worktree's base "From origin/main". */
-export function branchLabel(resolved: Pick<ResolvedLaunch, "workspaceMode" | "branch" | "startFromOrigin">, hasPrimaryRemote: boolean): string {
-  if (!resolved.branch) return resolved.workspaceMode === "worktree" ? "Choose branch" : "Unknown";
+export function branchLabel(resolved: Pick<ResolvedLaunch, "workspaceMode" | "branch" | "startFromOrigin">, hasPrimaryRemote: boolean, { tr, trFormat }: T3Copy = ENGLISH_T3_COPY): string {
+  if (!resolved.branch) return tr(resolved.workspaceMode === "worktree" ? "Choose branch" : "Unknown");
   if (resolved.workspaceMode === "local") return resolved.branch;
   const fromOrigin = resolved.startFromOrigin && hasPrimaryRemote && !resolved.branch.startsWith("origin/");
-  return `From ${fromOrigin ? `origin/${resolved.branch}` : resolved.branch}`;
+  const base = fromOrigin ? `origin/${resolved.branch}` : resolved.branch;
+  return trFormat("From {0}", base);
 }
 
 /** The draft after picking a branch (or worktree base) in the given mode. */

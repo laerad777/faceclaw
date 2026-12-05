@@ -1,4 +1,5 @@
 import { Dialogs, Utils } from "@nativescript/core";
+import { tr } from "../i18n/ko";
 import type { GrayImage } from "../graphics/image";
 import { grayImageFromPacket, PHOTO_TONE } from "./image-files";
 import { fromData } from "./kotlin-data";
@@ -29,7 +30,7 @@ const POLL_MS = 2_000;
 /** Normalize FaceclawAppleMusic.stateJson()'s object. */
 export function appleMusicState(raw: any): MediaControllerState {
   if (!raw || raw.access !== true) {
-    return { ...DEFAULT_MEDIA_STATE, status: "Apple Music access is required." };
+    return { ...DEFAULT_MEDIA_STATE, status: tr("Apple Music access is required.") };
   }
   const hasItem = Boolean(raw.hasItem);
   const playbackState: MediaPlaybackState = !hasItem
@@ -49,7 +50,7 @@ export function appleMusicState(raw: any): MediaControllerState {
     durationMs: finiteOr(raw.durationMs, -1),
     // The system player reports a zero rate while it is still starting up.
     playbackSpeed: playbackState === "playing" ? (rate > 0 ? rate : 1) : 0,
-    status: hasItem ? "" : "Nothing is playing in Apple Music.",
+    status: hasItem ? "" : tr("Nothing is playing in Apple Music."),
     canPlayPause: hasItem,
     canSkipNext: hasItem,
     canSkipPrevious: hasItem,
@@ -75,9 +76,13 @@ function stateSignature(state: MediaControllerState): string {
  * notification was missed.
  */
 export class AppleMusicControllerBridge implements MediaControllerBridge {
-  readonly accessPrompt = "Faceclaw needs access to Apple Music to show and control what's playing. Tap, then allow access on your phone.";
+  get accessPrompt(): string {
+    return tr("Faceclaw needs access to Apple Music to show and control what's playing. Tap, then allow access on your phone.");
+  }
   readonly accessLabel = "Apple Music access needed";
-  readonly accessAction = "allow access";
+  get accessAction(): string {
+    return tr("allow access");
+  }
   readonly skipRebuildsQueue = false;
   private readonly stateListeners = new Set<(state: MediaControllerState) => void>();
   private bound = false;
@@ -208,19 +213,19 @@ export class AppleMusicControllerBridge implements MediaControllerBridge {
     const status = String(music.permissionStatus());
     if (status === "denied") {
       const open = await Dialogs.confirm({
-        title: "Apple Music Access",
-        message: "Allow Media & Apple Music access in Settings to show and control Apple Music on your glasses.",
-        okButtonText: "Open Settings",
-        cancelButtonText: "Cancel",
+        title: tr("Apple Music Access"),
+        message: tr("Allow Media & Apple Music access in Settings to show and control Apple Music on your glasses."),
+        okButtonText: tr("Open Settings"),
+        cancelButtonText: tr("Cancel"),
       });
       if (open) Utils.openUrl("app-settings:");
       return false;
     }
     if (status === "restricted") {
       await Dialogs.alert({
-        title: "Apple Music Access Restricted",
-        message: "Media library access is restricted on this iPhone. Check Screen Time or device management settings.",
-        okButtonText: "OK",
+        title: tr("Apple Music Access Restricted"),
+        message: tr("Media library access is restricted on this iPhone. Check Screen Time or device management settings."),
+        okButtonText: tr("OK"),
       });
       return false;
     }
@@ -266,10 +271,10 @@ export function chooseMediaSource(
  * chooseMediaSource.
  */
 export class IosMediaControllerBridge implements MediaControllerBridge {
-  readonly accessPrompt =
-    "Faceclaw needs access to Apple Music to show and control what's playing. Tap, then allow access on your phone. For Spotify, sign in from the app menu instead.";
+  get accessPrompt(): string {
+    return tr("Faceclaw needs access to Apple Music to show and control what's playing. Tap, then allow access on your phone. For Spotify, sign in from the app menu instead.");
+  }
   readonly accessLabel: string;
-  readonly accessAction: string;
   private source: IosMediaSource = "apple-music";
   private appleMusicLastPlayingAtMs = 0;
   private readonly listeners = new Set<(state: MediaControllerState) => void>();
@@ -284,7 +289,10 @@ export class IosMediaControllerBridge implements MediaControllerBridge {
     private readonly now: () => number = Date.now,
   ) {
     this.accessLabel = appleMusic.accessLabel;
-    this.accessAction = appleMusic.accessAction;
+  }
+
+  get accessAction(): string {
+    return this.appleMusic.accessAction;
   }
 
   get skipRebuildsQueue(): boolean {
@@ -409,7 +417,7 @@ export class IosMediaControllerBridge implements MediaControllerBridge {
 
 /** The no-session line: which players were checked. */
 function idleStatus(appleMusic: MediaControllerState, spotify: MediaControllerState | null, shown: MediaControllerState): string {
-  if (appleMusic.accessEnabled && spotify?.accessEnabled) return "Nothing is playing.";
+  if (appleMusic.accessEnabled && spotify?.accessEnabled) return tr("Nothing is playing.");
   return shown.status;
 }
 

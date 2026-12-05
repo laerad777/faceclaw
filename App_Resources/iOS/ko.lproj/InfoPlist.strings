@@ -1,0 +1,11 @@
+"NSBluetoothAlwaysUsageDescription" = "Faceclaw는 Bluetooth로 안경과 링에 연결해 앱을 표시하고 제스처 입력을 받습니다.";
+"NSMicrophoneUsageDescription" = "Faceclaw는 안경이 연결되어 있지 않을 때 음성 입력에 휴대폰 마이크를 사용합니다.";
+"NSSpeechRecognitionUsageDescription" = "Faceclaw는 안경 또는 휴대폰 마이크의 음성을 텍스트로 바꿔 선택한 앱에 전달합니다. 받아쓰기는 기기 내 음성 인식을 사용합니다.";
+"NSCameraUsageDescription" = "Faceclaw는 개발자 메뉴에서 열 앱의 URL을 QR 코드로 읽기 위해 카메라를 사용합니다.";
+"NSCalendarsUsageDescription" = "Faceclaw는 다가오는 캘린더 일정을 읽어 안경의 캘린더와 대시보드에 표시합니다.";
+"NSCalendarsFullAccessUsageDescription" = "Faceclaw는 다가오는 캘린더 일정을 읽어 안경의 캘린더와 대시보드에 표시합니다.";
+"NSAppleMusicUsageDescription" = "Faceclaw는 안경에 Apple Music에서 재생 중인 곡을 표시하고, 안경에서 재생을 제어하거나 음악 보관함을 둘러보고 곡을 재생할 수 있게 합니다.";
+"NSLocationWhenInUseUsageDescription" = "Faceclaw는 현재 위치의 날씨, 교차로별 길 안내, 안경 나침반의 진북 표시를 위해 위치를 사용합니다.";
+/* Core Location looks up the purpose key from NSLocationTemporaryUsageDescriptionDictionary. */
+"Navigation" = "Faceclaw는 정확한 위치를 사용해 이동 경로를 따라가고 다음에 방향을 바꿀 곳을 안경에 표시합니다.";
+"NSLocalNetworkUsageDescription" = "Faceclaw는 로컬 네트워크에서 사용자가 설정한 터미널 서버와 개발자 앱 URL에 연결합니다.";

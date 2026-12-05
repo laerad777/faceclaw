@@ -85,7 +85,7 @@ public class FaceclawSystemLanguageModel: NSObject {
         if #available(iOS 26.0, *) {
             guard let data = requestJson.data(using: .utf8),
                   let request = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-                emit(["kind": "error", "code": "other", "message": "Invalid on-device model request"])
+                emit(["kind": "error", "code": "other", "message": faceclawLocalized("Invalid on-device model request")])
                 return
             }
             let engine = LanguageModelEngine { [weak self] event in self?.emit(event) }
@@ -94,7 +94,7 @@ public class FaceclawSystemLanguageModel: NSObject {
             return
         }
         #endif
-        emit(["kind": "error", "code": "unavailable", "message": "The on-device model needs iOS 26 or later."])
+        emit(["kind": "error", "code": "unavailable", "message": faceclawLocalized("The on-device model needs iOS 26 or later.")])
     }
 
     /// `[{"id","content","isError"}]` for the calls of the last "toolCalls" event.
@@ -555,27 +555,27 @@ final class LanguageModelEngine {
         if let error = error as? LanguageModelSession.GenerationError {
             switch error {
             case .exceededContextWindowSize:
-                return failure("context", "That conversation is too long for the on-device model. Start a new conversation and try again.")
+                return failure("context", faceclawLocalized("That conversation is too long for the on-device model. Start a new conversation and try again."))
             case .assetsUnavailable:
-                return failure("unavailable", "The Apple Intelligence model isn't available right now. Check that Apple Intelligence is on and finished downloading.")
+                return failure("unavailable", faceclawLocalized("The Apple Intelligence model isn't available right now. Check that Apple Intelligence is on and finished downloading."))
             case .guardrailViolation, .refusal:
-                return failure("refusal", "The on-device model declined this request.")
+                return failure("refusal", faceclawLocalized("The on-device model declined this request."))
             case .unsupportedLanguageOrLocale:
-                return failure("language", "The on-device model doesn't support this language.")
+                return failure("language", faceclawLocalized("The on-device model doesn't support this language."))
             case .rateLimited:
-                return failure("rateLimited", "iOS is limiting the on-device model while Faceclaw is in the background. Try again in a moment, or with the phone unlocked.")
+                return failure("rateLimited", faceclawLocalized("iOS is limiting the on-device model while Faceclaw is in the background. Try again in a moment, or with the phone unlocked."))
             case .concurrentRequests:
-                return failure("busy", "The on-device model is busy with another request. Try again in a moment.")
+                return failure("busy", faceclawLocalized("The on-device model is busy with another request. Try again in a moment."))
             case .decodingFailure, .unsupportedGuide:
-                return failure("other", "The on-device model produced an unreadable reply: \(error.localizedDescription)")
+                return failure("other", String(format: faceclawLocalized("The on-device model produced an unreadable reply: %@"), error.localizedDescription))
             @unknown default:
-                return failure("other", "On-device model failed: \(error.localizedDescription)")
+                return failure("other", String(format: faceclawLocalized("On-device model failed: %@"), error.localizedDescription))
             }
         }
         if let error = error as? LanguageModelSession.ToolCallError {
-            return failure("other", "On-device model tool call failed: \(error.underlyingError.localizedDescription)")
+            return failure("other", String(format: faceclawLocalized("On-device model tool call failed: %@"), error.underlyingError.localizedDescription))
         }
-        return failure("other", "On-device model failed: \(error.localizedDescription)")
+        return failure("other", String(format: faceclawLocalized("On-device model failed: %@"), error.localizedDescription))
     }
 
     private func failure(_ code: String, _ message: String) -> [String: Any] {

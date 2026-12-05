@@ -27,7 +27,7 @@ const paused = (extra = {}) => ({ ...base, available: true, playbackState: 'paus
 
 function controllerApi() {
   return load('app/native/media-controller.ts', {
-    '@nativescript/core': { Utils: {} },
+    '@nativescript/core': { Utils: {} }, '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     './image-files': {}, './media-apps': {}, './settings-store': {}, './notification-access': {},
     './media-types': types,
     './spotify': { spotifyService: () => null },

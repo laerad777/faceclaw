@@ -13,7 +13,7 @@ const route = { coordinates: [[-122.4, 37.7], [-122.4, 37.71]], distanceMeters: 
   steps: [{ distanceMeters: 1112, durationSec: 600, instruction: 'Head north', maneuverType: 'depart' },
     { distanceMeters: 0, durationSec: 0, instruction: 'Arrive', maneuverType: 'arrive' }] };
 const fix = (latitude, accuracyMeters = 5) => ({ latitude, longitude: -122.4, timestampMs: Date.now(), bearingDeg: 0, speedMps: 1.5, accuracyMeters });
-function fixture() {
+function fixture({ language = 'en' } = {}) {
   const messages = [], timers = new Set(), timeouts = new Set(), holds = [], maps = [], errors = [], requests = [];
   let callbacks, compass, delayRoute = null, delayMap = null, routeError = null, distanceUnit = 'miles', timeFormat = '24h', paints = 0;
   const routeMath = loader()('app/apps/navigate/route-follower.ts');
@@ -25,6 +25,7 @@ function fixture() {
   const modules = {
     '@nativescript/core/globals': {},
     // The footer hint's line height sets how much of the window the map-mode map gets.
+    '../../i18n/ko': i18n(language),
     '../../graphics/bdffont': { getFont: () => ({}) }, '../../graphics/ui-fonts': { getDefaultSmallFont: () => ({ lineHeight: 12 }) },
     '../../native/settings-store': { onSettingsStoreChanged() {} },
     '../../ui/dashboard-settings': { distanceUnitSetting: { get: () => distanceUnit } },
@@ -32,7 +33,7 @@ function fixture() {
     './navigation-sensors': sensor,
     './route-follower': routeMath,
     './destinations': { findSavedDestinationByName: () => null, rememberRecentDestination() {},
-      loadSavedDestinations: () => [{ name: 'Home', address: '123 Main St' }], loadRecentDestinations: () => [] },
+      loadSavedDestinations: () => [{ id: 'home', name: 'Home', address: '123 Main St', builtin: true }], loadRecentDestinations: () => [] },
     '../compass/calibration': { calibrateHeading: value => value + 5, normalizeHeading: value => (value + 360) % 360 },
     '../../native/frame-timings': { startFrame: () => 1, finishFrame() {}, logFrame() {}, span: (_id, _name, fn) => fn(), runWithFrame: (_id, fn) => fn() },
     '../../native/active-display': { getActiveDisplay: () => null },
@@ -50,7 +51,7 @@ function fixture() {
   };
   const global = { postMessage: message => messages.push(message) };
   const source = fs.readFileSync(path.join(__dirname, '../app/apps/navigate/navigate-app.worker.ts'), 'utf8') +
-    '\nexports.probe = { startNavigation, startMap, stopNavigation, idleEntries, describeRouteStatus, limits: { FIRST_FIX_TIMEOUT_MS, SLOW_FIX_HINT_MS, TOOL_FIX_WAIT_MS },\n' +
+    '\nexports.probe = { startNavigation, startMap, stopNavigation, idleEntries, savedDestinationMenuItems, describeRouteStatus, limits: { FIRST_FIX_TIMEOUT_MS, SLOW_FIX_HINT_MS, TOOL_FIX_WAIT_MS },\n' +
     '  state: () => ({ phase, statusMessage, headHeadingDeg, progress, mapImage, mapInFlight, mapLastError }) };';
   const exports = {};
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText, {
@@ -159,6 +160,18 @@ test('front page map entry follows location without routing, supports zoom and r
   h.send({ type: 'foreground', foreground: true, focused: true });
   assert.equal(h.maps.length, count);
   assert.deepEqual(h.errors, []);
+});
+
+test('saved destinations read 집 and 직장 in Korean; the phone Home tab and English copy keep 홈 and Home', () => {
+  const ko = fixture({ language: 'ko' });
+  assert.equal(Array.from(ko.savedDestinationMenuItems()).slice(0, 2).map((item) => item.label).join(','), '집,직장');
+  const korean = i18n('ko');
+  assert.equal(korean.tr('Home'), '홈');
+  assert.equal(korean.tr('Home', { context: 'nav' }), '집');
+  const en = fixture({ language: 'en' });
+  assert.equal(Array.from(en.savedDestinationMenuItems()).slice(0, 2).map((item) => item.label).join(','), 'Home,Work');
+  const english = i18n('en');
+  assert.equal(english.tr('Home', { context: 'nav' }), 'Home');
 });
 
 test('map suspends fetching and compass while hidden and resizes to the viewport', async () => {

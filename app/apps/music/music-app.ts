@@ -1,6 +1,7 @@
 import { getDefaultMediumFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { wrapText, truncateText } from "../../graphics/textwrap";
+import { tr, trFormat, trHints, uiLanguage } from "../../i18n/ko";
 import { clamp } from "../../util/numeric-util";
 import { directionalFallback, GESTURE_CLICK, GESTURE_DOUBLE_CLICK, GESTURE_SCROLL_DOWN, GESTURE_SCROLL_UP, type InputEvent, isDirectionalInput } from "../../ui/gestures";
 import { MenuLayer, drawSubmenuIndicator } from "../../ui/menu";
@@ -127,11 +128,11 @@ class MusicAppLayer implements Layer {
     if (!media.accessEnabled) {
       // The hint line sits at the window's left and bottom padding; the
       // prompt is indented from it, as far from the right padding as the left.
-      const lines = wrapText(font, mediaControllerBridge.accessPrompt, width - padding.left - padding.right - 2 * PROMPT_INDENT);
+      const lines = wrapText(font, tr(mediaControllerBridge.accessPrompt), width - padding.left - padding.right - 2 * PROMPT_INDENT);
       for (let index = 0; index < lines.length; index++) {
         image.drawText(font, padding.left + PROMPT_INDENT, padding.top + index * lineStep(font), lines[index]!, 180);
       }
-      image.drawText(font, padding.left, height - padding.bottom - font.lineHeight, `${GESTURE_CLICK} ${mediaControllerBridge.accessAction}`, 110);
+      image.drawText(font, padding.left, height - padding.bottom - font.lineHeight, trHints(`${GESTURE_CLICK} ${mediaControllerBridge.accessAction}`), 110);
       return image;
     }
 
@@ -148,19 +149,19 @@ class MusicAppLayer implements Layer {
       // The text lines up with the picker's row text.
       const textX = listX + LIST_TEXT_INSET;
       const textWidth = rowsRight - listX - 2 * LIST_TEXT_INSET;
-      image.drawText(font, textX, padding.top, global.isIOS ? media.status || "Nothing is playing." : "No active media session.", 180);
+      image.drawText(font, textX, padding.top, tr(global.isIOS ? media.status || "Nothing is playing." : "No active media session."), 180);
       const prompt = global.isIOS
         ? "Browse your library, or start playback on the phone."
         : apps.length
           ? "Browse a music app's library, or start playback on the phone."
           : "Start playback in another app on the phone.";
       let y = padding.top + lineStep(font) + SECTION_GAP;
-      for (const line of wrapText(font, prompt, textWidth)) {
+      for (const line of wrapText(font, tr(prompt), textWidth)) {
         image.drawText(font, textX, y, line, 150);
         y += lineStep(font);
       }
       // Why the last command failed (e.g. playing from the Spotify library with no device open).
-      for (const line of media.notice ? wrapText(font, media.notice, textWidth) : []) {
+      for (const line of media.notice ? wrapText(font, tr(media.notice), textWidth) : []) {
         image.drawText(font, textX, y, line, 200);
         y += lineStep(font);
       }
@@ -186,7 +187,7 @@ class MusicAppLayer implements Layer {
     // (title, second title line, artist, album, player app) where the font
     // and the header leave room, else fewer (see metadataLines).
     const lines = metadataLines(metadataLineBudget(font.lineHeight, metaStep, metaTop, progressTimeY(font, progressBarY)));
-    const title = media.title || "Unknown title";
+    const title = media.title || tr("Unknown title");
     const titleLines =
       lines.titleLines === 2 ? wrapText(font, title, metaWidth).slice(0, 2) : [truncateText(font, title, metaWidth)];
     for (let index = 0; index < titleLines.length; index++) {
@@ -197,12 +198,12 @@ class MusicAppLayer implements Layer {
     // last slot there is, in place of what was on it, when the player's is gone.
     const slotY = (slot: number) => metaTop + TITLE_GAP + (lines.titleLines + slot) * metaStep;
     const noticeSlot = media.notice ? (lines.player ? 2 : lines.album ? 1 : 0) : -1;
-    if (noticeSlot !== 0) image.drawText(font, metaX, slotY(0), media.artist || "Unknown artist", 180);
+    if (noticeSlot !== 0) image.drawText(font, metaX, slotY(0), media.artist || tr("Unknown artist"), 180);
     if (lines.album && noticeSlot !== 1 && media.album) {
       image.drawText(font, metaX, slotY(1), truncateText(font, media.album, metaWidth), 150);
     }
     if (noticeSlot >= 0) {
-      image.drawText(font, metaX, slotY(noticeSlot), truncateText(font, media.notice, metaWidth), 200);
+      image.drawText(font, metaX, slotY(noticeSlot), truncateText(font, tr(media.notice), metaWidth), 200);
     } else if (lines.player) {
       image.drawText(font, metaX, slotY(2), truncateText(font, media.appName || media.packageName, metaWidth), 110);
     }
@@ -221,7 +222,7 @@ class MusicAppLayer implements Layer {
     if (dividerBottom > listTop) image.drawLine(dividerX, listTop - 3, dividerX, dividerBottom, 45);
     const queueX = listX + QUEUE_OFFSET_X;
     if (!queue.length) {
-      image.drawText(font, queueX + LIST_TEXT_INSET, listTop + 1, "Playlist unavailable", 90);
+      image.drawText(font, queueX + LIST_TEXT_INSET, listTop + 1, tr("Playlist unavailable"), 90);
     } else {
       paintListToBottomEdge(image, this.queueMenu, { x: queueX, top: listTop, width: rowsRight - queueX }, viewport,
         focused && this.focusColumn === "playlist", true);
@@ -233,7 +234,8 @@ class MusicAppLayer implements Layer {
   private drawAction({ image, item: action, x, y, width, height, selected }: MenuDrawArgs<MusicAction>): void {
     const font = getDefaultSmallFont();
     const value = !action.enabled ? (selected ? 130 : 90) : selected ? 255 : 200;
-    image.drawText(font, x + LIST_TEXT_INSET, centeredTextY(font, y, height), truncateText(font, action.label, ACTION_WIDTH - 16), value);
+    const label = action.kind === "custom" ? action.label : tr(action.label);
+    image.drawText(font, x + LIST_TEXT_INSET, centeredTextY(font, y, height), truncateText(font, label, ACTION_WIDTH - 16), value);
     if ((action.kind === "playlist" || action.kind === "browse") && action.enabled) {
       drawSubmenuIndicator(image, font, x, y, width, height, value);
     }
@@ -248,7 +250,7 @@ class MusicAppLayer implements Layer {
 
   private drawQueueItem({ image, item, x, y, width, height, selected }: MenuDrawArgs<MediaQueueItem>): void {
     const font = getDefaultSmallFont();
-    const label = `${item.active ? "> " : "  "}${item.title || "(untitled)"}`;
+    const label = `${item.active ? "> " : "  "}${item.title || tr("(untitled)")}`;
     const textWidth = width - 2 * LIST_TEXT_INSET;
     const textY = centeredTextY(font, y, height);
     const title = truncateText(font, label, textWidth);
@@ -386,7 +388,9 @@ class MusicAppLayer implements Layer {
       },
       { kind: "playlist", label: "Playlist", enabled: queue.length > 0 },
       { kind: "browse", label: "Browse library", enabled: mediaBrowserBridge.listBrowsableApps().length > 0 },
-      { kind: "volume", label: volume >= 0 ? `Volume (${volume})` : "Volume", enabled: volume >= 0 },
+      // The calculator uses "Volume" for geometry, not audio.
+      { kind: "volume", label: volume >= 0 ? trFormat("Volume ({0})", volume)
+        : tr(uiLanguage() === "ko" ? "Media volume" : "Volume"), enabled: volume >= 0 },
       { kind: "next", label: "Next track", enabled: media.canSkipNext },
       { kind: "previous", label: "Previous track", enabled: media.canSkipPrevious },
       ...(mediaControllerBridge.sendCustomAction ? media.customActions ?? [] : []).map((custom): MusicAction => ({
@@ -444,11 +448,12 @@ class MusicAppLayer implements Layer {
       // The placeholder's outline is where a full-size cover's would be.
       image.drawRect(artX - ART_FRAME, artY - ART_FRAME, artSize + 2 * ART_FRAME, artSize + 2 * ART_FRAME, 60);
       const font = getDefaultSmallFont();
+      const placeholder = tr("no art");
       image.drawText(
         font,
-        artX + Math.round((artSize - font.measureText("no art")) / 2),
+        artX + Math.round((artSize - font.measureText(placeholder)) / 2),
         artY + Math.round((artSize - font.lineHeight) / 2),
-        "no art",
+        placeholder,
         90,
       );
     }
@@ -475,7 +480,7 @@ class VolumeModalLayer implements Layer {
 
     image.fillRoundedRect(x, y, boxWidth, boxHeight, 1, 8);
     image.drawRoundedRect(x, y, boxWidth, boxHeight, 95, 8);
-    image.drawText(small, x + 18, y + 14, "Media volume", 180);
+    image.drawText(small, x + 18, y + 14, tr("Media volume"), 180);
 
     const value = `${this.volume} / 100`;
     const valueX = x + (((boxWidth - medium.measureText(value)) / 2) | 0);
@@ -487,7 +492,7 @@ class VolumeModalLayer implements Layer {
     image.drawRect(barX, barY, barWidth, 9, 65);
     image.fillRect(barX + 1, barY + 1, Math.round((barWidth - 2) * this.volume / 100), 7, 175);
 
-    const hint = `${GESTURE_SCROLL_UP} +2   ${GESTURE_SCROLL_DOWN} -2   ${GESTURE_DOUBLE_CLICK} done`;
+    const hint = trFormat("{0} +2   {1} -2   {2} done", GESTURE_SCROLL_UP, GESTURE_SCROLL_DOWN, GESTURE_DOUBLE_CLICK);
     const hintX = x + (((boxWidth - small.measureText(hint)) / 2) | 0);
     image.drawText(small, hintX, y + 116, hint, 120);
     return image;

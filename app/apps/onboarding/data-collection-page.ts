@@ -7,6 +7,7 @@ import { LIST_ROW_TEXT_INSET, listRowHeight } from "../../ui/metrics";
 import type { Edges } from "../../ui/viewport";
 import { onboardingFont } from "./onboarding-fonts";
 import { drawPageHeading, PAGE_TEXT_INSET, type OnboardingNav, type OnboardingPage } from "./onboarding-page";
+import { tr, trFormat } from "../../i18n/ko";
 
 const CONTENT_GAP = 10;
 const LABEL_GAP = 24;
@@ -33,14 +34,15 @@ export class DataCollectionPage implements OnboardingPage {
     const top = drawPageHeading(
       image,
       padding,
-      "Faceclaw Statistics",
-      (global.isIOS ? "TestFlight reports are separate. " : "Google ML Kit diagnostics are separate. ") +
-        "Choose Faceclaw statistics below. Details and controls: Settings > Privacy.",
+      tr("Faceclaw Statistics"),
+      trFormat("{0}Choose Faceclaw statistics below. Details and controls: Settings > Privacy.", global.isIOS
+        ? tr("TestFlight reports are separate. ")
+        : tr("Google ML Kit diagnostics are separate. ")),
       3,
     ) + CONTENT_GAP;
     const body = onboardingFont("body");
     this.labelColumnWidth =
-      Math.max(...dataCollectionSetting.values.map((level) => body.measureText(dataCollectionSetting.displayValue(level)))) +
+      Math.max(...dataCollectionSetting.values.map((level) => body.measureText(tr(dataCollectionSetting.displayValue(level))))) +
       LABEL_GAP;
     // The list scrolls, so it runs to the window's bottom edge, with that
     // edge's padding after its last row.
@@ -74,7 +76,7 @@ export class DataCollectionPage implements OnboardingPage {
   private drawRow({ image, item: level, x, y, width, height, selected }: MenuDrawArgs<DataCollectionLevel>): void {
     const body = onboardingFont("body");
     const detail = onboardingFont("detail");
-    image.drawText(body, x + PAGE_TEXT_INSET, y + LIST_ROW_TEXT_INSET, dataCollectionSetting.displayValue(level), selected ? 255 : 200);
+    image.drawText(body, x + PAGE_TEXT_INSET, y + LIST_ROW_TEXT_INSET, tr(dataCollectionSetting.displayValue(level)), selected ? 255 : 200);
     const summaryX = x + PAGE_TEXT_INSET + this.labelColumnWidth;
     const summary = truncateText(detail, dataCollectionSummary(level), x + width - PAGE_TEXT_INSET - summaryX);
     image.drawText(detail, summaryX, y + Math.round((height - detail.lineHeight) / 2), summary, selected ? 210 : 150);

@@ -22,6 +22,7 @@ function assistant({ apiKey = 'fixture-key', baseUrl = 'https://provider.example
       return { cancel: () => { request.cancelled = true; } };
     } },
     '../native/local-llm': { streamLocalModel: () => assert.fail('unexpected local model'), isLocalModelReady: () => false, isLocalModelSupported: () => true, LOCAL_MODEL: { id: 'qwen', label: 'Qwen' } },
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     './bridge-client': { assistantBridge: {} },
     './tool-registry': { toolRegistry: registry },
     '../prompts': {

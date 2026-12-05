@@ -15,6 +15,7 @@ import {
 } from "./installed-apps";
 import { closeRunningPackage } from "./manager";
 import { EvenHubPermissionDialogLayer } from "./permission-dialog";
+import { tr, trFormat } from "../../i18n/ko";
 
 export type StoreInstallOptions = {
   appendLog: (message: string) => void;
@@ -37,7 +38,7 @@ export async function installStoreApp(
   app: EvenHubStoreApp,
   options: StoreInstallOptions,
 ): Promise<InstalledEvenHubApp | null> {
-  options.onStatus(`Downloading ${app.name}...`);
+  options.onStatus(trFormat("Downloading {0}...", app.name));
   const [download, icon] = await Promise.all([
     evenHubApi.downloadApp(app.packageId),
     app.iconPath
@@ -71,7 +72,7 @@ export async function installStoreApp(
     if (!accepted) return null;
   }
 
-  options.onStatus("Installing...");
+  options.onStatus(tr("Installing..."));
   ctx.actions.requestRender();
   // A running instance would keep serving the old unpacked runtime; every
   // launch re-unpacks from the stored EHPK, so closing it is enough.

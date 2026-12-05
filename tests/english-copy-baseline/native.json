@@ -1,0 +1,22 @@
+[
+  ["app/native/local-llm.ios.ts","(no output)"],
+  ["app/native/local-llm.ios.ts","Error: {0}"],
+  ["app/native/spotify-service.ts"," by {0}"],
+  ["app/native/spotify-service.ts","the album {0}{1}"],
+  ["app/native/spotify-service.ts","the playlist {0}"],
+  ["app/native/weather.ts","Clear"],
+  ["app/native/weather.ts","NWS"],
+  ["app/native/weather.ts","application/geo+json"],
+  ["app/native/weather.ts","clear"],
+  ["app/native/weather.ts","cloudy"],
+  ["app/native/weather.ts","drizzle"],
+  ["app/native/weather.ts","fog"],
+  ["app/native/weather.ts","partly-cloudy"],
+  ["app/native/weather.ts","rain"],
+  ["app/native/weather.ts","showers"],
+  ["app/native/weather.ts","sleet"],
+  ["app/native/weather.ts","snow"],
+  ["app/native/weather.ts","thunderstorm"],
+  ["app/native/weather.ts","wind"],
+  ["app/native/weather.ts","{0} (https://github.com/jimrandomh/faceclaw)"]
+]

@@ -3,6 +3,7 @@ import type {
   LlmStreamHandle,
   LlmStreamOptions,
 } from "../assistant/llm-protocol";
+import { tr, trFormat } from "../i18n/ko";
 import { openSseRequest, type SseListener } from "./sse";
 
 /** True only for Venice's official API root, never for lookalike hosts. */
@@ -317,14 +318,14 @@ function describeHttpError(code: number, body: string): string {
     // Non-JSON error body.
   }
   switch (code) {
-    case 401: return "OpenAI-compatible: invalid API key";
-    case 403: return "OpenAI-compatible: API key lacks permission";
-    case 429: return "OpenAI-compatible: rate limited, try again shortly";
+    case 401: return tr("OpenAI-compatible: invalid API key");
+    case 403: return tr("OpenAI-compatible: API key lacks permission");
+    case 429: return tr("OpenAI-compatible: rate limited, try again shortly");
     case 500:
     case 502:
     case 503:
     case 504:
-      return "OpenAI-compatible: service unavailable, try again shortly";
-    default: return `OpenAI-compatible: HTTP ${code}${detail ? ` (${detail})` : ""}`;
+      return tr("OpenAI-compatible: service unavailable, try again shortly");
+    default: return trFormat("OpenAI-compatible: HTTP {0}{1}", code, detail ? ` (${detail})` : "");
   }
 }

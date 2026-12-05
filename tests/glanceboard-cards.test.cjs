@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -170,6 +171,7 @@ function musicCard(card, lineHeights, { media = {}, showArt = true } = {}) {
     playbackState: 'playing', durationMs: 337_000, positionMs: 61_000, artVersion: 1, ...media,
   };
   const { MusicWidget } = load('app/apps/glanceboard/widgets/music-widget.ts', {
+    '../../../i18n/ko': englishCopy,
     '../../../graphics/image': { GrayImage },
     '../../../graphics/icons': { renderIcon: (_name, size) => new GrayImage(size, size, 255) },
     '../../../graphics/textwrap': build('graphics/textwrap'),

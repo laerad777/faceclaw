@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const { englishCopy } = require('./helpers/i18n.cjs');
 
 // Run the worker's actual hub session-list builder with its collaborators stubbed.
 function hub({ presets = [] } = {}) {
@@ -13,6 +14,7 @@ function hub({ presets = [] } = {}) {
   const selected = source.statements.filter((s) => ts.isFunctionDeclaration(s) && functions.has(s.name?.text));
   const connected = [];
   const context = {
+    ...englishCopy,
     controls: new Map(), sessionRecency: new Map(),
     launchPresetNames: () => presets,
     connectionDisplayName: (config) => config.name,

@@ -122,7 +122,10 @@ test('URL normalization adds /v1 to a bare host and drops the endpoint path', ()
 });
 
 test('the Hermes model resolves only with a URL, carrying the key and base URL', () => {
-  const load = loader({ global: { isIOS: true } }, { '../native/local-llm': { isLocalModelReady: () => false, isLocalModelSupported: () => true, LOCAL_MODEL: { id: 'q', label: 'Q' } } });
+  const load = loader({ global: { isIOS: true } }, {
+    '../native/local-llm': { isLocalModelReady: () => false, isLocalModelSupported: () => true, LOCAL_MODEL: { id: 'q', label: 'Q' } },
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
+  });
   const { resolveAssistantModel } = load('app/assistant/models.ts');
   assert.equal(resolveAssistantModel('hermes', { anthropic: '', openai: '' }), null);
   const resolved = resolveAssistantModel('hermes', { anthropic: '', openai: '', hermesUrl: ' http://hermes-host:8642 ', hermesKey: ' k ' });

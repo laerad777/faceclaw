@@ -9,6 +9,8 @@
 // The deep paths are async and yield to the event loop periodically — a
 // multi-minute synchronous grind would freeze the app's whole UI thread.
 
+import { tr } from "./copy";
+
 export type MathConstantName = "pi" | "e" | "phi" | "sqrt2" | "sqrt3" | "sqrt5";
 
 export const ALL_CONSTANT_NAMES: readonly MathConstantName[] = ["pi", "e", "phi", "sqrt2", "sqrt3", "sqrt5"];
@@ -37,13 +39,13 @@ export function constantSpokenName(constant: MathConstantName): string {
     case "e":
       return "e";
     case "phi":
-      return "the golden ratio";
+      return tr("the golden ratio");
     case "sqrt2":
-      return "the square root of 2";
+      return tr("the square root of 2");
     case "sqrt3":
-      return "the square root of 3";
+      return tr("the square root of 3");
     case "sqrt5":
-      return "the square root of 5";
+      return tr("the square root of 5");
   }
 }
 

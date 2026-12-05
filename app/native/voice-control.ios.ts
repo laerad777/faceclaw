@@ -5,6 +5,7 @@ import { createCloudSttClient, usesCloudStt, type VoiceProviderSelection } from 
 import { createSpeechAnalyzerClient, speechAnalyzerSupported } from './speech-analyzer-stt.ios'
 import { MicRecorder } from './mic-recorder.ios'
 import { pcmLevel } from '../util/audio-level'
+import { tr, trFormat } from '../i18n/ko'
 
 declare const FaceclawSpeech: any
 export type IosMicrophoneSession = {
@@ -143,7 +144,7 @@ export class IosVoiceControlBridge {
     }
     return true
   }
-  get statusText(): string { return this.status }
+  get statusText(): string { return tr(this.status) }
   async startGlassesCapture(session: IosMicrophoneSession, voice: VoiceProviderSelection, log: (message: string) => void, endpointing = false, continuous = false): Promise<void> {
     if (this.joinsContinuous(continuous)) return
     // Speech capture preempts the raw tap; its mic release is queued before this enable, which wins.
@@ -482,7 +483,10 @@ export class IosVoiceControlBridge {
     else if (event.kind === 'audio') {
       this.log(`Voice audio: ${event.seconds?.toFixed(1)}s, packets=${event.packets}, RMS=${event.rms?.toFixed(4)}, missing=${event.missing}, errors=${event.errors}`)
       // A cloud provider's own status (connecting, listening, reconnecting) stays up.
-      if (this.capturing && !this.cloud) this.setStatus(`Listening on ${this.source === 'phone' ? 'phone' : 'glasses'}… ${event.seconds?.toFixed(0)}s`)
+      if (this.capturing && !this.cloud) {
+        const seconds = String(event.seconds?.toFixed(0))
+        this.setStatus(this.source === 'phone' ? trFormat('Listening on phone… {0}s', seconds) : trFormat('Listening on glasses… {0}s', seconds))
+      }
     } else if (event.kind === 'finishing') {
       void this.stopPushToTalk(); this.emitEnd()
     } else if (event.kind === 'ended') {

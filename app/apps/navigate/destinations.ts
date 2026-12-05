@@ -4,6 +4,7 @@
  * destinations, and a recency list of resolved places. Pure settings-store
  * accessors, usable from the worker and the main thread alike.
  */
+import { tr } from "../../i18n/ko";
 import {
   navigateHomeAddressSetting,
   navigateRecentDestinationsSetting,
@@ -103,7 +104,10 @@ export function setDestinationAddress(id: string, address: string): void {
 export function findSavedDestinationByName(query: string): SavedDestination | null {
   const wanted = query.trim().toLowerCase();
   if (!wanted) return null;
-  return loadSavedDestinations().find((destination) => destination.name.toLowerCase() === wanted) ?? null;
+  const saved = loadSavedDestinations();
+  return saved.find((destination) => destination.name.toLowerCase() === wanted)
+    ?? saved.find((destination) => destination.builtin && tr(destination.name).toLowerCase() === wanted)
+    ?? null;
 }
 
 export function loadRecentDestinations(): RecentDestination[] {

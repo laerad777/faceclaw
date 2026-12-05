@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../i18n/ko";
 import { type CloudSttOptions, type CloudSttTranscriptEvent, encodeBase64 } from "./cloud-stt";
 import { openSocket, type SocketConnection } from "./socket";
 
@@ -51,11 +52,11 @@ export class ElevenLabsSttClient {
       },
       onClosed: () => {
         this.open = false;
-        if (!this.closed) this.options.onDisconnected?.("ElevenLabs connection closed.");
+        if (!this.closed) this.options.onDisconnected?.(tr("ElevenLabs connection closed."));
       },
       onFailure: (message: string) => {
         if (this.closed) return;
-        this.options.onDisconnected?.(`ElevenLabs connection failed: ${String(message)}`);
+        this.options.onDisconnected?.(trFormat("ElevenLabs connection failed: {0}", String(message)));
       },
     };
     try {
@@ -65,7 +66,7 @@ export class ElevenLabsSttClient {
       this.ws = openSocket(url, listener, { name: "xi-api-key", value: key });
       this.options.onStatus("Connecting to ElevenLabs...");
     } catch (error) {
-      this.options.onDisconnected?.(`ElevenLabs connection failed: ${String((error as Error)?.message ?? error)}`);
+      this.options.onDisconnected?.(trFormat("ElevenLabs connection failed: {0}", String((error as Error)?.message ?? error)));
     }
   }
 
@@ -123,10 +124,10 @@ export class ElevenLabsSttClient {
   private trySend(message: string): void {
     try {
       if (this.ws?.sendText(message) === false) {
-        this.options.onDisconnected?.("ElevenLabs send failed.");
+        this.options.onDisconnected?.(tr("ElevenLabs send failed."));
       }
     } catch (error) {
-      this.options.onDisconnected?.(`ElevenLabs send failed: ${String(error)}`);
+      this.options.onDisconnected?.(trFormat("ElevenLabs send failed: {0}", String(error)));
     }
   }
 
@@ -154,7 +155,7 @@ export class ElevenLabsSttClient {
         // The timestamp event follows the plain commit; do not append twice.
         return;
       case "rate_limited":
-        this.options.onDisconnected?.("ElevenLabs rate limited.");
+        this.options.onDisconnected?.(tr("ElevenLabs rate limited."));
         return;
       case "error":
       case "auth_error":

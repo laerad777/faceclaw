@@ -101,13 +101,18 @@ test('iOS SSE adapter forwards the Kotlin stream events once and stops after can
 });
 
 test('iOS without Apple Intelligence support only offers cloud assistant models and preserves old local-model conversations as Auto', () => {
-  const api = loader({ global: { isIOS: true } }, { '../native/local-llm': { LOCAL_MODEL: { label: 'Apple Intelligence', id: 'apple-foundation-model' }, isLocalModelReady: () => false, isLocalModelSupported: () => false } })('app/assistant/models.ts');
+  const api = loader({ global: { isIOS: true } }, {
+    '../native/local-llm': { LOCAL_MODEL: { label: 'Apple Intelligence', id: 'apple-foundation-model' }, isLocalModelReady: () => false, isLocalModelSupported: () => false },
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
+  })('app/assistant/models.ts');
   assert.equal(api.ASSISTANT_MODEL_CHOICES.includes('qwen'), false);
   assert.equal(api.supportedAssistantModel('qwen'), 'auto');
   assert.equal(api.resolveAssistantModel('auto', { openai: 'key', anthropic: '' }).provider, 'openai');
   assert.equal(api.resolveAssistantModel('auto', { openai: '', anthropic: 'key' }).provider, 'anthropic');
   assert.equal(api.resolveAssistantModel('auto', { openai: '', anthropic: '' }), null);
-  const { AssistantConversations } = loader({}, { './models': api, './session': {} })('app/assistant/conversations.ts');
+  const { AssistantConversations } = loader({}, {
+    './models': api, './session': {}, '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
+  })('app/assistant/conversations.ts');
   const history = { messages: [], transcript: [{ role: 'user', text: 'Keep this conversation' }] };
   const saved = JSON.stringify({ selectedId: 'old', conversations: [{ id: 'old', model: 'qwen', reasoning: 'default', history }] });
   const conversations = new AssistantConversations(() => null, () => 'auto', () => {}, saved);

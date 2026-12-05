@@ -1,7 +1,8 @@
 import { evaluateNightscoutAlerts } from "./nightscout-alerts";
 import { getDefaultLargeFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage, type UiFont } from "../../graphics/image";
-import { truncateText } from "../../graphics/textwrap";
+import { truncateText, wrapText } from "../../graphics/textwrap";
+import { tr, trFormat } from "../../i18n/ko";
 import { InputEvent } from "../../ui/gestures";
 import { Layer, LayerContext } from "../../ui/layers";
 import { nightscoutBridge, type NightscoutState } from "../../native/nightscout-bridge";
@@ -328,15 +329,15 @@ export class NightscoutLayer implements Layer {
 
     const messageY = top + PAGE_MESSAGE_OFFSET_Y;
     if (!isNightscoutSettingsConfigured() || nightscout.configurationMissing) {
-      image.drawText(font, left, messageY, "Nightscout needs configuration.", 180);
-      image.drawText(font, left, messageY + step, "Long-press for the menu, then pick Settings to set", 140);
-      image.drawText(font, left, messageY + 2 * step, "the site URL and API token.", 140);
+      image.drawText(font, left, messageY, tr("Nightscout needs configuration."), 180);
+      const hint = wrapText(font, tr("Long-press for the menu, then pick Settings to set the site URL and API token."), right - left);
+      hint.forEach((line, index) => image.drawText(font, left, messageY + (index + 1) * step, line, 140));
       return image;
     }
 
     if (!nightscout.available || !nightscout.latest) {
-      image.drawText(font, left, messageY, "No Nightscout data available.", 180);
-      image.drawText(font, left, messageY + step, truncateLine(nightscout.status, 60), 140);
+      image.drawText(font, left, messageY, tr("No Nightscout data available."), 180);
+      image.drawText(font, left, messageY + step, truncateLine(tr(nightscout.status), 60), 140);
       return image;
     }
 
@@ -360,22 +361,23 @@ export class NightscoutLayer implements Layer {
     const statusWidth = right - statusX;
     const alerts = evaluateNightscoutAlerts(nightscout, loadNightscoutThresholds(), nowMs);
     const statusLines: { text: string; shade: number; direction?: string; fields?: { text: string; warning?: boolean }[] }[] = [
-      { text: `Delta ${formatDelta(nightscout.delta)}  Trend `, shade: 180, direction: nightscout.direction },
+      { text: trFormat("Delta {0}  Trend ", formatDelta(nightscout.delta)), shade: 180, direction: nightscout.direction },
       {
-        text: `IOB ${nightscout.iob === null ? "--" : nightscout.iob.toFixed(2)}  COB ${nightscout.cob === null ? "--" : formatWholeNumber(nightscout.cob)}  Updated ${formatTimestamp(latest.timestampMs)}`,
+        text: trFormat("IOB {0}  COB {1}  Updated {2}", nightscout.iob === null ? "--" : nightscout.iob.toFixed(2),
+          nightscout.cob === null ? "--" : formatWholeNumber(nightscout.cob), formatTimestamp(latest.timestampMs)),
         shade: 160,
       },
       {
         text: "", shade: 160,
         fields: [
-          { text: `CAGE ${formatAgeShortFromTimestamp(nightscout.cageTimestampMs, nowMs)}`, warning: alerts.cannula },
-          { text: `Loop ${formatAgeShortFromTimestamp(nightscout.loopTimestampMs, nowMs)}`, warning: alerts.loop },
+          { text: trFormat("CAGE {0}", formatAgeShortFromTimestamp(nightscout.cageTimestampMs, nowMs)), warning: alerts.cannula },
+          { text: trFormat("Loop {0}", formatAgeShortFromTimestamp(nightscout.loopTimestampMs, nowMs)), warning: alerts.loop },
         ],
       },
       {
         text: "", shade: 150,
         fields: [
-          { text: "Pump" },
+          { text: tr("Pump") },
           { text: nightscout.reservoirUnits === null ? "--U" : `${Math.round(nightscout.reservoirUnits)}U`, warning: alerts.cartridge },
           { text: nightscout.batteryVoltage === null ? "--V" : `${nightscout.batteryVoltage.toFixed(2)}V`, warning: alerts.battery },
           { text: nightscout.pumpStatus || "--" },
@@ -410,7 +412,7 @@ export class NightscoutLayer implements Layer {
     const captioned = captionY - PAGE_CAPTION_GAP - graphTop >= PAGE_MIN_GRAPH_HEIGHT;
     const graphBottom = captioned ? captionY - PAGE_CAPTION_GAP : bottom;
     drawNightscoutGraph(image, { x: left, y: graphTop, width: right - left, height: graphBottom - graphTop }, nightscout, nowMs, font);
-    if (captioned) image.drawText(font, left, captionY, "2-hour glucose history with basal / carbs / boluses", 130);
+    if (captioned) image.drawText(font, left, captionY, tr("2-hour glucose history with basal / carbs / boluses"), 130);
     return image;
   }
 

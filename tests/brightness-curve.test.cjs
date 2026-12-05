@@ -25,6 +25,7 @@ function settingsFixture(store = new Map()) {
       getBooleanSetting: (k, d) => store.get(k) ?? d, setBooleanSetting: (k, v) => store.set(k, v),
     };
     if (id.includes('brightness-curve')) return require('../.test-build/app/g2/brightness-curve.js');
+    if (id.includes('i18n/ko')) return require('./helpers/i18n.cjs').englishCopy;
     if (id.includes('animation-speed')) return require('../.test-build/app/ui/animation-speed.js');
     return { Layer: class {}, ASSISTANT_MODEL_CHOICES: [] };
   }};

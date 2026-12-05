@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../i18n/ko";
 import { CLOUD_STT_SAMPLE_RATE, CloudSttClient, CloudSttOptions, encodeBase64 } from "./cloud-stt";
 import { openSocket, type SocketConnection } from "./socket";
 
@@ -51,18 +52,18 @@ export class OpenAiRealtimeSttClient implements CloudSttClient {
       },
       onClosed: () => {
         this.open = false;
-        if (!this.closed) this.options.onDisconnected?.("OpenAI connection closed.");
+        if (!this.closed) this.options.onDisconnected?.(tr("OpenAI connection closed."));
       },
       onFailure: (message: string) => {
         if (this.closed) return;
-        this.options.onDisconnected?.(`OpenAI connection failed: ${String(message)}`);
+        this.options.onDisconnected?.(trFormat("OpenAI connection failed: {0}", String(message)));
       },
     };
     try {
       this.ws = openSocket(WS_URL, listener, { name: "Authorization", value: `Bearer ${this.options.apiKey}` });
       this.options.onStatus("Connecting to OpenAI...");
     } catch (error) {
-      this.options.onDisconnected?.(`OpenAI connection failed: ${String((error as Error)?.message ?? error)}`);
+      this.options.onDisconnected?.(trFormat("OpenAI connection failed: {0}", String((error as Error)?.message ?? error)));
     }
   }
 
@@ -124,10 +125,10 @@ export class OpenAiRealtimeSttClient implements CloudSttClient {
   private trySend(message: string): void {
     try {
       if (this.ws?.sendText(message) === false) {
-        this.options.onDisconnected?.("OpenAI send failed.");
+        this.options.onDisconnected?.(tr("OpenAI send failed."));
       }
     } catch (error) {
-      this.options.onDisconnected?.(`OpenAI send failed: ${String(error)}`);
+      this.options.onDisconnected?.(trFormat("OpenAI send failed: {0}", String(error)));
     }
   }
 

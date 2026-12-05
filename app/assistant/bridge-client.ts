@@ -1,3 +1,4 @@
+import { tr, trFormat } from "../i18n/ko";
 import { openSocket, type SocketConnection } from "../native/socket";
 import { AssistantMcpServer } from "./mcp-server";
 import { toolRegistry } from "./tool-registry";
@@ -73,7 +74,9 @@ export class AssistantBridgeClient {
   private connectionSeq = 0;
   private keepaliveTimer: ReturnType<typeof setInterval> | null = null;
   private phase: AssistantBridgePhase = "idle";
-  private status = "Not configured.";
+  private status = tr("Not configured.");
+  /** Whether status is the server's ctl error, kept in preference to the close that follows it. */
+  private ctlError = false;
   private stopped = true;
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private reconnectDelayMs = RECONNECT_MIN_MS;
@@ -119,7 +122,7 @@ export class AssistantBridgeClient {
   stop(): void {
     this.stopped = true;
     this.clearReconnectTimer();
-    this.failActiveTurn("Bridge connection closed");
+    this.failActiveTurn(tr("Bridge connection closed"));
     if (this.unsubscribeToolsChanged) {
       this.unsubscribeToolsChanged();
       this.unsubscribeToolsChanged = null;
@@ -135,7 +138,7 @@ export class AssistantBridgeClient {
       }
       this.ws = null;
     }
-    this.setState("idle", "Not connected.");
+    this.setState("idle", tr("Not connected."));
   }
 
   /**
@@ -149,10 +152,10 @@ export class AssistantBridgeClient {
     callbacks: AssistantTurnCallbacks,
   ): AssistantTurnHandle {
     if (this.phase !== "connected") {
-      callbacks.onError(`Agent bridge is not connected (${this.status})`);
+      callbacks.onError(trFormat("Agent bridge is not connected ({0})", this.status));
       return { cancel: () => {} };
     }
-    this.failActiveTurn("Superseded by a new request");
+    this.failActiveTurn(tr("Superseded by a new request"));
     const turnId = `t${++this.turnSeq}`;
     this.activeTurn = {
       turnId,
@@ -160,7 +163,7 @@ export class AssistantBridgeClient {
       textSoFar: "",
       timer: setTimeout(() => {
         if (this.activeTurn?.turnId !== turnId) return;
-        this.failActiveTurn("The agent took too long to reply");
+        this.failActiveTurn(tr("The agent took too long to reply"));
       }, TURN_TIMEOUT_MS),
     };
     this.send({ chan: "chat", type: "utterance", turnId, text, ctx });
@@ -177,14 +180,14 @@ export class AssistantBridgeClient {
     if (this.stopped || this.ws || !this.options) return;
     const { host, port } = this.options;
     const url = assistantBridgeUrl(host, port);
-    this.setState("connecting", `Connecting to ${url === host ? url : `${host}:${port}`}...`);
+    this.setState("connecting", trFormat("Connecting to {0}...", url === host ? url : `${host}:${port}`));
     const connection = ++this.connectionSeq;
     const current = () => !this.stopped && connection === this.connectionSeq;
     try {
       this.ws = openSocket(url, {
         onOpen: () => {
           if (!current()) return;
-          this.setState("connecting", "Authenticating...");
+          this.setState("connecting", tr("Authenticating..."));
           this.send({
             chan: "ctl",
             type: "hello",
@@ -202,18 +205,18 @@ export class AssistantBridgeClient {
         onClosed: (code: number, reason: string) => {
           if (!current()) return;
           this.handleConnectionLost(
-            `Connection closed (${Number(code)}${reason ? `: ${String(reason)}` : ""})`,
+            trFormat("Connection closed ({0}{1})", Number(code), reason ? `: ${String(reason)}` : ""),
           );
         },
         onFailure: (message: string) => {
           if (!current()) return;
-          this.handleConnectionLost(`Connection failed: ${String(message)}`);
+          this.handleConnectionLost(trFormat("Connection failed: {0}", String(message)));
         },
       });
     } catch (error) {
       this.ws = null;
       this.handleConnectionLost(
-        `Connection failed: ${String((error as Error)?.message ?? error)}`,
+        trFormat("Connection failed: {0}", String((error as Error)?.message ?? error)),
       );
     }
   }
@@ -244,7 +247,7 @@ export class AssistantBridgeClient {
   private handleCtl(frame: any): void {
     if (frame.type === "hello-ack") {
       this.reconnectDelayMs = RECONNECT_MIN_MS;
-      this.setState("connected", `Connected to ${String(frame.serverName ?? "bridge")}`);
+      this.setState("connected", trFormat("Connected to {0}", String(frame.serverName ?? "bridge")));
       return;
     }
     if (frame.type === "ping") {
@@ -255,7 +258,8 @@ export class AssistantBridgeClient {
       // The server closes after a ctl error; the close handler schedules the
       // re-dial. Record the reason so the status is more useful than a bare
       // close code (especially for a bad token).
-      this.status = `Bridge error: ${String(frame.message ?? "unknown")}`;
+      this.status = trFormat("Bridge error: {0}", String(frame.message ?? "unknown"));
+      this.ctlError = true;
       return;
     }
   }
@@ -282,7 +286,7 @@ export class AssistantBridgeClient {
       }
       case "turn-error":
         this.clearActiveTurn();
-        turn.callbacks.onError(String(frame.message ?? "Agent error"));
+        turn.callbacks.onError(String(frame.message ?? tr("Agent error")));
         return;
       default:
         return;
@@ -296,9 +300,9 @@ export class AssistantBridgeClient {
     this.clearKeepalive();
     // Keep a ctl-error status (e.g. "invalid token") in preference to the
     // generic close message that follows it.
-    const detail = this.status.startsWith("Bridge error:") ? this.status : status;
-    this.failActiveTurn("Bridge connection lost");
-    this.setState("failed", detail);
+    const ctlError = this.ctlError;
+    this.failActiveTurn(tr("Bridge connection lost"));
+    this.setState("failed", ctlError ? this.status : status, ctlError);
     this.scheduleReconnect();
   }
 
@@ -353,9 +357,10 @@ export class AssistantBridgeClient {
     }
   }
 
-  private setState(phase: AssistantBridgePhase, status: string): void {
+  private setState(phase: AssistantBridgePhase, status: string, ctlError = false): void {
     this.phase = phase;
     this.status = status;
+    this.ctlError = ctlError;
     const state = this.state();
     for (const listener of this.stateListeners) {
       try {

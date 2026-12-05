@@ -1,6 +1,7 @@
 import { Utils } from "@nativescript/core";
 
 import { type RawAdvertisement } from "../g2/even-advertisement";
+import { tr, trFormat } from "../i18n/ko";
 export { buildAddressSet } from "./device-discovery-common";
 
 declare const com: any;
@@ -93,11 +94,11 @@ export class DeviceDiscoveryBridge {
         onAdvertisement: (raw) => samples.push(raw),
         onScanFailed: (code, message) => {
           this.stopScan();
-          reject(new Error(`Bluetooth scan failed: ${message} (${code})`));
+          reject(new Error(trFormat("Bluetooth scan failed: {0} ({1})", message, code)));
         },
       });
       if (!started) {
-        reject(new Error("Bluetooth is off or BLE scanning is unavailable."));
+        reject(new Error(tr("Bluetooth is off or BLE scanning is unavailable.")));
         return;
       }
       setTimeout(() => {

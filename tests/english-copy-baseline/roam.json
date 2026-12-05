@@ -1,0 +1,16 @@
+[
+  ["app/apps/roam/roam-api.ts","nd"],
+  ["app/apps/roam/roam-api.ts","rd"],
+  ["app/apps/roam/roam-api.ts","st"],
+  ["app/apps/roam/roam-api.ts","th"],
+  ["app/apps/roam/roam-app.worker.ts","Add a new TODO item to today's Roam daily page (under its Todo section when one exists)."],
+  ["app/apps/roam/roam-app.worker.ts","Check off (or uncheck) a todo item on the Roam page currently shown, found by matching its text. Returns the item's new state."],
+  ["app/apps/roam/roam-app.worker.ts","Current text of the block to edit (partial matches allowed)."],
+  ["app/apps/roam/roam-app.worker.ts","Read the Roam page currently shown on the glasses (today's daily note by default), as an indented outline. Todo items are marked [ ] (open) or [x] (done)."],
+  ["app/apps/roam/roam-app.worker.ts","Replacement text for the block."],
+  ["app/apps/roam/roam-app.worker.ts","Rewrite the text of a block on the Roam page currently shown, found by matching its current text. A todo block keeps its todo status."],
+  ["app/apps/roam/roam-app.worker.ts","Text of the todo to change (partial matches allowed)."],
+  ["app/apps/roam/roam-app.worker.ts","The todo item's text."],
+  ["app/apps/roam/roam-app.worker.ts","True to mark done (default), false to reopen."],
+  ["app/apps/roam/roam-doc.ts","{0}\n(page is empty)"]
+]

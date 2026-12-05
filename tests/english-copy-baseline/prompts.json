@@ -1,0 +1,10 @@
+[
+  ["app/prompts.ts","Context: {0}"],
+  ["app/prompts.ts","Glasses battery: {0}%."],
+  ["app/prompts.ts","No app is in the foreground (the launcher is showing)."],
+  ["app/prompts.ts","Original dictation:\n{0}\n\nFollow-up dictation:\n{1}"],
+  ["app/prompts.ts","Request: {0}"],
+  ["app/prompts.ts","The foreground app is {0}{1}."],
+  ["app/prompts.ts","The glasses display is currently {0}."],
+  ["app/prompts.ts","{0}Translate this {1}speech into English:\n<speech>{2}</speech>"]
+]

@@ -24,6 +24,7 @@ import {
   type BatteryIndicatorVisibility,
 } from "../dashboard-settings";
 import { formatClockDate, formatClockTime } from "../clock-format";
+import { tr } from "../../i18n/ko";
 import { getFont } from "../../graphics/bdffont";
 import { Layer, LayerStack } from "../layers";
 import { scrollToKeepSelectionVisible } from "../menu";
@@ -1069,7 +1070,7 @@ export class ShellChromeLayer implements Layer {
     const selectedWindow = state.windows[state.selectedIndex];
     if (selectedWindow) {
       const font = getDefaultMediumFont();
-      const title = truncateText(font, selectedWindow.title, box.width - 2 * POPUP_PADDING);
+      const title = truncateText(font, tr(selectedWindow.title), box.width - 2 * POPUP_PADDING);
       image.drawText(font, box.x + ((box.width - font.measureText(title)) >> 1), layout.titleTop, title, CHROME_TEXT);
     }
     return box;

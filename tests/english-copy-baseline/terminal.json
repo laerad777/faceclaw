@@ -1,0 +1,11 @@
+[
+  ["app/apps/terminal/terminal-app.worker.ts","- (no live sessions)"],
+  ["app/apps/terminal/terminal-app.worker.ts","List the live g2mirror terminal sessions the glasses can see, across every connected host."],
+  ["app/apps/terminal/terminal-app.worker.ts","List the named launch presets that can start a new terminal session on a host machine (for launch_session)."],
+  ["app/apps/terminal/terminal-app.worker.ts","Name of the launch preset to start."],
+  ["app/apps/terminal/terminal-app.worker.ts","Return the current visible contents of the active terminal session's screen."],
+  ["app/apps/terminal/terminal-app.worker.ts","Start a new terminal session on a connected host machine from a named launch preset (see list_launch_presets) and open a window viewing it."],
+  ["app/apps/terminal/terminal-app.worker.ts","The line to type and run."],
+  ["app/apps/terminal/terminal-app.worker.ts","Type a line into the active terminal session and submit it (as if typed and Enter pressed). Use to run a command in the terminal."],
+  ["app/apps/terminal/terminal-app.worker.ts","Which host to launch on (server name), when more than one is connected."]
+]

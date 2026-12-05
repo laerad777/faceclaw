@@ -11,6 +11,7 @@ import { keyboardService } from "../g2/keyboard/service";
 import { TextViewerLayer } from "../apps/files/text-viewer";
 import type { LayerContext } from "./layers";
 import { drawRightValueMenuItem, MenuLayer, openModalMenu, submenuItem, TextPageLayer, type MenuItem } from "./menu";
+import { trFormat } from "../i18n/ko";
 
 /**
  * Settings > Keyboard > Keybindings: the custom keybindings (a key, with
@@ -141,7 +142,7 @@ export function keybindingsMenuItem(): MenuItem {
     onSelect: (ctx) => new KeybindingsLayer(ctx.stack.getBaseSize()).open(ctx),
     render: ({ image, x, y, width }) => {
       const count = keyboardService.keyBindings().length;
-      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, "Keybindings", count ? `${count} custom` : "Default");
+      drawRightValueMenuItem(image, getDefaultSmallFont(), x, y, width, "Keybindings", count ? trFormat("{0} custom", count) : "Default");
     },
   };
 }

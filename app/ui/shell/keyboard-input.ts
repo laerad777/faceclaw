@@ -201,7 +201,8 @@ export class KeyboardInputLayer implements Layer, KeyboardInputSession {
     paintInputDialog(image, {
       title: "Keyboard",
       status: "Type on the phone",
-      text: this.text || "(nothing typed yet)",
+      text: this.text,
+      placeholder: "(nothing typed yet)",
       menu: this.menu,
     });
     return image;

@@ -26,6 +26,7 @@ import { type MathSessionResult, MathSession, parseCommand } from "./session";
 import { type Graph } from "./plotter";
 import { type SolutionStep } from "./solver";
 import { plain } from "./text-renderer";
+import { tr, trFormat } from "./copy";
 
 // ---------------------------------------------------------------------------
 // Branch outcome
@@ -131,7 +132,7 @@ export class MathCoordinator {
         if (!trimmed && this.session.hasProblem) {
           sessionResult = this.session.execute({ kind: "restate" });
         } else if (!trimmed) {
-          return { kind: "failure", reason: "Nothing was captured to solve" };
+          return { kind: "failure", reason: tr("Nothing was captured to solve") };
         } else {
           sessionResult = this.session.solve(trimmed);
         }
@@ -156,7 +157,7 @@ export class MathCoordinator {
       case "digitSearch":
       case "digitCount": {
         const digits = MathCoordinator.digitRun(trimmed);
-        if (!digits) return { kind: "failure", reason: "No digits were captured to look for" };
+        if (!digits) return { kind: "failure", reason: tr("No digits were captured to look for") };
         // The constant is read from the capture when the wearer named one
         // ("…in the golden ratio") and is π otherwise.
         const constant: MathConstantName = constantNamed(trimmed) ?? "pi";
@@ -214,7 +215,7 @@ export class MathCoordinator {
    */
   async answerSpoken(text: string): Promise<MathBranchOutcome> {
     const trimmed = text.trim();
-    if (!trimmed) return { kind: "failure", reason: "Nothing was said to calculate" };
+    if (!trimmed) return { kind: "failure", reason: tr("Nothing was said to calculate") };
 
     const command = parseCommand(trimmed);
     if (command) {
@@ -230,7 +231,7 @@ export class MathCoordinator {
 
     const rewritten = await this.expressionFromAI(trimmed);
     if (!rewritten) {
-      return { kind: "failure", reason: "Could not read that as a calculation" };
+      return { kind: "failure", reason: tr("Could not read that as a calculation") };
     }
     const outcome = this.publish(this.session.solve(rewritten));
     if (outcome.kind !== "value") return outcome;
@@ -311,18 +312,18 @@ export class MathCoordinator {
     if (this.longRunRunning) {
       if (!STOP_PHRASES.some((phrase) => text.includes(phrase))) return null;
       this.cancelLongRun();
-      return { kind: "failure", reason: "Stopping" };
+      return { kind: "failure", reason: tr("Stopping") };
     }
 
     const offer = this.pendingLongRun;
     if (!offer) return null;
     if (ACCEPT_PHRASES.some((phrase) => text.includes(phrase))) {
       void this.acceptLongRun();
-      return { kind: "value", text: `Working — ${compactDuration(offer.estimatedSeconds)}` };
+      return { kind: "value", text: trFormat("Working — {0}", compactDuration(offer.estimatedSeconds)) };
     }
     if (DECLINE_PHRASES.some((phrase) => text.includes(phrase))) {
       this.declineLongRun();
-      return { kind: "failure", reason: "Left it there" };
+      return { kind: "failure", reason: tr("Left it there") };
     }
     return null;
   }
@@ -341,17 +342,17 @@ export class MathCoordinator {
     if (this.longRunRunning) {
       if (action !== "exit") return null;
       this.cancelLongRun();
-      return { kind: "failure", reason: "Stopping" };
+      return { kind: "failure", reason: tr("Stopping") };
     }
     const offer = this.pendingLongRun;
     if (offer) {
       switch (action) {
         case "commit":
           void this.acceptLongRun();
-          return { kind: "value", text: `Working — ${compactDuration(offer.estimatedSeconds)}` };
+          return { kind: "value", text: trFormat("Working — {0}", compactDuration(offer.estimatedSeconds)) };
         case "exit":
           this.declineLongRun();
-          return { kind: "failure", reason: "Left it there" };
+          return { kind: "failure", reason: tr("Left it there") };
         default:
           return null;
       }
@@ -411,9 +412,9 @@ export class MathCoordinator {
             outcome = digits
               ? {
                   kind: "value",
-                  text: `${constantDisplayName(offer.workload.constant)}: ${formatInt(digits.length)} digits ready`,
+                  text: trFormat("{0}: {1} digits ready", constantDisplayName(offer.workload.constant), formatInt(digits.length)),
                 }
-              : { kind: "failure", reason: "Could not generate that many digits" };
+              : { kind: "failure", reason: tr("Could not generate that many digits") };
             break;
           }
           case "digitCount": {
@@ -428,7 +429,7 @@ export class MathCoordinator {
       } catch (error) {
         outcome =
           error instanceof ComputeCancelled
-            ? { kind: "failure", reason: "Stopped" }
+            ? { kind: "failure", reason: tr("Stopped") }
             : { kind: "failure", reason: String((error as Error)?.message ?? error) };
       }
       this.longRunRunning = false;
@@ -465,7 +466,7 @@ export class MathCoordinator {
     if (sessionResult.unresolvedWorkload) {
       this.pendingLongRun = makeLongRunOffer(
         sessionResult.unresolvedWorkload,
-        "Needs a deeper expansion than the fast pass holds",
+        tr("Needs a deeper expansion than the fast pass holds"),
         shallowDescription(sessionResult.unresolvedWorkload, sessionResult),
       );
       this.deepAnswer = null;
@@ -562,18 +563,25 @@ function describeDeepSearch(
     case "found":
       return {
         kind: "value",
-        text:
-          `${constantDisplayName(constant)}: places ${outcome.match.start}–${outcome.match.end}\n` +
-          `…${highlightedMatch(outcome.match)}…`,
+        text: trFormat(
+          "{0}: places {1}–{2}\n…{3}…",
+          constantDisplayName(constant),
+          outcome.match.start,
+          outcome.match.end,
+          highlightedMatch(outcome.match),
+        ),
       };
     case "notFound":
       // Now a much stronger claim than the shallow pass could make, so it is
       // worth stating the depth that was actually reached.
       return {
         kind: "failure",
-        reason:
-          `${pattern} is not in the first ${formatInt(outcome.searchedDigits)} digits ` +
-          `of ${constantDisplayName(constant)}`,
+        reason: trFormat(
+          "{0} is not in the first {1} digits of {2}",
+          pattern,
+          formatInt(outcome.searchedDigits),
+          constantDisplayName(constant),
+        ),
       };
     case "invalidPattern":
       return { kind: "failure", reason: outcome.reason };
@@ -586,8 +594,13 @@ function describeCount(
   pattern: string,
   constant: MathConstantName,
 ): string {
-  const times = occurrences === 1 ? "time" : "times";
-  return `${pattern}: ${occurrences} ${times}\nfirst ${formatInt(searchedDigits)} digits of ${constantDisplayName(constant)}`;
+  return trFormat(
+    occurrences === 1 ? "{0}: {1} time\nfirst {2} digits of {3}" : "{0}: {1} times\nfirst {2} digits of {3}",
+    pattern,
+    occurrences,
+    formatInt(searchedDigits),
+    constantDisplayName(constant),
+  );
 }
 
 function shallowDescription(workload: MathWorkload, sessionResult: MathSessionResult): string | null {

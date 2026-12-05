@@ -7,7 +7,8 @@
 -->
 <Page xmlns="http://schemas.nativescript.org/tns.xsd" navigatingTo="navigatingTo" loaded="loaded" unloaded="unloaded" class="settings-page">
     <ActionBar title="Settings">
-        <NavigationButton android.systemIcon="ic_menu_back" tap="{{ onBackTap }}" />
+        <!-- ios:text: iOS draws it as the back button's label, and localizePage translates it. -->
+        <NavigationButton android.systemIcon="ic_menu_back" ios:text="Back" tap="{{ onBackTap }}" />
     </ActionBar>
 
     <ScrollView>

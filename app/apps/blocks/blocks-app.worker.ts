@@ -22,6 +22,7 @@ import { playWorkerBuzzerSequence } from "../../native/worker-buzzer";
 import { getActiveDisplay } from "../../native/active-display";
 import { buildSoundSequencePayload, type Step } from "../../ui/sound-effects";
 import { loadSoundEnabled, saveSoundEnabled } from "../../ui/sound-setting";
+import { tr } from "../../i18n/ko";
 import { type MenuItem } from "../../ui/menu";
 import { WindowMenu } from "../../ui/window-menu";
 import { boardLayout, COLS, ROWS, STAT_VALUE_OFFSET, statValueFits, type BoardLayout } from "./board-layout";
@@ -33,6 +34,7 @@ import {
   GESTURE_DOUBLE_CLICK,
   GESTURE_LONG_PRESS,
   GESTURE_SCROLL,
+  gestureHints,
   type InputEvent,
 } from "../../ui/gestures";
 
@@ -637,9 +639,10 @@ function paintContent(window: BlocksWindow): GrayImage {
   if (window.phase === "paused") {
     // Hide the board so pausing can't be used to study the stack.
     const middle = boardY + boardHeight / 2;
-    drawCenteredIn(image, headingFont("PAUSED", boardWidth), BOARD_X, boardWidth, middle - 30, "PAUSED", 230);
-    drawCenteredIn(image, smallFont, BOARD_X, boardWidth, middle + 10, `${GESTURE_CLICK} resume`, 150);
-    drawCenteredIn(image, smallFont, BOARD_X, boardWidth, middle + 30, `${GESTURE_DOUBLE_CLICK} leave`, 150);
+    const paused = tr("PAUSED");
+    drawCenteredIn(image, headingFont(paused, boardWidth), BOARD_X, boardWidth, middle - 30, paused, 230);
+    drawCenteredIn(image, smallFont, BOARD_X, boardWidth, middle + 10, gestureHints([[GESTURE_CLICK, tr("resume")]]), 150);
+    drawCenteredIn(image, smallFont, BOARD_X, boardWidth, middle + 30, gestureHints([[GESTURE_DOUBLE_CLICK, tr("leave")]]), 150);
   } else {
     paintBoard(image, window, layout);
     if (window.phase === "game-over") paintGameOver(image, layout);
@@ -728,14 +731,14 @@ function paintGameOver(image: GrayImage, layout: BoardLayout): void {
   const boxY = Math.round(layout.boardY + layout.boardHeight / 2) - 50;
   image.fillRect(BOARD_X, boxY, boardWidth, 100, 0);
   image.drawRect(BOARD_X + 4, boxY + 4, boardWidth - 8, 92, 150);
-  drawCenteredIn(image, mediumFont, BOARD_X, boardWidth, boxY + 16, "GAME", 245);
-  drawCenteredIn(image, mediumFont, BOARD_X, boardWidth, boxY + 40, "OVER", 245);
-  drawCenteredIn(image, smallFont, BOARD_X, boardWidth, boxY + 70, `${GESTURE_CLICK} new game`, 150);
+  drawCenteredIn(image, mediumFont, BOARD_X, boardWidth, boxY + 16, tr("GAME"), 245);
+  drawCenteredIn(image, mediumFont, BOARD_X, boardWidth, boxY + 40, tr("OVER"), 245);
+  drawCenteredIn(image, smallFont, BOARD_X, boardWidth, boxY + 70, gestureHints([[GESTURE_CLICK, tr("new game")]]), 150);
 }
 
 function paintPanel(image: GrayImage, window: BlocksWindow, layout: BoardLayout): void {
   const { cell, boardY, boardHeight } = layout;
-  image.drawText(smallFont, PANEL_X, boardY, "Next", 140);
+  image.drawText(smallFont, PANEL_X, boardY, tr("Next"), 140);
   const previewBoxSize = 4 * cell + 2 * PREVIEW_PADDING;
   const previewY = boardY + PREVIEW_TOP;
   image.drawRect(PANEL_X, previewY, previewBoxSize, previewBoxSize, 90);
@@ -753,7 +756,7 @@ function paintPanel(image: GrayImage, window: BlocksWindow, layout: BoardLayout)
 
   const statX = PANEL_X + previewBoxSize + STAT_GAP;
   const valueFont = statValueFits(layout, largeFont.lineHeight) ? largeFont : mediumFont;
-  const stats: [string, string][] = [["Score", String(window.score)], ["Lines", String(window.lines)], ["Level", String(level(window))]];
+  const stats: [string, string][] = [[tr("Score"), String(window.score)], [tr("Lines"), String(window.lines)], [tr("Level"), String(level(window))]];
   stats.forEach(([label, value], index) => {
     const y = layout.statTop + index * layout.statStep;
     image.drawText(smallFont, statX, y, label, 140);
@@ -761,19 +764,24 @@ function paintPanel(image: GrayImage, window: BlocksWindow, layout: BoardLayout)
   });
 
   const boardBottom = boardY + boardHeight;
+  const hints: [string, string][] = [
+    [GESTURE_SCROLL, tr("move")],
+    [GESTURE_CLICK, tr("rotate")],
+    [GESTURE_LONG_PRESS, tr("drop")],
+    [GESTURE_DOUBLE_CLICK, tr("pause")],
+  ];
   if (layout.full) {
-    image.drawText(smallFont, PANEL_X, boardBottom - HINT_OFFSETS[0]!, `${GESTURE_SCROLL} move   ${GESTURE_CLICK} rotate`, 115);
-    image.drawText(smallFont, PANEL_X, boardBottom - HINT_OFFSETS[1]!, `${GESTURE_LONG_PRESS} drop   ${GESTURE_DOUBLE_CLICK} pause`, 115);
+    image.drawText(smallFont, PANEL_X, boardBottom - HINT_OFFSETS[0]!, gestureHints(hints.slice(0, 2)), 115);
+    image.drawText(smallFont, PANEL_X, boardBottom - HINT_OFFSETS[1]!, gestureHints(hints.slice(2)), 115);
     return;
   }
   // No row is clear of the stats in a short window: the hints go a line
   // each in the column under the preview box, as many as fit there.
-  const hints = [`${GESTURE_SCROLL} move`, `${GESTURE_CLICK} rotate`, `${GESTURE_LONG_PRESS} drop`, `${GESTURE_DOUBLE_CLICK} pause`];
   const step = smallFont.lineHeight + 2;
   let y = previewY + previewBoxSize + COMPACT_HINT_GAP;
   for (const hint of hints) {
     if (y + smallFont.lineHeight > boardBottom) break;
-    image.drawText(smallFont, PANEL_X, y, hint, 115);
+    image.drawText(smallFont, PANEL_X, y, gestureHints([hint]), 115);
     y += step;
   }
 }

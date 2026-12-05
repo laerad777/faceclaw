@@ -46,6 +46,7 @@ function controller(music = fakeMusic()) {
   const dialogs = { confirms: [], alerts: [], confirmResult: true, opened: [] };
   const protocolCalls = [];
   const api = load('app/native/media-controller.ios.ts', {
+    '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
     '@nativescript/core': {
       Dialogs: {
         confirm: async options => { dialogs.confirms.push(options); return dialogs.confirmResult; },

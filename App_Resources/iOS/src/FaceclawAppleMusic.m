@@ -1,4 +1,5 @@
 #import "FaceclawAppleMusic.h"
+#import "FaceclawLocalization.h"
 #import "FaceclawGraphics.h"
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
@@ -398,7 +399,7 @@ static NSDictionary *BrowseRow(NSString *mediaId, NSString *title, NSString *sub
             MPMediaItem *item = artist.representativeItem;
             if (!item) continue;
             [rows addObject:BrowseRow([@"artist:" stringByAppendingString:IdString(item.artistPersistentID)],
-                item.artist.length ? item.artist : @"Unknown Artist", nil, YES, YES)];
+                item.artist.length ? item.artist : FaceclawLocalized(@"Unknown Artist"), nil, YES, YES)];
         }
         return rows;
     }
@@ -423,14 +424,14 @@ static NSDictionary *BrowseRow(NSString *mediaId, NSString *title, NSString *sub
     dispatch_async(self.libraryQueue, ^{
         NSString *json = nil, *error = nil;
         if (![self hasPermission]) {
-            error = @"Apple Music access is not allowed";
+            error = FaceclawLocalized(@"Apple Music access is not allowed");
         } else {
             @try {
                 NSArray *rows = [self childrenOf:parentId ?: @""];
                 if (rows) json = JsonString(rows, nil);
-                if (!json) error = rows ? @"Library listing failed" : @"Unknown library item";
+                if (!json) error = rows ? FaceclawLocalized(@"Library listing failed") : FaceclawLocalized(@"Unknown library item");
             } @catch (NSException *exception) {
-                error = exception.reason ?: @"Library unavailable";
+                error = exception.reason ?: FaceclawLocalized(@"Library unavailable");
             }
         }
         dispatch_async(dispatch_get_main_queue(), ^{ completion(json, error); });
@@ -453,14 +454,14 @@ static NSDictionary *BrowseRow(NSString *mediaId, NSString *title, NSString *sub
         NSArray<MPMediaItem *> *items = @[];
         NSString *error = nil;
         if (![self hasPermission]) {
-            error = @"Apple Music access is not allowed";
+            error = FaceclawLocalized(@"Apple Music access is not allowed");
         } else {
             @try {
                 items = [self itemsForCollection:collectionId];
             } @catch (NSException *exception) {
-                error = exception.reason ?: @"Library unavailable";
+                error = exception.reason ?: FaceclawLocalized(@"Library unavailable");
             }
-            if (!error && !items.count) error = @"Nothing to play";
+            if (!error && !items.count) error = FaceclawLocalized(@"Nothing to play");
         }
         MPMediaItem *start = nil;
         if (hasStart) {

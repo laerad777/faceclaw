@@ -14,6 +14,7 @@ import {
 } from "../../nightscout/nightscout";
 import { glanceFont } from "../glance-font";
 import { type GlanceCard, type GlanceWidget } from "../widget";
+import { tr, trFormat } from "../../../i18n/ko";
 
 const TITLE = "Nightscout";
 /** Width of the readout column left of the graph. */
@@ -66,15 +67,15 @@ export class NightscoutWidget implements GlanceWidget {
 
     if (!isNightscoutSettingsConfigured() || state.configurationMissing) {
       drawTitle();
-      image.drawText(small, pad, pad + step + 4, "Not configured", 140);
-      image.drawText(small, pad, pad + 2 * step + 4, "Set the site URL in the Nightscout app", 100);
+      image.drawText(small, pad, pad + step + 4, tr("Not configured"), 140);
+      image.drawText(small, pad, pad + 2 * step + 4, tr("Set the site URL in the Nightscout app"), 100);
       return;
     }
     const latest = state.latest;
     if (!state.available || !latest) {
       drawTitle();
-      image.drawText(small, pad, pad + step + 4, "No data", 140);
-      image.drawText(small, pad, pad + 2 * step + 4, truncateText(small, state.status, image.width - 2 * pad), 100);
+      image.drawText(small, pad, pad + step + 4, tr("No data"), 140);
+      image.drawText(small, pad, pad + 2 * step + 4, truncateText(small, tr(state.status), image.width - 2 * pad), 100);
       return;
     }
 
@@ -86,7 +87,7 @@ export class NightscoutWidget implements GlanceWidget {
         image.drawText(small, pad, y, deltaText, 180);
         drawDirectionIndicator(image, small, pad + small.measureText(deltaText), y, state.direction, 180);
       },
-      (y) => image.drawText(small, pad, y, `${formatAgeShortFromTimestamp(latest.timestampMs, nowMs)} ago`, 130),
+      (y) => image.drawText(small, pad, y, trFormat("{0} ago", formatAgeShortFromTimestamp(latest.timestampMs, nowMs)), 130),
       (y) => image.drawText(small, pad, y, `IOB ${state.iob === null ? "--" : state.iob.toFixed(2)}`, 160),
     ];
     const readoutHeight = large.lineHeight + VALUE_GAP + (readoutLines.length - 1) * step + small.lineHeight;
@@ -127,9 +128,9 @@ export class NightscoutWidget implements GlanceWidget {
     const alerts = evaluateNightscoutAlerts(state, loadNightscoutThresholds(), nowMs);
     const warnings: string[] = [];
     if (alerts.cannula) warnings.push(`CAGE ${formatAgeShortFromTimestamp(state.cageTimestampMs, nowMs)}`);
-    if (alerts.cartridge) warnings.push(`Reservoir ${state.reservoirUnits === null ? "--" : Math.round(state.reservoirUnits)}U`);
-    if (alerts.battery) warnings.push(`Battery ${state.batteryVoltage === null ? "--" : state.batteryVoltage.toFixed(2)}V`);
-    if (alerts.loop) warnings.push(`Loop ${formatAgeShortFromTimestamp(state.loopTimestampMs, nowMs)}`);
+    if (alerts.cartridge) warnings.push(trFormat("Reservoir {0}U", state.reservoirUnits === null ? "--" : Math.round(state.reservoirUnits)));
+    if (alerts.battery) warnings.push(trFormat("Battery {0}V", state.batteryVoltage === null ? "--" : state.batteryVoltage.toFixed(2)));
+    if (alerts.loop) warnings.push(trFormat("Loop {0}", formatAgeShortFromTimestamp(state.loopTimestampMs, nowMs)));
     let warningX = pad;
     for (const warning of warnings) {
       if (warningX === pad && y + small.lineHeight > image.height - BOTTOM_MARGIN) {

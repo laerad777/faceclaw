@@ -3,6 +3,7 @@ import { WATCH_APP_INSTALLERS } from "../../g2/watch-app-install-guide";
 import { watchAppInstall, type WatchAppInstallSource } from "../../native/watch-app-install";
 import { type LayerContext } from "../layers";
 import { type MenuItem } from "../menu";
+import { tr, trFormat } from "../../i18n/ko";
 
 const LABEL = "Install watch app";
 
@@ -25,7 +26,7 @@ function installMenuItem(source: WatchAppInstallSource): MenuItem {
   const { name, steps } = WATCH_APP_INSTALLERS[source];
   return {
     label: LABEL,
-    description: `Opens ${name} on your iPhone. ${steps}`,
+    description: trFormat("Opens {0} on your iPhone. {1}", tr(name), tr(steps)),
     onSelect: async (ctx) => {
       // The row can outlive its reason: nothing repaints Settings when the watch gets the app some other way.
       if (watchAppInstall.getState() !== "not-installed") {
@@ -37,9 +38,9 @@ function installMenuItem(source: WatchAppInstallSource): MenuItem {
       if (handover === "opened") return;
       const message =
         handover === "waiting"
-          ? `Unlock your iPhone and open Faceclaw to go on to ${name}. ${steps}`
-          : `Couldn't open ${name} on your iPhone. Open it from the Home Screen. ${steps}`;
-      ctx.stack.push(new TextViewerLayer(message, LABEL));
+          ? trFormat("Unlock your iPhone and open Faceclaw to go on to {0}. {1}", tr(name), tr(steps))
+          : trFormat("Couldn't open {0} on your iPhone. Open it from the Home Screen. {1}", tr(name), tr(steps));
+      ctx.stack.push(new TextViewerLayer(message, tr(LABEL)));
     },
   };
 }

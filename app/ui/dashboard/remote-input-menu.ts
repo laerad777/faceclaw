@@ -8,10 +8,11 @@ import { getDefaultSmallFont } from '../../graphics/ui-fonts';
 import { drawRightValueMenuItem, submenuItem, type MenuItem } from '../menu';
 import { type LayerContext } from '../layers';
 import { openSettingsSubMenu } from './settings-panel';
+import { tr, trFormat } from '../../i18n/ko';
 
 const labels: Record<Permission, string> = { input: 'Provide input', text: 'Text to foreground window', assistant: 'Text to voice assistant' };
 const nameSetting = new ConfigSettingString({ id: 'remoteInputNewName', storageKey: 'remoteInput.newName',
-  label: 'Token name', defaultValue: 'My app', normalize: value => (value ?? '').slice(0, 80) });
+  label: 'Token name', defaultValue: 'My app', dynamicDefault: () => tr('My app'), normalize: value => (value ?? '').slice(0, 80) });
 
 function permissionItem(permission: Permission, get: () => Permission[], set: (values: Permission[]) => void): MenuItem {
   return { label: labels[permission], onSelect: ctx => {
@@ -22,7 +23,7 @@ function permissionItem(permission: Permission, get: () => Permission[], set: (v
     labels[permission], get().includes(permission) ? 'On' : 'Off') };
 }
 function showError(ctx: LayerContext, error: unknown): void {
-  ctx.stack.push(new TextViewerLayer(error instanceof Error ? error.message : 'Could not update token.', 'Input tokens'));
+  ctx.stack.push(new TextViewerLayer(tr(error instanceof Error ? error.message : "Could not update token."), tr('Input tokens')));
 }
 function tokenDetails(ctx: LayerContext, id: string): void {
   const record = remoteTokens.list().find(r => r.id === id);
@@ -30,7 +31,7 @@ function tokenDetails(ctx: LayerContext, id: string): void {
   openSettingsSubMenu(ctx, record.name, [
     ...PERMISSIONS.map(p => permissionItem(p, () => remoteTokens.list().find(r => r.id === id)?.permissions ?? [],
       values => remoteTokens.permissions(id, values))),
-    { label: 'Revoke token', onSelect: inner => openSettingsSubMenu(inner, `Revoke ${record.name}?`, [
+    { label: 'Revoke token', onSelect: inner => openSettingsSubMenu(inner, trFormat("Revoke {0}?", record.name), [
       { label: 'Cancel', onSelect: c => { c.stack.pop(); } },
       { label: 'Revoke', onSelect: c => {
         remoteTokens.revoke(id);
@@ -53,10 +54,10 @@ function createToken(ctx: LayerContext): void {
         // The secret lives only in this temporary menu; it cannot be recovered after closing it.
         openSettingsSubMenu(inner, 'Save your token now', [
           { label: 'Copy token to phone clipboard', onSelect: c => {
-            try { copyRemoteToken(token); c.stack.push(new TextViewerLayer('Token copied. Save it in the calling app or FACECLAW_TOKEN. The secret cannot be shown again after leaving this menu.', 'Copied')); }
+            try { copyRemoteToken(token); c.stack.push(new TextViewerLayer(tr("Token copied. Save it in the calling app or FACECLAW_TOKEN. The secret cannot be shown again after leaving this menu."), tr("Copied"))); }
             catch (error) { showError(c, error); }
           } },
-          { label: 'Show token (only available now)', onSelect: c => c.stack.push(new TextViewerLayer(token, 'Input token')) },
+          { label: 'Show token (only available now)', onSelect: c => c.stack.push(new TextViewerLayer(token, tr("Input token"))) },
           { label: 'Done', onSelect: c => { c.stack.pop(); } },
         ]);
       } catch (error) { showError(inner, error); }
@@ -72,7 +73,7 @@ function interfaceMenu(ctx: LayerContext): void {
     ...names.map(name => ({ value: `interface:${name}`, label: `${name}: ${interfaces.filter(item => item.name === name).map(item => item.address).join(', ')}` })),
   ];
   openSettingsSubMenu(ctx, 'Listening interfaces', choices.map(choice => ({
-    label: `${choice.label}${remoteInterfaceSelection() === choice.value ? ' *' : ''}`,
+    label: `${tr(choice.label)}${remoteInterfaceSelection() === choice.value ? ' *' : ''}`,
     onSelect: inner => { selectRemoteInterface(choice.value); inner.stack.pop(); },
   })));
 }
@@ -81,7 +82,7 @@ function openTokens(ctx: LayerContext): void {
     { label: 'Create token', onSelect: createToken },
     { label: 'Listening interfaces', onSelect: interfaceMenu },
     { label: 'Connection information', onSelect: c => c.stack.push(new TextViewerLayer(
-      `${remoteInputStatus()}\n\nAndroid USB: adb forward tcp:8791 tcp:8791\n\niOS USB: iproxy 8791 8791\n\nTailscale: use --host with the displayed tunnel IP. Listening interfaces lets you select a tunnel if auto detection fails. Wi-Fi/LAN addresses are never selected.\n\nUse scripts/faceclaw-input.cjs with FACECLAW_TOKEN set. Tokens grant only the selected permissions. Revoking a token takes effect on the next request. Text is blocked while the glasses are locked.`, 'Input API')) },
+      trFormat("{0}\n\nAndroid USB: adb forward tcp:8791 tcp:8791\n\niOS USB: iproxy 8791 8791\n\nTailscale: use --host with the displayed tunnel IP. Listening interfaces lets you select a tunnel if auto detection fails. Wi-Fi/LAN addresses are never selected.\n\nUse scripts/faceclaw-input.cjs with FACECLAW_TOKEN set. Tokens grant only the selected permissions. Revoking a token takes effect on the next request. Text is blocked while the glasses are locked.", remoteInputStatus()), tr("Input API"))) },
     ...remoteTokens.list().map(record => ({ label: record.name, onSelect: (c: LayerContext) => tokenDetails(c, record.id) })),
   ]);
 }

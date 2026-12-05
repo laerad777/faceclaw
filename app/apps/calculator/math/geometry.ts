@@ -1,6 +1,8 @@
 // The parts of geometry the calculator's spoken-question surface reaches:
 // shapes, triangle-from-sides, and Pythagoras.
 
+import { tr, trFormat } from "./copy";
+
 // ---------------------------------------------------------------------------
 // Triangles
 
@@ -29,26 +31,27 @@ export function trianglePerimeter(triangle: Triangle): number {
   return triangle.a + triangle.b + triangle.c;
 }
 
+type TriangleSides = "equilateral" | "isosceles" | "scalene";
+type TriangleAngles = "right" | "obtuse" | "acute";
+
+/** Each pairing whole, so a translation can name it as one kind of triangle. */
+const TRIANGLE_KINDS: Record<TriangleSides, Record<TriangleAngles, string>> = {
+  equilateral: { right: "equilateral, right", obtuse: "equilateral, obtuse", acute: "equilateral, acute" },
+  isosceles: { right: "isosceles, right", obtuse: "isosceles, obtuse", acute: "isosceles, acute" },
+  scalene: { right: "scalene, right", obtuse: "scalene, obtuse", acute: "scalene, acute" },
+};
+
 export function triangleKind(triangle: Triangle): string {
   const tolerance = 1e-9;
   const sides = [triangle.a, triangle.b, triangle.c].sort((p, q) => p - q);
-  const descriptors: string[] = [];
-  if (Math.abs(sides[0]! - sides[2]!) < tolerance) {
-    descriptors.push("equilateral");
-  } else if (Math.abs(sides[0]! - sides[1]!) < tolerance || Math.abs(sides[1]! - sides[2]!) < tolerance) {
-    descriptors.push("isosceles");
-  } else {
-    descriptors.push("scalene");
-  }
+  const sideKind: TriangleSides =
+    Math.abs(sides[0]! - sides[2]!) < tolerance ? "equilateral"
+    : Math.abs(sides[0]! - sides[1]!) < tolerance || Math.abs(sides[1]! - sides[2]!) < tolerance ? "isosceles"
+    : "scalene";
   const largest = Math.max(triangle.angleA, triangle.angleB, triangle.angleC);
-  if (Math.abs(largest - Math.PI / 2) < 1e-6) {
-    descriptors.push("right");
-  } else if (largest > Math.PI / 2) {
-    descriptors.push("obtuse");
-  } else {
-    descriptors.push("acute");
-  }
-  return descriptors.join(", ");
+  const angleKind: TriangleAngles =
+    Math.abs(largest - Math.PI / 2) < 1e-6 ? "right" : largest > Math.PI / 2 ? "obtuse" : "acute";
+  return tr(TRIANGLE_KINDS[sideKind][angleKind]);
 }
 
 export function triangleAnglesInDegrees(triangle: Triangle): [number, number, number] {
@@ -78,9 +81,9 @@ function clampedToUnit(value: number): number {
 
 /** Three sides. */
 export function triangleFromSides(a: number, b: number, c: number): TriangleResult {
-  if (a <= 0 || b <= 0 || c <= 0) return { kind: "impossible", reason: "Sides must be positive" };
+  if (a <= 0 || b <= 0 || c <= 0) return { kind: "impossible", reason: tr("Sides must be positive") };
   if (a + b <= c || b + c <= a || a + c <= b) {
-    return { kind: "impossible", reason: "Those sides cannot close a triangle" };
+    return { kind: "impossible", reason: tr("Those sides cannot close a triangle") };
   }
   const angleA = Math.acos(clampedToUnit((b * b + c * c - a * a) / (2 * b * c)));
   const angleB = Math.acos(clampedToUnit((a * a + c * c - b * b) / (2 * a * c)));
@@ -113,33 +116,33 @@ export type Shape =
 export function shapeName(shape: Shape): string {
   switch (shape.kind) {
     case "circle":
-      return "circle";
+      return tr("circle");
     case "rectangle":
-      return "rectangle";
+      return tr("rectangle");
     case "square":
-      return "square";
+      return tr("square");
     case "triangleBaseHeight":
-      return "triangle";
+      return tr("triangle");
     case "trapezoid":
-      return "trapezoid";
+      return tr("trapezoid");
     case "parallelogram":
-      return "parallelogram";
+      return tr("parallelogram");
     case "regularPolygon":
-      return `regular ${shape.sides}-gon`;
+      return trFormat("regular {0}-gon", shape.sides);
     case "ellipse":
-      return "ellipse";
+      return tr("ellipse");
     case "sphere":
-      return "sphere";
+      return tr("sphere");
     case "cylinder":
-      return "cylinder";
+      return tr("cylinder");
     case "cone":
-      return "cone";
+      return tr("cone");
     case "cube":
-      return "cube";
+      return tr("cube");
     case "rectangularPrism":
-      return "rectangular prism";
+      return tr("rectangular prism");
     case "pyramid":
-      return "pyramid";
+      return tr("pyramid");
   }
 }
 
@@ -246,10 +249,11 @@ export function shapeVolume(shape: Shape): number | null {
 export function shapeSummary(shape: Shape): [string, number][] {
   const parts: [string, number][] = [];
   const area = shapeArea(shape);
-  if (area !== null) parts.push([shapeIsSolid(shape) ? "Surface area" : "Area", area]);
+  if (area !== null) parts.push([tr(shapeIsSolid(shape) ? "Surface area" : "Area"), area]);
   const perimeter = shapePerimeter(shape);
-  if (perimeter !== null) parts.push(["Perimeter", perimeter]);
+  if (perimeter !== null) parts.push([tr("Perimeter"), perimeter]);
   const volume = shapeVolume(shape);
+  // Not tr(): the table's "Volume" is the Music app's (loudness).
   if (volume !== null) parts.push(["Volume", volume]);
   return parts;
 }

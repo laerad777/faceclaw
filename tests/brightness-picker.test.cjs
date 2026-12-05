@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { englishCopy } = require('./helpers/i18n.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -29,7 +30,7 @@ const layers = load('app/ui/layers.ts', {
   '../graphics/screen-size': { screenWidth: () => 640, screenHeight: () => 480 },
 });
 const menu = load('app/ui/menu.ts', {
-  '../i18n/ko': require('./helpers/i18n.cjs').englishCopy,
+  '../i18n/ko': englishCopy,
   './menu-animation-pref': require('../.test-build/app/ui/menu-animation-pref.js'), './animation-speed': require('../.test-build/app/ui/animation-speed.js'), '../native/settings-store': { getStringSetting: (_key, fallback) => fallback }, '../graphics/screen-size': { screenWidth: () => 640, screenHeight: () => 480 },
   './menu-highlight-motion': require('../.test-build/app/ui/menu-highlight-motion.js'), '../graphics/menu-scroll-list': require('../.test-build/app/graphics/menu-scroll-list.js'), './menu-scroll-motion': require('../.test-build/app/ui/menu-scroll-motion.js'), '../graphics/draw-expression': require('../.test-build/app/graphics/draw-expression.js'),
   '../graphics/image': graphics, '../graphics/ui-fonts': fonts, '../graphics/textwrap': textwrap,
@@ -50,6 +51,7 @@ function fixture(initial = '50', viewport = { x: 64, y: 124, width: 576, height:
     sidebarWidth: () => viewport.x, minWindowTop: () => viewport.y - 28, TOP_BAR_HEIGHT: 28,
   };
   const picker = load('app/ui/shell/brightness-picker-layer.ts', {
+    '../../i18n/ko': englishCopy,
     '../../graphics/ui-fonts': fonts, '../../util/numeric-util': numeric,
     '../dashboard-settings': settings, '../gestures': gestures, './geometry': geometry,
   });

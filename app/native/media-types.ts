@@ -94,11 +94,11 @@ export function interpolateMediaState(state: MediaControllerState, updatedAtMs: 
 }
 
 export interface MediaControllerBridge {
-  /** Explains, on the glasses, what access is missing and that a tap asks for it. */
+  /** Explains, on the glasses and in the UI language, what access is missing and that a tap asks for it. */
   readonly accessPrompt: string;
   /** The missing access as a short card label. */
   readonly accessLabel: string;
-  /** What clicking the access prompt does, for its gesture hint. */
+  /** What clicking the access prompt does, for its gesture hint, in the UI language. */
   readonly accessAction: string;
   /**
    * Whether jumping to a queue item rebuilds the queue with that item first

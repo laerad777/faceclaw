@@ -1,3 +1,4 @@
+import { tr, uiLanguage } from "../i18n/ko";
 import { hasLocationPermission } from "./location-permissions";
 import { getCurrentLocation, type CurrentLocation } from "./location";
 import { type Place } from "./location-types";
@@ -260,7 +261,7 @@ export class WeatherBridge {
     this.clearRefreshTimer();
     this.lastAttemptMs = Date.now();
     if (!hasLocationPermission()) {
-      this.state = cloneState(DEFAULT_STATE);
+      this.state = defaultState();
       this.emit();
       this.schedule();
       return;
@@ -318,16 +319,16 @@ export class WeatherBridge {
 
   private async refresh(): Promise<void> {
     try {
-      this.state = { ...this.state, phase: "locating", status: "Getting current location..." };
+      this.state = { ...this.state, phase: "locating", status: tr("Getting current location...") };
       this.emit();
       const location = await getCurrentLocation();
 
-      this.state = { ...this.state, phase: "loading", status: "Loading weather..." };
+      this.state = { ...this.state, phase: "loading", status: tr("Loading weather...") };
       this.emit();
       const weather = await loadWeather(location);
       this.state = {
         phase: "ready",
-        status: "Weather updated.",
+        status: tr("Weather updated."),
         source: weather.source,
         locationName: weather.locationName,
         current: weather.current,
@@ -357,9 +358,9 @@ export class WeatherBridge {
 /** The persisted last refresh, or the default state when there is none (or no permission to refresh it). */
 function loadCachedState(): WeatherState {
   try {
-    if (!hasLocationPermission()) return cloneState(DEFAULT_STATE);
+    if (!hasLocationPermission()) return defaultState();
     const raw = getStringSetting(CACHE_KEY, "");
-    if (!raw) return cloneState(DEFAULT_STATE);
+    if (!raw) return defaultState();
     const cache = JSON.parse(raw) as Partial<WeatherCache> | null;
     if (
       !cache ||
@@ -367,11 +368,11 @@ function loadCachedState(): WeatherState {
       typeof cache.lastUpdatedMs !== "number" ||
       !Array.isArray(cache.forecast)
     ) {
-      return cloneState(DEFAULT_STATE);
+      return defaultState();
     }
     return cloneState({
       phase: "ready",
-      status: "Weather updated.",
+      status: tr("Weather updated."),
       source: cache.source === "open-meteo" ? "open-meteo" : "nws",
       locationName: typeof cache.locationName === "string" ? cache.locationName : "",
       current: cache.current && typeof cache.current === "object" ? cache.current : null,
@@ -380,7 +381,7 @@ function loadCachedState(): WeatherState {
     });
   } catch (error) {
     console.warn(`weather cache unreadable: ${error}`);
-    return cloneState(DEFAULT_STATE);
+    return defaultState();
   }
 }
 
@@ -492,7 +493,7 @@ function normalizeObservation(
   const icon = parseNwsIcon(properties?.icon);
   return {
     temperatureF: temperatureF ?? hourly?.temperatureF ?? null,
-    description: textDescription || hourly?.shortForecast || "Current conditions",
+    description: textDescription || hourly?.shortForecast || tr("Current conditions"),
     humidityPercent: finiteNumber(properties?.relativeHumidity?.value),
     windSpeedMph,
     windDirection: windDegrees === null ? hourly?.windDirection ?? "" : degreesToCompass(windDegrees),
@@ -507,7 +508,7 @@ function currentFromHourly(hourly: ForecastPeriod | undefined, fallback: Forecas
   const source = hourly ?? fallback;
   return {
     temperatureF: source.temperatureF,
-    description: source.shortForecast || "Current forecast",
+    description: source.shortForecast || tr("Current forecast"),
     humidityPercent: null,
     windSpeedMph: firstNumberInText(source.windSpeed),
     windDirection: source.windDirection,
@@ -643,7 +644,7 @@ function normalizeOpenMeteoCurrent(response: OpenMeteoResponse): CurrentWeather 
   const isDay = finiteNumber(current.is_day);
   return {
     temperatureF: finiteNumber(current.temperature_2m),
-    description: wmo?.description ?? "Current conditions",
+    description: wmo ? wmoDescription(wmo) : tr("Current conditions"),
     humidityPercent: finiteNumber(current.relative_humidity_2m),
     windSpeedMph: finiteNumber(current.wind_speed_10m),
     windDirection: windDegrees === null ? "" : degreesToCompass(windDegrees),
@@ -697,7 +698,7 @@ function openMeteoForecastPeriods(response: OpenMeteoResponse, nowMs: number): F
       name: openMeteoPeriodName(dayIndex, isDaytime, todayIndex),
       startTimeMs: times[hours[0]!]! * 1000,
       temperatureF: isDaytime ? maxValue(during(temperatures)) : minValue(during(temperatures)),
-      shortForecast: wmo?.description ?? "",
+      shortForecast: wmo ? wmoDescription(wmo) : "",
       detailedForecast: "",
       precipitationPercent: maxValue(during(precipitation)),
       windSpeed: windiest === null ? "" : `${Math.round(windiest)} mph`,
@@ -761,6 +762,15 @@ const WMO_CODES: Record<number, { description: string; condition: WeatherConditi
 
 function wmoCode(code: number | null): { description: string; condition: WeatherCondition } | undefined {
   return code === null ? undefined : WMO_CODES[code];
+}
+
+/**
+ * A WMO code's description in the UI language. A bare "Clear" key would also
+ * translate the calculator's clear button, so the clear sky reads as the
+ * dashboard's "Clear skies" in Korean.
+ */
+function wmoDescription(wmo: { description: string }): string {
+  return wmo.description === "Clear" && uiLanguage() === "ko" ? tr("Clear skies") : tr(wmo.description);
 }
 
 /** "Sydney, Australia" from the phone's geocoder, or "" when it can't name the place in time. */
@@ -865,9 +875,14 @@ function stringValue(value: unknown): string {
 function friendlyWeatherError(error: unknown): string {
   const message = (error as Error)?.message || String(error);
   if (/network request failed|failed to fetch|unable to resolve host/i.test(message)) {
-    return "Couldn't reach the weather service. Check the phone's connection and retry.";
+    return tr("Couldn't reach the weather service. Check the phone's connection and retry.");
   }
   return message;
+}
+
+/** The state before any refresh, its status in the UI language. */
+function defaultState(): WeatherState {
+  return { ...cloneState(DEFAULT_STATE), status: tr(DEFAULT_STATE.status) };
 }
 
 function cloneState(state: WeatherState): WeatherState {

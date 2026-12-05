@@ -2,6 +2,7 @@ import { Dialogs } from "@nativescript/core";
 
 import { WATCH_APP_INSTALLERS } from "../g2/watch-app-install-guide";
 import { watchAppInstall } from "../native/watch-app-install";
+import { tr, trFormat } from "../i18n/ko";
 
 /**
  * What a phone page shows about the Apple Watch app: nothing, that the watch
@@ -26,9 +27,9 @@ export function watchAppPrompt(): WatchAppPrompt {
   if (state === "installed") return { visible: true, installed: true, canInstall: false, hint: "" };
   if (state !== "not-installed") return { visible: false, installed: false, canInstall: false, hint: "" };
   const source = watchAppInstall.getSource();
-  if (!source) return { visible: true, installed: false, canInstall: false, hint: NOT_BUNDLED_HINT };
+  if (!source) return { visible: true, installed: false, canInstall: false, hint: tr(NOT_BUNDLED_HINT) };
   const { name, steps } = WATCH_APP_INSTALLERS[source];
-  return { visible: true, installed: false, canInstall: true, hint: `Opens ${name}. ${steps}` };
+  return { visible: true, installed: false, canInstall: true, hint: trFormat("Opens {0}. {1}", tr(name), tr(steps)) };
 }
 
 /** The Install button: hand over to the app that installs the watch app. */
@@ -36,5 +37,5 @@ export async function openWatchAppInstall(): Promise<void> {
   const source = watchAppInstall.getSource();
   if (!source || (await watchAppInstall.openSource())) return;
   const { name, steps } = WATCH_APP_INSTALLERS[source];
-  await Dialogs.alert({ title: "Apple Watch", message: `Couldn't open ${name}. Open it from the Home Screen. ${steps}`, okButtonText: "OK" });
+  await Dialogs.alert({ title: "Apple Watch", message: trFormat("Couldn't open {0}. Open it from the Home Screen. {1}", tr(name), tr(steps)), okButtonText: tr("OK") });
 }

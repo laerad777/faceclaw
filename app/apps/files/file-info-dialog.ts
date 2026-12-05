@@ -2,6 +2,7 @@ import { getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
 import { wrapText } from "../../graphics/textwrap";
 import type { DirectoryEntry } from "../../native/file-access";
+import { tr, trFormat, trHints } from "../../i18n/ko";
 import { GESTURE_DOUBLE_CLICK, type InputEvent } from "../../ui/gestures";
 import { Layer, type LayerContext, type PaintBelow } from "../../ui/layers";
 import { Menu, type MenuDrawArgs } from "../../ui/menu-core";
@@ -51,8 +52,8 @@ export class FileInfoDialogLayer implements Layer {
     const textWidth = DIALOG_WIDTH - 2 * PADDING - 4;
     const nameLines = wrapText(font, this.entry.name, textWidth, { breakLongWords: true }).slice(0, MAX_NAME_LINES);
     const infoLines = [
-      `Size: ${formatSize(this.entry.sizeBytes)}`,
-      `Modified: ${formatDate(this.entry.modifiedMs)}`,
+      trFormat("Size: {0}", formatSize(this.entry.sizeBytes)),
+      trFormat("Modified: {0}", formatDate(this.entry.modifiedMs)),
     ];
     const bodyTop = PADDING + (nameLines.length + infoLines.length) * step + 6;
     const bodyHeight = this.actions.length ? this.actions.length * rowH : step;
@@ -75,7 +76,7 @@ export class FileInfoDialogLayer implements Layer {
     y += 6;
 
     if (!this.actions.length) {
-      image.drawText(font, DIALOG_X + PADDING + 2, y + 3, `${GESTURE_DOUBLE_CLICK} close`, 110);
+      image.drawText(font, DIALOG_X + PADDING + 2, y + 3, trHints(`${GESTURE_DOUBLE_CLICK} close`), 110);
       return image;
     }
     // The rows fill the rest of the dialog (and scroll if a clamped dialog is too short).
@@ -106,7 +107,8 @@ export class FileInfoDialogLayer implements Layer {
 }
 
 function drawActionRow({ image, item, x, y, selected }: MenuDrawArgs<FileInfoAction>): void {
-  image.drawText(getDefaultSmallFont(), x + 10, y + LIST_ROW_TEXT_INSET, item.label, selected ? 255 : 200);
+  const font = getDefaultSmallFont();
+  image.drawText(font, x + PADDING, y + LIST_ROW_TEXT_INSET, tr(item.label), selected ? 255 : 200);
 }
 
 function formatSize(bytes: number): string {
@@ -117,7 +119,7 @@ function formatSize(bytes: number): string {
 }
 
 function formatDate(ms: number): string {
-  if (!ms) return "unknown";
+  if (!ms) return tr("unknown");
   const date = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;

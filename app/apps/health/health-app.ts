@@ -20,6 +20,7 @@
 
 import { getDefaultLargeFont, getDefaultSmallFont } from "../../graphics/ui-fonts";
 import { GrayImage } from "../../graphics/image";
+import { koreanDate, tr, trFormat, uiLanguage } from "../../i18n/ko";
 import { type InputEvent } from "../../ui/gestures";
 import { type Layer, type LayerContext } from "../../ui/layers";
 import {
@@ -138,6 +139,7 @@ class HealthLayer implements Layer {
         nowMs: Date.now(),
         fixture: this.fixture,
       },
+      { tr, trFormat, shortDate: uiLanguage() === "ko" ? (ms) => koreanDate(new Date(ms), "short") : undefined },
     );
     return image;
   }
