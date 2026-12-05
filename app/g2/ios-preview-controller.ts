@@ -65,7 +65,7 @@ import { resolveSpeechLanguage } from '../ui/speech-language'
 import { transcriptionKey, type VoiceProviderSelection } from '../native/cloud-stt-provider'
 import type { PhoneGesture } from '../phone-ui/phone-gestures'
 import { claimGlassesOnboardingAutoLaunch, ONBOARDING_APP_ID } from '../apps/onboarding/onboarding-progress'
-import { tr, trFormat } from '../i18n/ko'
+import { tr, trFormat, trStatus } from '../i18n/ko'
 import type { Wording } from './wording'
 
 /** The Korean table, for the modules that take their wording from their caller. */
@@ -890,7 +890,7 @@ export class IosPreviewController {
   get connectionDetails(): string {
     const state = this.connectionState
     return state
-      ? trFormat('{0}\nL: {1}\nR: {2}\nBattery: {3}%\nRing: {4}\nFrames acknowledged: {5}\n{6}\n\n{7}', tr(state.status),
+      ? trFormat('{0}\nL: {1}\nR: {2}\nBattery: {3}%\nRing: {4}\nFrames acknowledged: {5}\n{6}\n\n{7}', trStatus(state.status),
         state.leftVersion || tr('unknown'), state.rightVersion || tr('unknown'), state.battery ?? '?',
         tr(state.ring ? 'connected' : 'disconnected'), state.frames, state.capabilities, this.logLines.slice(-12).join('\n'))
       : 'Preview only. Configure devices, then connect.'

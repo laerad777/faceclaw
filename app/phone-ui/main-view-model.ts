@@ -26,7 +26,7 @@ import { isAutoReconnectSuppressed, resumeAutoReconnect } from "../g2/reconnect-
 import { isPreviewOnlyMode } from "./onboarding-state";
 import { formatErrorMessage } from "../util/format-error";
 import { screenHeight, screenWidth } from "../ui/shell/geometry";
-import { tr, trFormat } from "../i18n/ko";
+import { tr, trFormat, trStatus } from "../i18n/ko";
 
 /** The paired glasses' screen aspect (4:3 on the G2, 27:11 on the RayNeo iO). */
 function lensAspectRatio(): number {
@@ -199,7 +199,7 @@ export class MainViewModel extends RemoteControlsViewModel {
 
   onConnectionStatusTap(): void {
     const status = this._status;
-    const message = status.startsWith(FAILED_PREFIX) ? trFormat("Failed: {0}", tr(status.slice(FAILED_PREFIX.length))) : tr(status);
+    const message = status.startsWith(FAILED_PREFIX) ? trFormat("Failed: {0}", trStatus(status.slice(FAILED_PREFIX.length))) : trStatus(status);
     void Dialogs.alert({ title: tr("Connection status"), message, okButtonText: tr("OK") });
   }
 

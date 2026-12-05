@@ -89,14 +89,14 @@ struct AppsScreen: View {
         ScrollView {
             LazyVStack(spacing: 4) {
                 if !onScreen.isEmpty {
-                    SectionHeader("On screen")
+                    SectionHeader(L("On screen"))
                     ForEach(onScreen) { windowRow($0) }
                 }
                 if !others.isEmpty {
-                    SectionHeader("Also open")
+                    SectionHeader(L("Also open"))
                     ForEach(others) { windowRow($0) }
                 }
-                SectionHeader(apps.isEmpty ? "No app list yet" : "Launch")
+                SectionHeader(apps.isEmpty ? L("No app list yet") : L("Launch"))
                 ForEach(apps) { app in
                     Button {
                         Haptics(prefs: prefs).click()
@@ -108,14 +108,14 @@ struct AppsScreen: View {
                     .accessibilityIdentifier("app:\(app.appId)")
                 }
                 if apps.isEmpty {
-                    Text("Open Faceclaw on the phone and connect the glasses.")
+                    Text(L("Open Faceclaw on the phone and connect the glasses."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
             }
         }
-        .navigationTitle("Apps")
+        .navigationTitle(L("Apps"))
     }
 
     /** One open window: tap to bring it to the front, × to close it. */
@@ -129,8 +129,8 @@ struct AppsScreen: View {
                 // The launcher's window is titled "Apps" on the glasses; here
                 // that would read as this very screen.
                 RowLabel(
-                    title: window.appId == "launcher" ? "Launcher" : window.title,
-                    detail: window.acceptsText ? "takes typed text" : nil
+                    title: window.appId == "launcher" ? L("Launcher") : window.title,
+                    detail: window.acceptsText ? L("takes typed text") : nil
                 )
             }
             .tint(window.focused ? StatusTone.good.color : nil)
@@ -142,7 +142,7 @@ struct AppsScreen: View {
                     Image(systemName: "xmark").font(.system(size: 12, weight: .semibold))
                 }
                 .frame(width: 40)
-                .accessibilityLabel("Close \(window.title)")
+                .accessibilityLabel(Lf("Close %@", window.title))
             }
         }
     }
@@ -165,8 +165,8 @@ struct AssistantScreen: View {
         let haptics = Haptics(prefs: prefs)
         ScrollView {
             VStack(spacing: 6) {
-                TextFieldLink(prompt: Text("Ask the assistant")) {
-                    Label("Ask", systemImage: "mic.fill").frame(maxWidth: .infinity)
+                TextFieldLink(prompt: Text(L("Ask the assistant"))) {
+                    Label(L("Ask"), systemImage: "mic.fill").frame(maxWidth: .infinity)
                 } onSubmit: { text in
                     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
                     guard !trimmed.isEmpty else { return }
@@ -193,11 +193,11 @@ struct AssistantScreen: View {
                     haptics.click()
                     link.sendGesture(.wakeword)
                 } label: {
-                    RowLabel(title: "“Hey Even”", detail: "uses the glasses mic")
+                    RowLabel(title: L("“Hey Even”"), detail: L("uses the glasses mic"))
                 }
 
                 if mirror.phase != "idle" {
-                    Button(mirror.phase == "thinking" || mirror.phase == "streaming" ? "Cancel" : "Dismiss") {
+                    Button(mirror.phase == "thinking" || mirror.phase == "streaming" ? L("Cancel") : L("Dismiss")) {
                         haptics.click()
                         link.sendCommand(PhoneCommand.closeAssistant)
                         link.clearAssistant()
@@ -205,7 +205,7 @@ struct AssistantScreen: View {
                 }
             }
         }
-        .navigationTitle("Assistant")
+        .navigationTitle(L("Assistant"))
         // A finished reply deserves a nudge: the wrist may be down while it streams.
         .onChange(of: mirror.phase) { _, phase in
             if phase == "done" || phase == "error" { haptics.done() }
@@ -214,11 +214,11 @@ struct AssistantScreen: View {
 
     private func phaseLabel(_ phase: String, available: Bool) -> String {
         switch phase {
-        case "thinking": return "Thinking…"
-        case "streaming": return "Replying…"
-        case "error": return "Error"
-        case "done": return "Reply"
-        default: return available ? "Ask something" : "Set up the assistant in Faceclaw's Settings"
+        case "thinking": return L("Thinking…")
+        case "streaming": return L("Replying…")
+        case "error": return L("Error")
+        case "done": return L("Reply")
+        default: return available ? L("Ask something") : L("Set up the assistant in Faceclaw's Settings")
         }
     }
 }
@@ -238,12 +238,12 @@ struct StatusScreen: View {
         let haptics = Haptics(prefs: prefs)
         ScrollView {
             VStack(spacing: 4) {
-                SectionHeader("Glasses")
+                SectionHeader(L("Glasses"))
                 Button {
                     haptics.click()
                     link.sendCommand(connected ? PhoneCommand.disconnect : PhoneCommand.connect)
                 } label: {
-                    RowLabel(title: connectionLabel(state), detail: connected ? "tap to disconnect" : "tap to connect")
+                    RowLabel(title: connectionLabel(state), detail: connected ? L("tap to disconnect") : L("tap to connect"))
                 }
                 .tint(connected ? StatusTone.good.color : nil)
                 .disabled(link.link.appRunning == false)
@@ -253,7 +253,7 @@ struct StatusScreen: View {
                     haptics.click()
                     link.sendCommand(screenOn ? PhoneCommand.sleep : PhoneCommand.wake)
                 } label: {
-                    RowLabel(title: screenOn ? "Display on" : "Display off", detail: screenOn ? "tap to turn off" : "tap to wake")
+                    RowLabel(title: screenOn ? L("Display on") : L("Display off"), detail: screenOn ? L("tap to turn off") : L("tap to wake"))
                 }
                 .disabled(!takesInput || state?.locked == true)
 
@@ -262,7 +262,7 @@ struct StatusScreen: View {
                     haptics.click()
                     link.sendCommand(locked ? PhoneCommand.unlock : PhoneCommand.lock)
                 } label: {
-                    RowLabel(title: locked ? "Locked" : "Unlocked", detail: lockDetail(locked: locked, state: state))
+                    RowLabel(title: locked ? L("Locked") : L("Unlocked"), detail: lockDetail(locked: locked, state: state))
                 }
                 .disabled(!takesInput || (locked && state?.canUnlock == false))
 
@@ -271,12 +271,12 @@ struct StatusScreen: View {
                         haptics.click()
                         link.sendCommand(PhoneCommand.sidebar)
                     } label: {
-                        RowLabel(title: "On screen: \(foreground.title)", detail: "tap to open the sidebar")
+                        RowLabel(title: Lf("On screen: %@", foreground.title), detail: L("tap to open the sidebar"))
                     }
                     .disabled(!takesInput)
                 }
 
-                SectionHeader("Phone")
+                SectionHeader(L("Phone"))
                 Button {
                     haptics.click()
                     link.refresh()
@@ -289,52 +289,52 @@ struct StatusScreen: View {
                 }
 
                 if state?.remoteEnabled == false {
-                    Text("Watch control is turned off in Faceclaw's Settings > Watch.")
+                    Text(L("Watch control is turned off in Faceclaw's Settings > Watch."))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                 }
 
                 Button(action: openSettings) {
-                    Label("Watch settings", systemImage: "gearshape").frame(maxWidth: .infinity, alignment: .leading)
+                    Label(L("Watch settings"), systemImage: "gearshape").frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }
-        .navigationTitle("Status")
+        .navigationTitle(L("Status"))
     }
 
     private func connectionLabel(_ state: PhoneState?) -> String {
-        guard let state else { return "No status yet" }
-        if state.charging || state.phase == "charging" { return "Charging" }
-        if state.connected { return "Connected" }
+        guard let state else { return L("No status yet") }
+        if state.charging || state.phase == "charging" { return L("Charging") }
+        if state.connected { return L("Connected") }
         switch state.phase {
-        case "connecting": return "Connecting…"
-        case "retrying": return "Reconnecting…"
-        case "disconnecting": return "Disconnecting…"
-        default: return state.preview ? "Phone preview" : "Disconnected"
+        case "connecting": return L("Connecting…")
+        case "retrying": return L("Reconnecting…")
+        case "disconnecting": return L("Disconnecting…")
+        default: return state.preview ? L("Phone preview") : L("Disconnected")
         }
     }
 
     private func lockDetail(locked: Bool, state: PhoneState?) -> String {
-        if locked && state?.canUnlock == false { return "unlock from the phone" }
-        return locked ? "tap to unlock" : "tap to lock"
+        if locked && state?.canUnlock == false { return L("unlock from the phone") }
+        return locked ? L("tap to unlock") : L("tap to lock")
     }
 
     private var phoneLabel: String {
         let status = link.link
-        if !status.phoneAppInstalled { return "Faceclaw not installed" }
-        if !status.phoneReachable { return "No phone connected" }
-        if status.appRunning == false { return "Faceclaw not running" }
-        return "iPhone"
+        if !status.phoneAppInstalled { return L("Faceclaw not installed") }
+        if !status.phoneReachable { return L("No phone connected") }
+        if status.appRunning == false { return L("Faceclaw not running") }
+        return L("iPhone")
     }
 
     private func phoneDetail(_ state: PhoneState?) -> String {
         let status = link.link
-        if !status.phoneAppInstalled { return "install it on the phone" }
-        if !status.phoneReachable { return "check Bluetooth" }
-        if status.appRunning == false { return "open it on the phone" }
-        if let version = state?.version, !version.isEmpty { return "Faceclaw v\(version)" }
-        return "tap to refresh"
+        if !status.phoneAppInstalled { return L("install it on the phone") }
+        if !status.phoneReachable { return L("check Bluetooth") }
+        if status.appRunning == false { return L("open it on the phone") }
+        if let version = state?.version, !version.isEmpty { return Lf("Faceclaw v%@", version) }
+        return L("tap to refresh")
     }
 }
 
@@ -350,23 +350,23 @@ struct SettingsScreen: View {
                 Button {
                     prefs.crownSensitivity = prefs.crownSensitivity.next
                 } label: {
-                    RowLabel(title: "Crown sensitivity", detail: prefs.crownSensitivity.rawValue)
+                    RowLabel(title: L("Crown sensitivity"), detail: L(prefs.crownSensitivity.rawValue))
                 }
-                Text("Vibration and sound effects are in Settings > Watch on the glasses.")
+                Text(L("Vibration and sound effects are in Settings > Watch on the glasses."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 6)
-                Text("To keep the remote open between glances, set Settings > General > Return to Clock > Faceclaw on the watch.")
+                Text(L("To keep the remote open between glances, set Settings > General > Return to Clock > Faceclaw on the watch."))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .padding(.top, 6)
-                Text("Faceclaw watch v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")")
+                Text(Lf("Faceclaw watch v%@", Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"))
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
         }
-        .navigationTitle("Settings")
+        .navigationTitle(L("Settings"))
     }
 }

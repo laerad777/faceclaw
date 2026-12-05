@@ -1,7 +1,7 @@
 import { GrayImage, type UiFont } from "../../graphics/image";
 import { wrapText, truncateText } from "../../graphics/textwrap";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
-import { tr, trHints } from "../../i18n/ko";
+import { tr, trHints, trStatus } from "../../i18n/ko";
 import { Menu, type MenuDrawArgs } from "../menu-core";
 import { listRowHeight, textInkBounds } from "../metrics";
 import { minWindowHeight, minWindowTop, screenWidth } from "./geometry";
@@ -117,7 +117,7 @@ export function paintInputDialog<T extends InputDialogRow>(image: GrayImage, con
   image.drawText(font, left, headerY, title, 220);
   const statusLeft = left + Math.ceil(font.measureText(title)) + HEADER_STATUS_GAP;
   const statusWidth = TEXT_LEFT + textMaxWidth() - statusLeft;
-  image.drawText(font, statusLeft, headerY, truncateText(font, tr(content.status), statusWidth), content.statusValue ?? 130);
+  image.drawText(font, statusLeft, headerY, truncateText(font, trStatus(content.status), statusWidth), content.statusValue ?? 130);
 
   const menu = content.menu;
   const rowCount = menu?.items.length ?? 0;

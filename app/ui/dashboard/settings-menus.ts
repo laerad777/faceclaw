@@ -5,7 +5,7 @@ import type { GrayImage } from "../../graphics/image";
 import { getDashboardLogo } from "../../graphics/logo";
 import { wrapText } from "../../graphics/textwrap";
 import { FACECLAW_VERSION } from "../../version";
-import { tr, trFormat } from "../../i18n/ko";
+import { tr, trFormat, trStatus } from "../../i18n/ko";
 import {
   cancelLocalModelDownload,
   deleteLocalModel,
@@ -749,7 +749,7 @@ function renderWatchStatus(args: { image: GrayImage; x: number; y: number; width
         : "No watch connected. Install the Faceclaw watch app (wear/ in the source tree) on a Wear OS watch paired with this phone.";
     }
   }
-  const lines = wrapText(font, tr(status), width);
+  const lines = wrapText(font, trStatus(status), width);
   for (let i = 0; i < lines.length; i++) {
     image.drawText(font, x, y + i * font.lineHeight, lines[i]!, 170);
   }

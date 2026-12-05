@@ -1,6 +1,6 @@
 import { Utils } from "@nativescript/core";
 
-import { tr, trFormat } from "../../i18n/ko";
+import { tr, trFormat, trStatus } from "../../i18n/ko";
 import { addCompassListener, setCompassEnabled } from "../../native/compass";
 import { encodeBase64, toJavaBytes } from "../../native/cloud-stt";
 import { toUint8Array } from "../../util/array-util";
@@ -1155,7 +1155,7 @@ class MicSession {
       this.notify();
       return;
     }
-    this.statusText = () => trFormat("Captions failed ({0}); restarting...", tr(reason));
+    this.statusText = () => trFormat("Captions failed ({0}); restarting...", trStatus(reason));
     this.captionRestartTimer = setTimeout(() => {
       this.captionRestartTimer = null;
       if (!this.running || !this.captionsActive || this.captionRun) return;

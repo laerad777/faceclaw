@@ -1,0 +1,100 @@
+/* The watch app's English copy. The key is the English sentence, so this file
+   spells out each key and its value unchanged. Keys with values use positional
+   specifiers; the Korean file in ko.lproj has the same keys and specifiers. */
+
+/* Apps */
+"On screen" = "On screen";
+"Also open" = "Also open";
+"No app list yet" = "No app list yet";
+"Launch" = "Launch";
+"Open Faceclaw on the phone and connect the glasses." = "Open Faceclaw on the phone and connect the glasses.";
+"Apps" = "Apps";
+"Launcher" = "Launcher";
+"takes typed text" = "takes typed text";
+"Close %@" = "Close %@";
+
+/* Assistant */
+"Ask the assistant" = "Ask the assistant";
+"Ask" = "Ask";
+"“Hey Even”" = "“Hey Even”";
+"uses the glasses mic" = "uses the glasses mic";
+"Assistant" = "Assistant";
+"Cancel" = "Cancel";
+"Dismiss" = "Dismiss";
+"Thinking…" = "Thinking…";
+"Replying…" = "Replying…";
+"Error" = "Error";
+"Reply" = "Reply";
+"Ask something" = "Ask something";
+"Set up the assistant in Faceclaw's Settings" = "Set up the assistant in Faceclaw's Settings";
+
+/* Status */
+"Glasses" = "Glasses";
+"Phone" = "Phone";
+"No status yet" = "No status yet";
+"Charging" = "Charging";
+"Connected" = "Connected";
+"Connecting…" = "Connecting…";
+"Reconnecting…" = "Reconnecting…";
+"Disconnecting…" = "Disconnecting…";
+"Phone preview" = "Phone preview";
+"Disconnected" = "Disconnected";
+"tap to disconnect" = "tap to disconnect";
+"tap to connect" = "tap to connect";
+"Display on" = "Display on";
+"Display off" = "Display off";
+"tap to turn off" = "tap to turn off";
+"tap to wake" = "tap to wake";
+"Locked" = "Locked";
+"Unlocked" = "Unlocked";
+"unlock from the phone" = "unlock from the phone";
+"tap to unlock" = "tap to unlock";
+"tap to lock" = "tap to lock";
+"On screen: %@" = "On screen: %@";
+"tap to open the sidebar" = "tap to open the sidebar";
+"Faceclaw not installed" = "Faceclaw not installed";
+"No phone connected" = "No phone connected";
+"Faceclaw not running" = "Faceclaw not running";
+"iPhone" = "iPhone";
+"install it on the phone" = "install it on the phone";
+"check Bluetooth" = "check Bluetooth";
+"open it on the phone" = "open it on the phone";
+"Faceclaw v%@" = "Faceclaw v%@";
+"tap to refresh" = "tap to refresh";
+"Watch control is turned off in Faceclaw's Settings > Watch." = "Watch control is turned off in Faceclaw's Settings > Watch.";
+"Watch settings" = "Watch settings";
+"Status" = "Status";
+
+/* Settings */
+"Crown sensitivity" = "Crown sensitivity";
+"Low" = "Low";
+"Normal" = "Normal";
+"High" = "High";
+"Vibration and sound effects are in Settings > Watch on the glasses." = "Vibration and sound effects are in Settings > Watch on the glasses.";
+"To keep the remote open between glances, set Settings > General > Return to Clock > Faceclaw on the watch." = "To keep the remote open between glances, set Settings > General > Return to Clock > Faceclaw on the watch.";
+"Faceclaw watch v%@" = "Faceclaw watch v%@";
+"Settings" = "Settings";
+
+/* Pad status */
+"Waiting for phone" = "Waiting for phone";
+"Install Faceclaw on phone" = "Install Faceclaw on phone";
+"No phone" = "No phone";
+"Open Faceclaw on phone" = "Open Faceclaw on phone";
+"Watch control off" = "Watch control off";
+"Silent mode" = "Silent mode";
+"●● Wake" = "●● Wake";
+"Listening…" = "Listening…";
+"Charging: %1$@ %2$d%%" = "Charging: %1$@ %2$d%%";
+"Case %d%%" = "Case %d%%";
+
+/* Notices */
+"The phone is out of range." = "The phone is out of range.";
+"Faceclaw isn't installed on the phone." = "Faceclaw isn't installed on the phone.";
+"No reply from the phone." = "No reply from the phone.";
+"Couldn't reach the phone." = "Couldn't reach the phone.";
+"The phone refused that." = "The phone refused that.";
+
+/* The tray's accessibility labels; their identifiers stay English. */
+"Type into app" = "Type into app";
+"Status and settings" = "Status and settings";
+"Select" = "Select";

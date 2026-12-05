@@ -70,6 +70,11 @@ function appStrings() {
     "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/rayneo/RayNeoIoFlashFlow.kt",
     // Voice capture statuses, shown by the voice dialog through tr().
     "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/audio/VoiceCaptureSession.kt",
+    // Glasses session states shown by the dashboard and the listening header;
+    // lines with runtime values go through trStatus() (app/i18n/ko.ts).
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/session/GlassesSessionCore.kt",
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/session/GlassesSessionG1.kt",
+    "native/kotlin/shared/src/commonMain/kotlin/com/faceclaw/app/g2protocol/session/GlassesSessionControls.kt",
   ]) {
     const source = fs.readFileSync(path.join(ROOT, file), 'utf8');
     for (const match of source.matchAll(/"[^"\n]*"(?:\s*\+\s*"[^"\n]*")*/g)) {
