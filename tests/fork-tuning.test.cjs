@@ -248,6 +248,92 @@ function hudScreens(env) {
   };
 }
 
+/** Lit pixel share: anything brighter than 12 (a 4bpp level of 1 or more). */
+function hudLitShare(image) {
+  const pixels = image.withDrawsBaked().pixels;
+  let lit = 0;
+  for (const value of pixels) if (value > 12) lit++;
+  return lit / pixels.length;
+}
+
+/** The 25% rule, as one assertion so the reproduction input below uses the same guard as every screen. */
+function assertHudDensity(name, image) {
+  const share = hudLitShare(image);
+  assert.ok(share <= 0.25, `${name} lights ${(share * 100).toFixed(1)}% of its pixels`);
+}
+
+/** Music's real window layer over a playing track (the media bridge is the only host port it needs). */
+function renderMusicScreen() {
+  const state = {
+    available: true, accessEnabled: true, packageName: 'com.spotify.music', appName: 'Spotify', playbackState: 'playing',
+    title: 'Dynamite', artist: 'BTS', album: 'Dynamite', positionMs: 45_000, durationMs: 240_000, playbackSpeed: 1,
+    status: '', canPlayPause: true, canSkipNext: true, canSkipPrevious: true, artVersion: 0,
+  };
+  const bridge = new Proxy({
+    snapshot: () => state, onStateChange: () => () => {}, getQueue: () => [], getAlbumArt: () => null,
+    getMediaVolumePercent: () => 50, accessPrompt: '', accessAction: '',
+  }, { get: (target, property) => (property in target ? target[property] : () => undefined) });
+  const env = preview.createEnv(preview.REPO_ROOT, { overrides: {
+    'native/media-controller': { mediaControllerBridge: bridge },
+    'native/media-browser': { mediaBrowserBridge: new Proxy({ listBrowsableApps: () => [] },
+      { get: (target, property) => (property in target ? target[property] : () => undefined) }) },
+  } });
+  const { flattenPlanes } = env.load('app/graphics/plane.ts');
+  const { createMusicAppWindow } = env.load('app/apps/music/music-app.ts');
+  const app = createMusicAppWindow({
+    actions: { requestRender() {} }, submitFrame: async () => {}, setSurfaceVisible() {}, removeSurface() {}, onClosed() {},
+  });
+  return flattenPlanes(app.stack.paint(), { width: preview.WINDOW_WIDTH, height: preview.WINDOW_HEIGHT });
+}
+
+/** EvenHub's store/sign-in window, the screen a fresh install opens. */
+function renderEvenHubScreen() {
+  const env = preview.createEnv(preview.REPO_ROOT, { overrides: {
+    'apps/evenhub/glasses-compat': { isEvenHubStoreAvailable: () => true },
+    'graphics/installed-fonts': { listInstalledFonts: () => [] },
+  } });
+  const { EvenHubStoreLayer } = env.load('app/apps/evenhub/store-layer.ts');
+  const store = new EvenHubStoreLayer({ launchApp: async () => {}, appendLog() {} });
+  const padding = { left: 8, right: 8, top: 8, bottom: 8 };
+  const stack = { getBaseSize: () => ({ width: preview.WINDOW_WIDTH, height: preview.WINDOW_HEIGHT, padding }), isFocused: () => true };
+  return store.paint({ stack, actions: { requestRender() {} } });
+}
+
+/** Terminal's hub, composed from the worker's own header and row painters (paintHub is not exported). */
+function renderTerminalScreen(env) {
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const { layoutHubHeader } = env.load('app/apps/terminal/hub-header.ts');
+  const { drawSessionRow } = env.load('app/apps/terminal/session-list.ts');
+  const { tr } = env.load('app/i18n/ko.ts');
+  const font = env.small;
+  const width = preview.WINDOW_WIDTH, height = preview.WINDOW_HEIGHT;
+  const padding = { left: 8, right: 8, top: 8, bottom: 8 };
+  const step = font.lineHeight + 4;
+  const image = new GrayImage(width, height, 0);
+  const title = tr('Terminal');
+  const header = layoutHubHeader(font, title, tr('Connected'), { width, padding }, step);
+  image.drawText(font, header.titleX, header.titleY, title, 220);
+  header.lines.forEach((line, index) => image.drawText(font, header.x, header.y + index * step, line, 170));
+  const rows = ['vim ~/faceclaw', 'npm test', 'ssh dev', 'tmux attach'];
+  rows.forEach((label, index) => drawSessionRow(image, font, {
+    x: padding.left, y: header.listTop + index * step, width: width - padding.left - padding.right - 16,
+    label, openGlyph: index === 0 ? '1' : null, active: index === 2, phase: index, value: 200,
+  }));
+  image.drawText(font, padding.left, height - padding.bottom - font.lineHeight, '두 번 탭 뒤로   길게 앱 메뉴', 110);
+  return image;
+}
+
+/** Every HUD screen the quarter-window rule covers, including the apps that keep the normal window chrome. */
+function hudDensityScreens(env) {
+  return {
+    ...hudScreens(env),
+    music: renderMusicScreen(),
+    terminal: renderTerminalScreen(env),
+    evenhub: renderEvenHubScreen(),
+    settings: preview.renderSettings(env, { section: 'Input & language', openRight: true }).image,
+  };
+}
+
 test('every compact screen keeps to the design grid: one left and right axis, a 1px top rule, nothing glowing past them', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
   for (const [name, image] of Object.entries(hudScreens(env))) {
@@ -420,15 +506,24 @@ test('the gesture glyphs read as words in Korean menu footers', () => {
 
 test('every Korean HUD screen lights at most a quarter of the window', () => {
   const env = preview.createEnv(preview.REPO_ROOT);
-  const screens = { ...hudScreens(env), settings: preview.renderSettings(env, { section: 'Input & language', openRight: true }).image };
-  // Lit: brighter than 12 (a 4bpp level of 1 or more), over all 576x288 pixels.
+  const screens = hudDensityScreens(env);
+  assert.deepEqual(Object.keys(screens).sort(),
+    ['AI chat', 'evenhub', 'glanceboard', 'launcher', 'music', 'navigate', 'notifications', 'ring menu', 'settings', 'terminal'],
+    'every HUD screen, including the normal-chrome apps');
   for (const [name, image] of Object.entries(screens)) {
-    const pixels = image.withDrawsBaked().pixels;
-    let lit = 0;
-    for (const value of pixels) if (value > 12) lit++;
-    const share = lit / pixels.length;
-    assert.ok(share <= 0.25, `${name} lights ${(share * 100).toFixed(1)}% of its pixels`);
+    assert.equal(image.width, preview.WINDOW_WIDTH, `${name} width`);
+    assert.equal(image.height, preview.WINDOW_HEIGHT, `${name} height`);
+    assertHudDensity(name, image);
   }
+  // The reproduction input: a screen that puts a 26% band of full-bright pixels
+  // on the window must fail the very same guard, and exactly a quarter must pass.
+  const { GrayImage } = env.load('app/graphics/image.ts');
+  const over = new GrayImage(preview.WINDOW_WIDTH, preview.WINDOW_HEIGHT, 0);
+  over.fillRect(0, 0, preview.WINDOW_WIDTH, 76, 255); // 76 / 288 = 26.4%
+  assert.throws(() => assertHudDensity('synthetic over-budget screen', over), /lights 26\.4% of its pixels/);
+  const edge = new GrayImage(preview.WINDOW_WIDTH, preview.WINDOW_HEIGHT, 0);
+  edge.fillRect(0, 0, preview.WINDOW_WIDTH, 72, 255); // exactly 25%
+  assert.doesNotThrow(() => assertHudDensity('synthetic quarter screen', edge));
 });
 
 test('Debug (Settings > Developer) lists every registered assistant tool and opens its details', () => {
