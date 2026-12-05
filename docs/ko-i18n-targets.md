@@ -16,7 +16,7 @@ native sentences are in `App_Resources/iOS/ko.lproj/FaceclawNative.strings` and
 | Phone page markup | `app/phone-ui/*/…xml` via `app/i18n/phone-localize.ts` | English sweep |
 | iOS native alerts, permission text | `App_Resources/iOS/ko.lproj/` | `tests/ko-table.test.cjs` |
 | Android phone resources | `App_Resources/Android/src/main/res/values/strings.xml` (product names only) | none needed |
-| Wear OS speech/keyboard prompts | `wear/app/src/main/res/values-ko/strings.xml` (this batch) | XML parse, resource keys match `values/strings.xml` |
+| Wear OS speech prompt and keyboard labels | `wear/app/src/main/res/values-ko/strings.xml` (this batch) | XML parse, resource keys match `values/strings.xml` |
 
 ## Remaining user-visible English: Wear OS watch
 

@@ -5,7 +5,6 @@
      in Kotlin (see docs/ko-i18n-targets.md). -->
 <resources>
     <string name="speech_prompt_assistant">어시스턴트에게 묻기</string>
-    <string name="speech_prompt_app">입력할 내용을 말하세요</string>
     <string name="keyboard_label_assistant">어시스턴트에게 묻기</string>
     <string name="keyboard_label_app">앱에 입력</string>
 </resources>
