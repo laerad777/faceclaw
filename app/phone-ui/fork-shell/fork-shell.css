@@ -272,3 +272,145 @@ Page.main-page.a-page {
   color: #929292;
   vertical-align: middle;
 }
+
+/* ---- Settings (design spec §3.7): slate page, cards, green accents ----
+ * Colours and sizes are the spec's; the shell's top line and tabs stay as
+ * design A. Text follows the system face (Noto Sans KR is bundled for the
+ * glasses only, not registered with the iOS app). */
+.a-settings-screen {
+  background-color: #0b0e12;
+  padding-bottom: 24;
+}
+.a-settings-section {
+  margin: 22 16 8 16;
+  font-size: 13;
+  color: #9ca3af;
+}
+.a-settings-card {
+  margin: 0 16;
+  padding: 0 14;
+  background-color: #131820;
+  border-width: 1;
+  border-color: #232b36;
+  border-radius: 12;
+}
+/* 43: the 15 pt label (20 tall) and 11 above and below. */
+.a-settings-row {
+  height: 43;
+}
+.a-settings-icon {
+  width: 22;
+  height: 22;
+  tint-color: #34d399;
+  margin-right: 14;
+  vertical-align: middle;
+}
+.a-settings-chevron {
+  width: 16;
+  height: 16;
+  tint-color: #6b7280;
+  margin-left: 6;
+  vertical-align: middle;
+}
+.a-settings-row-label {
+  font-size: 15;
+  color: #e5e7eb;
+  vertical-align: middle;
+}
+.a-settings-value {
+  font-size: 15;
+  color: #9ca3af;
+  vertical-align: middle;
+}
+.a-settings-trailing {
+  margin-left: 8;
+  vertical-align: middle;
+}
+/* The connection card: the dot and "Connected" on the left, the batteries on the right. */
+.a-settings-connection {
+  height: 58;
+}
+.a-settings-dot {
+  width: 8;
+  height: 8;
+  border-radius: 4;
+  background-color: #34d399;
+  margin-right: 10;
+  vertical-align: middle;
+}
+.a-settings-dot-off {
+  background-color: #6b7280;
+}
+.a-settings-connected {
+  font-size: 15;
+  color: #f9fafb;
+  font-weight: 700;
+  vertical-align: middle;
+}
+.a-settings-batteries {
+  margin-left: 8;
+  vertical-align: middle;
+}
+.a-settings-battery {
+  font-size: 13;
+  color: #9ca3af;
+  margin-left: 4;
+  margin-right: 10;
+  vertical-align: middle;
+}
+/* The legend's four groups, evenly spread across the card. */
+.a-settings-legend {
+  padding: 14 0;
+}
+.a-settings-legend-group {
+  horizontal-align: center;
+  vertical-align: middle;
+}
+.a-settings-mark {
+  tint-color: #34d399;
+  margin-right: 8;
+  vertical-align: middle;
+}
+.a-settings-legend-word {
+  font-size: 13;
+  color: #9ca3af;
+  vertical-align: middle;
+}
+/* The language choice as two joined segments. */
+.a-settings-segment {
+  vertical-align: middle;
+}
+.a-settings-segment-item {
+  font-size: 13;
+  color: #9ca3af;
+  background-color: #1c2430;
+  border-width: 1;
+  border-color: #232b36;
+  border-radius: 6;
+  padding: 4 10;
+  margin-left: 6;
+  vertical-align: middle;
+}
+.a-settings-segment-on {
+  color: #0b0e12;
+  background-color: #34d399;
+  border-color: #34d399;
+  font-weight: 700;
+}
+/* 46x28: the system switch (about 51x31) scaled down. Scoped under the card: the
+ * theme's `.ns-ios Switch` margin outranks a lone class. */
+.a-settings-card .a-settings-switch {
+  margin: 0;
+  vertical-align: middle;
+  color: #9ca3af;
+  background-color: #232b36;
+}
+.a-settings-card .a-settings-switch-on {
+  color: #ffffff;
+  background-color: #10b981;
+}
+.a-settings-footer {
+  margin: 20 16 24 16;
+  font-size: 12;
+  color: #6b7280;
+}

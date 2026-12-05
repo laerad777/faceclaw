@@ -118,36 +118,46 @@ export type HudGesture = "tap" | "double" | "hold" | "scroll-h" | "scroll-v";
 export type HudHint = readonly [HudGesture, string];
 
 /**
- * The marks, on a 1px grid in a box CELL wide and MARK_HEIGHT tall (centre
- * line y = 8): a press is a capsule PRESS_THICKNESS thick, TAP_LENGTH long for
- * a tap, two of them GAP apart for a double tap, three taps long for a hold; a
- * scroll is a tap with 2px tails ending in chevrons, across for a row of
- * items (the launcher) and up/down for a list. Each is a list of capsules
- * (segments with round ends) of the given radius. Keep in sync with the
- * iPhone settings legend if it ever draws them.
+ * The marks, in a box CELL wide and MARK_HEIGHT tall (centre line y = 8), as
+ * the design spec's notation A: a press is a capsule 5px thick (radius 2.5)
+ * TAP_LENGTH long, two of them GAP apart for a double tap, three taps long
+ * for a hold; a scroll is that capsule with 2px lines ending in chevrons,
+ * across for a row of items (the launcher) and up/down for a list. Each is a
+ * list of capsules (segments with round ends) of the given radius, on the
+ * spec's 1 unit = 1px grid. Keep in sync with the iPhone settings legend
+ * (phone-ui/fork-shell/icons.ios.ts).
  */
 type Capsule = readonly [x0: number, y0: number, x1: number, y1: number, radius: number];
-/** On whole pixels: a press is 6 thick (rows 5..10 about the centre line y = 8), a line 2 (rows 7..8). */
-const PRESS = 3;
+/** The spec's T = 5 capsule (radius 2.5) as a centre segment, and its 2px lines (radius 1). */
+const PRESS_X0 = 2.5;
+const PRESS_X1 = 5.5;
+const PRESS_RADIUS = 2.5;
 const LINE = 1;
+const DOUBLE_OFFSET = 11;
+const HOLD_END = 21.5;
 const GESTURE_MARKS: Readonly<Record<HudGesture, { width: number; capsules: readonly Capsule[] }>> = {
-  tap: { width: 8, capsules: [[3, 8, 5, 8, PRESS]] },
-  double: { width: 19, capsules: [[3, 8, 5, 8, PRESS], [14, 8, 16, 8, PRESS]] },
-  hold: { width: 24, capsules: [[3, 8, 21, 8, PRESS]] },
+  tap: { width: 8, capsules: [[PRESS_X0, 8, PRESS_X1, 8, PRESS_RADIUS]] },
+  double: {
+    width: 19,
+    capsules: [[PRESS_X0, 8, PRESS_X1, 8, PRESS_RADIUS], [PRESS_X0 + DOUBLE_OFFSET, 8, PRESS_X1 + DOUBLE_OFFSET, 8, PRESS_RADIUS]],
+  },
+  hold: { width: 24, capsules: [[PRESS_X0, 8, HOLD_END, 8, PRESS_RADIUS]] },
+  // Spec §2: "M4 4.5 1 8l3 3.5", "M1.5 8h7", the capsule at x10, "M19.5 8h7", "M24 4.5 27 8l-3 3.5".
   "scroll-h": {
     width: 28,
     capsules: [
-      [5, 5, 2, 8, LINE], [2, 8, 5, 11, LINE], [2, 8, 8, 8, LINE],
-      [13, 8, 15, 8, PRESS],
-      [20, 8, 26, 8, LINE], [23, 5, 26, 8, LINE], [26, 8, 23, 11, LINE],
+      [4, 4.5, 1, 8, LINE], [1, 8, 4, 11.5, LINE], [1.5, 8, 8.5, 8, LINE],
+      [12.5, 8, 15.5, 8, PRESS_RADIUS],
+      [19.5, 8, 26.5, 8, LINE], [24, 4.5, 27, 8, LINE], [27, 8, 24, 11.5, LINE],
     ],
   },
+  // Spec §2: "M2 3.5 5.5 0.8 9 3.5", the capsule at x3, "M2 12.5 5.5 15.2 9 12.5".
   "scroll-v": {
-    width: 12,
+    width: 11,
     capsules: [
-      [2, 3, 6, 1, LINE], [6, 1, 10, 3, LINE],
-      [6, 8, 6, 8, PRESS],
-      [2, 13, 6, 15, LINE], [6, 15, 10, 13, LINE],
+      [2, 3.5, 5.5, 0.8, LINE], [5.5, 0.8, 9, 3.5, LINE],
+      [5.5, 8, 5.5, 8, PRESS_RADIUS],
+      [2, 12.5, 5.5, 15.2, LINE], [5.5, 15.2, 9, 12.5, LINE],
     ],
   },
 };

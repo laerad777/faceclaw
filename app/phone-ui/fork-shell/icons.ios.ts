@@ -31,6 +31,8 @@ const PHONE_ICON_BODIES = {
   shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" />',
   info: '<circle cx="12" cy="12" r="10" /><path d="M12 16v-4" /><path d="M12 8h.01" />',
   bluetooth: '<path d="m7 7 10 10-5 5V2l5 5L7 17" />',
+  blocks: '<rect width="7" height="7" x="14" y="3" rx="1" /><path d="M10 21V8a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5a1 1 0 0 0-1-1H3" />',
+  "chevron-right": '<path d="m9 18 6-6-6-6" />',
   lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />',
   glasses: '<circle cx="5.5" cy="12" r="4" /><circle cx="18.5" cy="12" r="4" /><path d="M9.5 12q2.5-2 5 0" />',
   ring: '<ellipse cx="12" cy="12" rx="9.5" ry="5.5" /><path d="M5.5 10.5a6.5 2.5 0 0 1 13 0" />',
@@ -85,7 +87,6 @@ const DOUBLE_GAP = 3;
 const HOLD_LENGTH = 3 * TAP_LENGTH;
 const SWIPE_WIDTH = 28;
 const SWIPE_CAPSULE_X = 10;
-const SWIPE_TAIL_LENGTH = 6;
 const TAIL_STROKE = 2;
 
 const CAPSULES: Record<MarkKind, ReadonlyArray<readonly [x: number, length: number]>> = {
@@ -117,12 +118,15 @@ export function markSource(kind: MarkKind, unitPt: number): { source: ImageSourc
   const dx = side - width;
   const middle = side / 2;
   const radius = CAPSULE_THICKNESS / 2;
-  let body = CAPSULES[kind].map(([x, length]) =>
-    `<rect x="${dx + x}" y="${middle - radius}" width="${length}" height="${CAPSULE_THICKNESS}" rx="${radius}" />`).join("");
-  if (kind === "swipe") {
-    const tail = (x: number) => `<path d="M${dx + x} ${middle}h${SWIPE_TAIL_LENGTH}" fill="none" stroke="#ffffff" stroke-width="${TAIL_STROKE}" stroke-linecap="round" />`;
-    body += tail(1) + tail(SWIPE_WIDTH - 1 - SWIPE_TAIL_LENGTH);
-  }
+  const body = kind === "swipe"
+    // Design spec §2, the horizontal swipe exactly: chevrons, lines and the capsule.
+    ? `<path d="M4 ${middle - 3.5} 1 ${middle}l3 3.5" fill="none" stroke="#ffffff" stroke-width="${TAIL_STROKE}" stroke-linecap="round" stroke-linejoin="round" />`
+      + `<path d="M1.5 ${middle}h7" fill="none" stroke="#ffffff" stroke-width="${TAIL_STROKE}" stroke-linecap="round" />`
+      + `<rect x="10" y="${middle - radius}" width="${TAP_LENGTH}" height="${CAPSULE_THICKNESS}" rx="${radius}" />`
+      + `<path d="M19.5 ${middle}h7" fill="none" stroke="#ffffff" stroke-width="${TAIL_STROKE}" stroke-linecap="round" />`
+      + `<path d="M24 ${middle - 3.5} 27 ${middle}l-3 3.5" fill="none" stroke="#ffffff" stroke-width="${TAIL_STROKE}" stroke-linecap="round" stroke-linejoin="round" />`
+    : CAPSULES[kind].map(([x, length]) =>
+      `<rect x="${dx + x}" y="${middle - radius}" width="${length}" height="${CAPSULE_THICKNESS}" rx="${radius}" />`).join("");
   const svg = `<svg viewBox="0 0 ${side} ${side}" fill="#ffffff" stroke="none">${body}</svg>`;
   const crop = (square: GrayImage): GrayImage => {
     const cropWidth = Math.round(square.width * width / side);

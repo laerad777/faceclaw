@@ -22,19 +22,19 @@ const WEATHER_X = 44;
 const WEATHER_BASELINE = 200;
 /** The column rule (x, rows), and the right column's x. */
 const COLUMN_RULE_X = 276;
-const COLUMN_RULE_TOP = 78;
+const COLUMN_RULE_TOP = 80;
 const COLUMN_RULE_BOTTOM = 208;
 const RIGHT_X = 300;
 /** Right column: the countdown, event and place baselines; the place's icon (size, top) and text x. */
 const COUNTDOWN_BASELINE = 98;
 const EVENT_BASELINE = 128;
-const EVENT_TITLE_GAP = 8;
+const EVENT_TITLE_X = 358;
 const PLACE_ICON_SIZE = 18;
 const PLACE_ICON_TOP = 142;
 const PLACE_X = 326;
 const PLACE_BASELINE = 157;
 /** The rule over the notifications figure, its bell (size, top), the figure's x and baseline. */
-const FIGURE_RULE_Y = 171;
+const FIGURE_RULE_Y = 174;
 const BELL_SIZE = 20;
 const BELL_TOP = 184;
 const FIGURE_X = 328;
@@ -115,8 +115,8 @@ export function paintGlanceHud(image: GrayImage, state: GlanceHudState): void {
   const event = state.nextEvent;
   if (event) {
     hudText(image, RIGHT_X, COUNTDOWN_BASELINE, eventCountdown(event.startMs, state.now.getTime()), HUD_SIZE_BODY, HUD_MID);
-    const titleX = Math.floor(RIGHT_X + hudText(image, RIGHT_X, EVENT_BASELINE, event.time, HUD_SIZE_LEAD, HUD_HI, true)) + EVENT_TITLE_GAP;
-    hudText(image, titleX, EVENT_BASELINE, hudFit(event.title, HUD_SIZE_LEAD, right - titleX, true), HUD_SIZE_LEAD, HUD_HI, true);
+    hudText(image, RIGHT_X, EVENT_BASELINE, event.time, HUD_SIZE_LEAD, HUD_HI, true);
+    hudText(image, EVENT_TITLE_X, EVENT_BASELINE, hudFit(event.title, HUD_SIZE_LEAD, right - EVENT_TITLE_X, true), HUD_SIZE_LEAD, HUD_HI, true);
     if (event.place) {
       drawHudIcon(image, "map-pin", RIGHT_X, PLACE_ICON_TOP, PLACE_ICON_SIZE, HUD_MID);
       hudText(image, PLACE_X, PLACE_BASELINE, hudFit(event.place, HUD_SIZE_BODY, right - PLACE_X), HUD_SIZE_BODY, HUD_MID);

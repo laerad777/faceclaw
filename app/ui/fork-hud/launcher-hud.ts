@@ -21,8 +21,8 @@ export const LAUNCHER_HUD_ICON_SIZE = 48;
 /** Icon top; the name's baseline; the underline's drop below it and half its length. */
 const ICON_TOP = 104;
 const LABEL_BASELINE = 178;
-const UNDERLINE_DROP = 7;
-const UNDERLINE_HALF = 14;
+const UNDERLINE_DROP = 9;
+const UNDERLINE_HALF = 10;
 /** Room kept between neighbouring names. */
 const LABEL_GAP = 4;
 
