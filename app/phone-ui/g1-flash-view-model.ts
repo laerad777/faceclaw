@@ -14,9 +14,7 @@ import { saveG1Arm, saveG1Pair } from "../g1/addresses";
 import {
   G1_CASE_DELAY_HINT,
   G1_CASE_INSTRUCTIONS,
-  G1_INSTALL_NOTICE,
   G1_SIDES,
-  G1_UNINSTALL_NOTICE,
   G1_UNINSTALL_SIDES,
   g1FlashPercent,
   type G1FlashResult,
@@ -29,7 +27,9 @@ import { resumeAutoReconnect, suppressAutoReconnect } from "../g2/reconnect-poli
 import { ensureBlePermissions } from "../native/ble-permissions";
 import { forgetG1Pairing, G1Flasher, type G1FlasherOptions } from "../native/g1-flasher";
 import { formatErrorMessage } from "../util/format-error";
+import { tr, trFormat } from "../i18n/ko";
 import { FlashDetailsViewModel } from "./flash-details-view-model";
+import { g1InstallNotice, g1UninstallNotice } from "./g1-flash-copy";
 import { finishOnboardingNavigation } from "./onboarding-navigation";
 import { setOnboardingCompleted, setPreviewOnlyMode } from "./onboarding-state";
 
@@ -74,7 +74,7 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
   private pairingLeft = false;
   private restoredArm = false;
 
-  headline = "Install Faceclaw's Firmware";
+  headline = tr("Install Faceclaw's Firmware");
   status = "";
   busy = false;
   progress = 0;
@@ -85,10 +85,10 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
     this.uninstalling = options?.mode === "uninstall";
     suppressAutoReconnect();
     if (this.uninstalling) {
-      this.headline = "Back to Even's Firmware";
-      this.status = `${G1_CASE_INSTRUCTIONS}\n\n${G1_UNINSTALL_NOTICE}`;
+      this.headline = tr("Back to Even's Firmware");
+      this.status = trFormat("{0}\n\n{1}", tr(G1_CASE_INSTRUCTIONS), g1UninstallNotice());
     } else {
-      this.status = `${G1_CASE_INSTRUCTIONS}\n\n${G1_INSTALL_NOTICE}`;
+      this.status = trFormat("{0}\n\n{1}", tr(G1_CASE_INSTRUCTIONS), g1InstallNotice());
     }
     if (options?.autoStart) void this.run();
   }
@@ -106,11 +106,11 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
   get primaryLabel(): string {
     switch (this.phase) {
       case "intro":
-        return this.uninstalling ? "Uninstall" : "Install";
+        return tr(this.uninstalling ? "Uninstall" : "Install");
       case "flashed":
-        return "Finish";
+        return tr("Finish");
       case "error":
-        return "Retry";
+        return tr("Retry");
       default:
         return "";
     }
@@ -121,7 +121,7 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
   }
 
   get secondaryLabel(): string {
-    return "Back";
+    return tr("Back");
   }
 
   get secondaryVisibility(): "visible" | "collapse" {
@@ -145,7 +145,7 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
     const live = () => !this.disposed && generation === this.generation;
     this.setPhase("preparing");
     this.setBusy(true);
-    this.setText("Preparing Firmware", this.uninstalling ? "Getting Even's firmware ready..." : "Getting the firmware ready...");
+    this.setText(tr("Preparing Firmware"), tr(this.uninstalling ? "Getting Even's firmware ready..." : "Getting the firmware ready..."));
     try {
       await ensureBlePermissions();
       if (!live()) return;
@@ -154,28 +154,28 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
           this.evenImage = await buildEvenG1Firmware((progress) => {
             if (live()) this.setStatus(describeEvenBuild(progress));
           });
-          this.appendLog(`Even's firmware ${this.evenImage.version} downloaded and verified (${this.evenImage.bytes.toLocaleString()} bytes)`);
+          this.appendLog(trFormat("Even's firmware {0} downloaded and verified ({1} bytes)", this.evenImage.version, this.evenImage.bytes.toLocaleString()));
         }
       } else {
         if (!this.image) {
           this.image = await buildG1Firmware((progress) => {
             if (live()) this.setStatus(describeBuild(progress));
           });
-          this.appendLog(`firmware ${this.image.version} prepared and verified (${this.image.bytes.toLocaleString()} bytes)`);
+          this.appendLog(trFormat("firmware {0} prepared and verified ({1} bytes)", this.image.version, this.image.bytes.toLocaleString()));
         }
         await this.prepareFonts(live);
       }
       if (!live()) return;
 
       this.setPhase("flashing");
-      this.setText(this.uninstalling ? "Restoring Even's Firmware" : "Installing Firmware", "Listening for your glasses...");
+      this.setText(tr(this.uninstalling ? "Restoring Even's Firmware" : "Installing Firmware"), tr("Listening for your glasses..."));
       const identity = loadPairedGlassesIdentity();
       const stored = loadDeviceAddresses();
       const pair = await this.scanner.waitForPair({ serial: identity?.serial, left: stored.left, right: stored.right }, LOCATE_MS);
       if (!live()) return;
       if (!pair) {
-        throw new Error("Couldn't hear both arms of your glasses. Make sure they're in the case with the lid open, and that no other app " +
-          "or phone is connected to them, then retry.");
+        throw new Error(tr("Couldn't hear both arms of your glasses. Make sure they're in the case with the lid open, and that no other app " +
+          "or phone is connected to them, then retry."));
       }
       saveG1Pair(pair);
 
@@ -202,7 +202,7 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
     const arm = pair[side]!;
     const fromStock = arm.g1Firmware === "stock";
     this.setProgress(g1FlashPercent(side, 0, 1));
-    this.setStatus(`Connecting to the ${side} arm...`);
+    this.setStatus(trFormat("Connecting to the {0} arm...", tr(side)));
     const installed = await this.flash({
       address: arm.address,
       side,
@@ -210,34 +210,33 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
       mode: fromStock ? "stock" : "update",
       connectWindowMs: CONNECT_MS,
     }, (state) => {
-      if (state === "pairing") this.setStatus(`Pairing with the ${side} arm. If your phone asks, accept it.`);
-      else if (state === "checking") this.setStatus(`Checking the ${side} arm...`);
-      else if (state === "flashing") this.setStatus(`Sending the firmware to the ${side} arm. Nothing has changed yet.`);
-      else if (state === "committing") this.setStatus(`Installing on the ${side} arm. Keep the glasses in the case.`);
+      if (state === "pairing") this.setStatus(trFormat("Pairing with the {0} arm. If your phone asks, accept it.", tr(side)));
+      else if (state === "checking") this.setStatus(trFormat("Checking the {0} arm...", tr(side)));
+      else if (state === "flashing") this.setStatus(trFormat("Sending the firmware to the {0} arm. Nothing has changed yet.", tr(side)));
+      else if (state === "committing") this.setStatus(trFormat("Installing on the {0} arm. Keep the glasses in the case.", tr(side)));
     }, (sent, total) => this.setProgress(g1FlashPercent(side, sent, total)));
     if (!live()) return;
     this.setProgress(g1FlashPercent(side, 1, 1));
     if (!installed.flashed) {
-      this.appendLog(`${side} arm already runs ${installed.version}`);
+      this.appendLog(trFormat("{0} arm already runs {1}", tr(side), installed.version));
       return;
     }
 
-    this.setStatus(`The ${side} arm is restarting into the new firmware. This takes about 20 seconds; keep it in the case.`);
+    this.setStatus(trFormat("The {0} arm is restarting into the new firmware. This takes about 20 seconds; keep it in the case.", tr(side)));
     const identity = loadPairedGlassesIdentity();
     const back = await this.scanner.waitForG1v0Arm(side, identity?.serial ?? pair.serial, RETURN_MS);
     if (!live()) return;
     if (!back) {
-      throw new Error(`The ${side} arm hasn't come back yet. Leave the glasses in the plugged-in case for a few minutes, with the lid ` +
-        "open: an interrupted install finishes by itself. Then retry.");
+      throw new Error(trFormat("The {0} arm hasn't come back yet. Leave the glasses in the plugged-in case for a few minutes, with the lid open: an interrupted install finishes by itself. Then retry.", tr(side)));
     }
     saveG1Arm(side, back);
     // Coming from firmware before 0.5.66, which had an address of its own: the phone needn't remember that one.
     if (back.address !== arm.address) forgetG1Pairing(arm.address);
     if (back.g1Firmware === "g1v0-safe") {
-      throw new Error(`The ${side} arm came back in safe mode: the new firmware restarted repeatedly. Retry to install it again.`);
+      throw new Error(trFormat("The {0} arm came back in safe mode: the new firmware restarted repeatedly. Retry to install it again.", tr(side)));
     }
 
-    this.setStatus(`Checking the ${side} arm. If your phone asks to pair, accept it. ${G1_CASE_DELAY_HINT}`);
+    this.setStatus(trFormat("Checking the {0} arm. If your phone asks to pair, accept it. {1}", tr(side), tr(G1_CASE_DELAY_HINT)));
     // An arm at a new address has no bond yet (coming from Even's firmware the address is kept from 0.5.66 on, and so is the
     // bond). It may refuse one for a while: it's installed either way, and the session pairs it later.
     const newAddress = back.address !== arm.address;
@@ -253,15 +252,15 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
     } catch (error) {
       if (!newAddress || !live()) throw error;
       // Installed, as its advertising shows; it just won't pair yet. The next connection pairs it.
-      this.appendLog(`${side} arm not paired yet: ${formatErrorMessage(error)}`);
+      this.appendLog(trFormat("{0} arm not paired yet: {1}", tr(side), tr(formatErrorMessage(error))));
       this.unpairedArm = true;
       return;
     }
     if (!live()) return;
     if (running.version !== installed.version) {
-      throw new Error(`The ${side} arm runs ${running.version}, not ${installed.version}: it didn't take the new firmware. Retry to try again.`);
+      throw new Error(trFormat("The {0} arm runs {1}, not {2}: it didn't take the new firmware. Retry to try again.", tr(side), running.version, installed.version));
     }
-    this.appendLog(`${side} arm runs ${running.version}`);
+    this.appendLog(trFormat("{0} arm runs {1}", tr(side), running.version));
   }
 
   /**
@@ -271,13 +270,13 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
   private async restoreArm(side: G1Side, pair: GlassesPairCandidate, live: () => boolean): Promise<void> {
     const arm = pair[side]!;
     if (arm.g1Firmware === "stock") {
-      this.appendLog(`${side} arm already runs Even's firmware`);
+      this.appendLog(trFormat("{0} arm already runs Even's firmware", tr(side)));
       this.setProgress(g1FlashPercent(side, 1, 1, G1_UNINSTALL_SIDES));
       return;
     }
     const even = this.evenImage!;
     this.setProgress(g1FlashPercent(side, 0, 1, G1_UNINSTALL_SIDES));
-    this.setStatus(`Connecting to the ${side} arm...`);
+    this.setStatus(trFormat("Connecting to the {0} arm...", tr(side)));
     const result = await this.flash({
       address: arm.address,
       side,
@@ -286,37 +285,35 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
       mode: "restore",
       connectWindowMs: CONNECT_MS,
     }, (state) => {
-      if (state === "pairing") this.setStatus(`Pairing with the ${side} arm. If your phone asks, accept it.`);
-      else if (state === "checking") this.setStatus(`Checking the ${side} arm...`);
+      if (state === "pairing") this.setStatus(trFormat("Pairing with the {0} arm. If your phone asks, accept it.", tr(side)));
+      else if (state === "checking") this.setStatus(trFormat("Checking the {0} arm...", tr(side)));
       else if (state === "wiping") {
-        this.setStatus(`Erasing Faceclaw's storage on the ${side} arm, where Even's fonts were. This can take several minutes; keep the ` +
-          "glasses in the case. Nothing else has changed yet.");
-      } else if (state === "flashing") this.setStatus(`Sending Even's firmware to the ${side} arm. Its firmware hasn't changed yet.`);
-      else if (state === "committing") this.setStatus(`Installing on the ${side} arm. Keep the glasses in the case.`);
+        this.setStatus(trFormat("Erasing Faceclaw's storage on the {0} arm, where Even's fonts were. This can take several minutes; keep the glasses in the case. Nothing else has changed yet.", tr(side)));
+      } else if (state === "flashing") this.setStatus(trFormat("Sending Even's firmware to the {0} arm. Its firmware hasn't changed yet.", tr(side)));
+      else if (state === "committing") this.setStatus(trFormat("Installing on the {0} arm. Keep the glasses in the case.", tr(side)));
     }, (sent, total) => this.setProgress(g1FlashPercent(side, sent, total, G1_UNINSTALL_SIDES)));
     if (!live()) return;
     if (result.wiped) this.wiped = true;
     this.setProgress(g1FlashPercent(side, 1, 1, G1_UNINSTALL_SIDES));
 
-    this.setStatus(`The ${side} arm is restarting into Even's firmware. This takes a minute or two; keep it in the case.`);
+    this.setStatus(trFormat("The {0} arm is restarting into Even's firmware. This takes a minute or two; keep it in the case.", tr(side)));
     const resetAt = Date.now();
     const identity = loadPairedGlassesIdentity();
     const back = await this.scanner.waitForArm(side, identity?.serial ?? pair.serial, RESTORE_RETURN_MS,
       (heard) => heard.g1Firmware === "stock" || Date.now() - resetAt >= OLD_FIRMWARE_GRACE_MS);
     if (!live()) return;
     if (!back) {
-      throw new Error(`The ${side} arm hasn't come back yet. Leave the glasses in the plugged-in case for a few minutes, with the lid ` +
-        "open: an interrupted install finishes by itself. Then retry.");
+      throw new Error(trFormat("The {0} arm hasn't come back yet. Leave the glasses in the plugged-in case for a few minutes, with the lid open: an interrupted install finishes by itself. Then retry.", tr(side)));
     }
     if (back.g1Firmware !== "stock") {
-      throw new Error(`The ${side} arm came back on Faceclaw's firmware: it didn't take Even's. Retry to try again.`);
+      throw new Error(trFormat("The {0} arm came back on Faceclaw's firmware: it didn't take Even's. Retry to try again.", tr(side)));
     }
     saveG1Arm(side, back);
     this.restoredArm = true;
     // Even's app makes its own pairing with Even's firmware; the one this phone made with g1v0 would only be in its way.
     this.forgetPairing(back.address);
     if (back.address !== arm.address) this.forgetPairing(arm.address);
-    this.appendLog(`${side} arm runs Even's firmware`);
+    this.appendLog(trFormat("{0} arm runs Even's firmware", tr(side)));
   }
 
   private forgetPairing(address: string): void {
@@ -344,11 +341,11 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
   /** A G2's install gets these from the same download; Faceclaw's fonts are a phone-side matter, so a failure here is no reason to stop. */
   private async prepareFonts(live: () => boolean): Promise<void> {
     if (hasExtractedEvenHubFonts()) return;
-    if (live()) this.setStatus("Preparing fonts...");
+    if (live()) this.setStatus(tr("Preparing fonts..."));
     try {
       await downloadAndExtractEvenHubFonts();
     } catch (error) {
-      this.appendLog(`fonts not prepared: ${formatErrorMessage(error)}`);
+      this.appendLog(trFormat("fonts not prepared: {0}", tr(formatErrorMessage(error))));
     }
   }
 
@@ -358,8 +355,8 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
     this.setBusy(false);
     this.setProgress(100);
     this.setPhase("flashed");
-    this.setText("All Done", `Both arms run Faceclaw's firmware ${G1V0_IMAGE.version}.` + (this.unpairedArm
-      ? " Keep the glasses in the case with the lid open until Faceclaw has connected: they only pair in the case."
+    this.setText(tr("All Done"), trFormat("Both arms run Faceclaw's firmware {0}.", G1V0_IMAGE.version) + (this.unpairedArm
+      ? tr(" Keep the glasses in the case with the lid open until Faceclaw has connected: they only pair in the case.")
       : ""));
   }
 
@@ -369,26 +366,26 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
     this.setProgress(100);
     this.setPhase("flashed");
     if (!this.restoredArm) {
-      this.setText("All Done", "Both arms already run Even's firmware.");
+      this.setText(tr("All Done"), tr("Both arms already run Even's firmware."));
       return;
     }
-    const steps = [`Both arms run Even's firmware ${EVEN_G1_RESTORE.version}.`];
+    const steps = [trFormat("Both arms run Even's firmware {0}.", EVEN_G1_RESTORE.version)];
     if (this.pairingLeft) {
-      steps.push("Before pairing them in Even's app, remove both arms in this phone's Bluetooth settings (\"Forget This Device\"): " +
-        "Faceclaw's firmware made that pairing, and Even's firmware makes its own.");
+      steps.push(tr("Before pairing them in Even's app, remove both arms in this phone's Bluetooth settings (\"Forget This Device\"): " +
+        "Faceclaw's firmware made that pairing, and Even's firmware makes its own."));
     } else {
-      steps.push("To use them, pair them in Even's app.");
+      steps.push(tr("To use them, pair them in Even's app."));
     }
     if (this.wiped) {
-      steps.push("Even's Chinese, Japanese and Korean text and its demo pictures were erased with Faceclaw's storage, and don't come back.");
+      steps.push(tr("Even's Chinese, Japanese and Korean text and its demo pictures were erased with Faceclaw's storage, and don't come back."));
     }
-    this.setText("All Done", steps.join("\n\n"));
+    this.setText(tr("All Done"), steps.join("\n\n"));
   }
 
   private failed(message: string): void {
     this.setBusy(false);
     this.setPhase("error");
-    this.setText("Something Went Wrong", message);
+    this.setText(tr("Something Went Wrong"), tr(message));
   }
 
   private finish(): void {
@@ -457,23 +454,23 @@ export class G1FlashViewModel extends FlashDetailsViewModel {
 function describeEvenBuild(progress: G1BuildProgress): string {
   switch (progress) {
     case "downloading":
-      return "Downloading Even's firmware from Even's firmware server...";
+      return tr("Downloading Even's firmware from Even's firmware server...");
     case "verifying":
-      return "Verifying the download...";
+      return tr("Verifying the download...");
     default:
-      return "Saving the firmware...";
+      return tr("Saving the firmware...");
   }
 }
 
 function describeBuild(progress: G1BuildProgress): string {
   switch (progress) {
     case "downloading":
-      return "Downloading the parts it needs from Even's firmware server...";
+      return tr("Downloading the parts it needs from Even's firmware server...");
     case "verifying":
-      return "Verifying the download...";
+      return tr("Verifying the download...");
     case "assembling":
-      return "Assembling the firmware...";
+      return tr("Assembling the firmware...");
     default:
-      return "Saving the firmware...";
+      return tr("Saving the firmware...");
   }
 }

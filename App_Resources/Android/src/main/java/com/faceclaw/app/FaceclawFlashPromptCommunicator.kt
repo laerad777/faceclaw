@@ -16,6 +16,8 @@ class FaceclawFlashPromptCommunicator(
     rightAddress: String?,
     leftAddress: String?,
     warningText: String?,
+    declineLabel: String?,
+    approveLabel: String?,
     skipPrompt: Boolean,
 ) {
     private val link = AndroidStockLink(context.applicationContext)
@@ -47,6 +49,7 @@ class FaceclawFlashPromptCommunicator(
 
                 override fun onResult(approved: Boolean) = post { it.onResult(approved) }
             },
+            items = arrayOf(declineLabel ?: "", approveLabel ?: ""),
         )
 
     fun setListener(listener: FaceclawFlashPromptListener?) {

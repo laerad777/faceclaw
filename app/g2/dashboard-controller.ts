@@ -1757,7 +1757,7 @@ class DashboardController {
           `firmware: L=${info.leftVersion || "?"} R=${info.rightVersion || "?"}` +
             (info.extension ? ` ext="${info.extension}"` : " (no firmware extension string)"),
         );
-        const warning = firmwareIncompatibilityMessage(info) ?? "";
+        const warning = firmwareIncompatibilityMessage(info, WORDING) ?? "";
         // The firmware contract is all-or-nothing: a compatible revision has
         // every extension (wake lease, wear notifications, ...) we use.
         const customFirmwareConfirmed = !warning && hasCompatibleFirmware(info);

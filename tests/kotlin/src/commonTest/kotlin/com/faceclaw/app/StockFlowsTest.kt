@@ -82,6 +82,7 @@ private val fast = StockFlowTimings(
 
 private const val R = "AA:00:00:00:00:01"
 private const val L = "AA:00:00:00:00:02"
+private val flashPromptItems = arrayOf("No, cancel", "Yes, flash")
 
 private class ProbeEvents : FaceclawDeviceInfoProbeListener {
     val logs = ArrayList<String>(); val states = ArrayList<String>(); var result: List<String>? = null; var error: String? = null
@@ -217,7 +218,7 @@ class StockFlowsTest {
                 // Cmd 0 = create page: the user taps a row right away (a scroll first, which must be ignored).
                 if (cmd == 0 && selection != null) {
                     link.notify(w.address, listSelection(FlashPromptFlow.LIST_NAME, "other", 0, BleProtocol.EVENT_SCROLL_TOP), BleProtocol.SID_EVENHUB, BleProtocol.FLAG_NOTIFY)
-                    link.notify(w.address, listSelection(FlashPromptFlow.LIST_NAME, FlashPromptFlow.ITEMS[selection], selection, BleProtocol.EVENT_CLICK), BleProtocol.SID_EVENHUB, BleProtocol.FLAG_NOTIFY)
+                    link.notify(w.address, listSelection(FlashPromptFlow.LIST_NAME, flashPromptItems[selection], selection, BleProtocol.EVENT_CLICK), BleProtocol.SID_EVENHUB, BleProtocol.FLAG_NOTIFY)
                 }
             }
         }
@@ -228,7 +229,7 @@ class StockFlowsTest {
         val link = FakeStockLink()
         link.responder = promptResponder(link, 1, mapOf(R to 85, L to 70))
         val events = PromptEvents()
-        FlashPromptFlow(link, R, L, "warning", false, events, fast, testPlatform()).run()
+        FlashPromptFlow(link, R, L, "warning", false, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals(true, events.result, events.logs.joinToString("\n"))
         assertEquals(85 to 70, events.battery)
         assertEquals(listOf("connecting:", "connected:", "prompting:", "battery:", "result:approved"), events.states)
@@ -244,7 +245,7 @@ class StockFlowsTest {
         val declined = FakeStockLink()
         declined.responder = promptResponder(declined, 0, mapOf())
         var events = PromptEvents()
-        FlashPromptFlow(declined, R, "", "w", false, events, fast, testPlatform()).run()
+        FlashPromptFlow(declined, R, "", "w", false, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals(false, events.result)
         assertEquals("result:declined", events.states.last())
         assertEquals(null, events.battery)
@@ -252,7 +253,7 @@ class StockFlowsTest {
         val silent = FakeStockLink()
         silent.responder = promptResponder(silent, null, mapOf())
         events = PromptEvents()
-        FlashPromptFlow(silent, R, "", "w", false, events, fast, testPlatform()).run()
+        FlashPromptFlow(silent, R, "", "w", false, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals(null, events.result)
         assertEquals("timeout:No response from the glasses.", events.states.last())
         // Heartbeats (EvenHub cmd 12) kept the page alive while waiting (interval 15 ms, wait 80 ms).
@@ -261,7 +262,7 @@ class StockFlowsTest {
         val skipped = FakeStockLink()
         skipped.responder = promptResponder(skipped, null, mapOf(R to 50))
         events = PromptEvents()
-        FlashPromptFlow(skipped, R, L, "w", true, events, fast, testPlatform()).run()
+        FlashPromptFlow(skipped, R, L, "w", true, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals(true, events.result)
         assertEquals(50 to -1, events.battery)
         assertFalse(skipped.writes.any { it.sid == BleProtocol.SID_EVENHUB })
@@ -272,7 +273,7 @@ class StockFlowsTest {
             if (w.sid == BleProtocol.SID_EVENHUB) lost.drop(R)
         }
         events = PromptEvents()
-        FlashPromptFlow(lost, R, "", "w", false, events, fast, testPlatform()).run()
+        FlashPromptFlow(lost, R, "", "w", false, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals("disconnected:Lost connection to the glasses.", events.states.last())
     }
 
@@ -282,7 +283,7 @@ class StockFlowsTest {
         val silentOn = FakeStockLink()
         silentOn.responder = promptResponder(silentOn, 1, mapOf(R to 85), silentMode = 1)
         var events = PromptEvents()
-        FlashPromptFlow(silentOn, R, "", "w", false, events, fast, testPlatform()).run()
+        FlashPromptFlow(silentOn, R, "", "w", false, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals(null, events.result)
         assertEquals("error:${FlashPromptFlow.SILENT_MODE_MESSAGE}", events.states.last())
         assertTrue(events.logs.any { it == "silent mode before prompt: on" })
@@ -293,7 +294,7 @@ class StockFlowsTest {
         val silentOff = FakeStockLink()
         silentOff.responder = promptResponder(silentOff, 1, mapOf(R to 85), silentMode = 0)
         events = PromptEvents()
-        FlashPromptFlow(silentOff, R, "", "w", false, events, fast, testPlatform()).run()
+        FlashPromptFlow(silentOff, R, "", "w", false, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals(true, events.result, events.logs.joinToString("\n"))
         assertTrue(events.logs.any { it == "silent mode before prompt: off" })
 
@@ -301,7 +302,7 @@ class StockFlowsTest {
         val omitted = FakeStockLink()
         omitted.responder = promptResponder(omitted, 1, mapOf(R to 85))
         events = PromptEvents()
-        FlashPromptFlow(omitted, R, "", "w", false, events, fast, testPlatform()).run()
+        FlashPromptFlow(omitted, R, "", "w", false, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals(true, events.result, events.logs.joinToString("\n"))
         assertTrue(events.logs.any { it == "silent mode before prompt: unknown (ack omits the field)" })
 
@@ -309,7 +310,7 @@ class StockFlowsTest {
         val skipped = FakeStockLink()
         skipped.responder = promptResponder(skipped, null, mapOf(R to 85), silentMode = 1)
         events = PromptEvents()
-        FlashPromptFlow(skipped, R, "", "w", true, events, fast, testPlatform()).run()
+        FlashPromptFlow(skipped, R, "", "w", true, events, fast, testPlatform(), flashPromptItems).run()
         assertEquals(true, events.result)
     }
 

@@ -1,7 +1,7 @@
 import { iosBluetooth } from './ios-bluetooth'
 import { kotlinListener } from './kotlin-listener.ios'
-import type { FlashPromptBattery, FlashPromptState } from './flash-prompt-communicator'
-export type { FlashPromptBattery, FlashPromptState } from './flash-prompt-communicator'
+import type { FlashPromptBattery, FlashPromptCopy, FlashPromptState } from './flash-prompt-communicator'
+export type { FlashPromptBattery, FlashPromptCopy, FlashPromptState } from './flash-prompt-communicator'
 
 declare const FaceclawKitIosFlashPrompt: any, FaceclawKitFaceclawFlashPromptListener: any
 
@@ -27,7 +27,7 @@ export class FlashPromptCommunicator {
 
   constructor(
     private readonly addresses: { right: string; left: string },
-    private readonly warningText: string,
+    private readonly copy: FlashPromptCopy,
     private readonly options?: { skipPrompt?: boolean },
   ) {}
 
@@ -67,8 +67,8 @@ export class FlashPromptCommunicator {
       return
     }
     if (this.closed) return
-    this.communicator = FaceclawKitIosFlashPrompt.alloc().initWithRightAddressLeftAddressWarningTextSkipPrompt(
-      identifiers.right ?? '', identifiers.left ?? '', this.warningText, Boolean(this.options?.skipPrompt))
+    this.communicator = FaceclawKitIosFlashPrompt.alloc().initWithRightAddressLeftAddressWarningTextDeclineLabelApproveLabelSkipPrompt(
+      identifiers.right ?? '', identifiers.left ?? '', this.copy.warning, this.copy.decline, this.copy.approve, Boolean(this.options?.skipPrompt))
     this.listenerProxy = kotlinListener(FaceclawKitFaceclawFlashPromptListener, {
       onLogLine: (line: string) => this.emit(this.logListeners, String(line ?? '')),
       onStateStateDetail: (state: string, detail: string) =>

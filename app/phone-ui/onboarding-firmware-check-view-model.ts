@@ -25,7 +25,6 @@ import { G1V0_IMAGE } from "../g1/firmware/g1v0-image";
 import {
   G1_CASE_DELAY_HINT,
   G1_CASE_INSTRUCTIONS,
-  G1_INSTALL_NOTICE,
   g1FirmwareState,
   g1StateFromAdvertising,
   type G1FlashResult,
@@ -45,6 +44,8 @@ import {
 import { glassesTypeSetting } from "../ui/dashboard-settings";
 import { setOnboardingCompleted, setPreviewOnlyMode } from "./onboarding-state";
 import { formatErrorMessage } from "../util/format-error";
+import { tr, trFormat } from "../i18n/ko";
+import { g1InstallNotice } from "./g1-flash-copy";
 
 type CheckPhase = "checking" | "fonts" | "custom" | "flashable" | "newer-validated" | "newer" | "error";
 
@@ -55,7 +56,7 @@ const IO_CHECK_CONNECT_MS = 90_000;
 
 export class OnboardingFirmwareCheckViewModel extends Observable {
   private _phase: CheckPhase = "checking";
-  private _headline = "Checking Firmware";
+  private _headline = tr("Checking Firmware");
   private _status = "";
   private _busy = true;
 
@@ -111,21 +112,21 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
   get primaryLabel(): string {
     switch (this._phase) {
       case "custom":
-        return "Finish";
+        return tr("Finish");
       case "flashable":
       case "newer-validated":
-        return "Install Firmware";
+        return tr("Install Firmware");
       case "newer":
-        return "Proceed Anyway";
+        return tr("Proceed Anyway");
       case "error":
-        return "Retry";
+        return tr("Retry");
       default:
         return "";
     }
   }
 
   get secondaryLabel(): string {
-    return "Back";
+    return tr("Back");
   }
 
   get primaryVisibility(): "visible" | "collapse" {
@@ -194,13 +195,13 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
   private async check(): Promise<void> {
     const generation = ++this.generation;
     if (!global.isAndroid && !global.isIOS) {
-      this.toError("Firmware checking is only available on Android.");
+      this.toError(tr("Firmware checking is only available on Android."));
       return;
     }
     this.setPhase("checking");
-    this.headline = "Checking Firmware";
+    this.headline = tr("Checking Firmware");
     this.busy = true;
-    this.status = "Connecting to your glasses to read their firmware version...";
+    this.status = tr("Connecting to your glasses to read their firmware version...");
 
     try {
       await ensureBlePermissions();
@@ -215,7 +216,7 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
       }
       const stored = loadDeviceAddresses();
       if (!isValidMacAddress(stored.right)) {
-        this.toError("No glasses address is configured. Go back and set the device addresses.");
+        this.toError(tr("No glasses address is configured. Go back and set the device addresses."));
         return;
       }
 
@@ -241,7 +242,7 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
    * version (0.5.66) has to be asked.
    */
   private async checkG1(generation: number): Promise<void> {
-    this.status = "Listening for your glasses...";
+    this.status = tr("Listening for your glasses...");
     const scanner = new G1ArmScanner();
     this.probeInstance = { close: () => scanner.stop() };
     const stored = loadDeviceAddresses();
@@ -249,7 +250,7 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
     if (generation !== this.generation) return;
     this.probeInstance = null;
     if (!pair) {
-      this.toError(`Couldn't hear both arms of your glasses. ${G1_CASE_INSTRUCTIONS} Make sure no other app or phone is connected to them, then retry.`);
+      this.toError(trFormat("Couldn't hear both arms of your glasses. {0} Make sure no other app or phone is connected to them, then retry.", tr(G1_CASE_INSTRUCTIONS)));
       return;
     }
     saveG1Pair(pair);
@@ -268,9 +269,9 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
       flasher.onState((state) => {
         if (generation !== this.generation) return;
         if (state === "pairing") {
-          this.status = `Pairing with the ${side} arm. If your phone asks, accept it. A G1 pairs only in its case, with the lid open. ${G1_CASE_DELAY_HINT}`;
+          this.status = trFormat("Pairing with the {0} arm. If your phone asks, accept it. A G1 pairs only in its case, with the lid open. {1}", tr(side), tr(G1_CASE_DELAY_HINT));
         } else {
-          this.status = `Checking the ${side} arm...`;
+          this.status = trFormat("Checking the {0} arm...", tr(side));
         }
       });
       arms.push(await flasher.run());
@@ -286,14 +287,14 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
     this.busy = false;
     this.setPhase("flashable");
     if (found.firmware === "stock") {
-      this.headline = "Ready to Install";
-      this.status = `Your glasses run Even's firmware.\n\n${G1_CASE_INSTRUCTIONS}\n\n${G1_INSTALL_NOTICE}`;
+      this.headline = tr("Ready to Install");
+      this.status = trFormat("Your glasses run Even's firmware.\n\n{0}\n\n{1}", tr(G1_CASE_INSTRUCTIONS), g1InstallNotice());
     } else if (found.safeMode) {
-      this.headline = "Firmware Needs Reinstalling";
-      this.status = `An arm of your glasses is in safe mode: its firmware restarted repeatedly. Installing it again usually fixes this.\n\n${G1_CASE_INSTRUCTIONS}`;
+      this.headline = tr("Firmware Needs Reinstalling");
+      this.status = trFormat("An arm of your glasses is in safe mode: its firmware restarted repeatedly. Installing it again usually fixes this.\n\n{0}", tr(G1_CASE_INSTRUCTIONS));
     } else {
-      this.headline = "Firmware Update Available";
-      this.status = `Your glasses run Faceclaw's firmware ${found.version ?? ""}, and this version of Faceclaw comes with ${G1V0_IMAGE.version}.\n\n${G1_CASE_INSTRUCTIONS}`;
+      this.headline = tr("Firmware Update Available");
+      this.status = trFormat("Your glasses run Faceclaw's firmware {0}, and this version of Faceclaw comes with {1}.\n\n{2}", found.version ?? "", G1V0_IMAGE.version, tr(G1_CASE_INSTRUCTIONS));
     }
   }
 
@@ -301,15 +302,15 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
   private async checkIo(generation: number): Promise<void> {
     const address = loadDeviceAddresses().right;
     if (!isValidMacAddress(address)) {
-      this.toError("No glasses address is configured. Go back and pair your RayNeo iO.");
+      this.toError(tr("No glasses address is configured. Go back and pair your RayNeo iO."));
       return;
     }
     const flasher = new RayNeoFlasher({ address, mode: "probe", connectWindowMs: IO_CHECK_CONNECT_MS });
     this.probeInstance = flasher;
     flasher.onState((state, detail) => {
       if (generation !== this.generation) return;
-      if (state === "pairing") this.status = detail;
-      else if (state === "checking") this.status = "Reading the firmware version...";
+      if (state === "pairing") this.status = tr(detail);
+      else if (state === "checking") this.status = tr("Reading the firmware version...");
     });
     const report = await flasher.run();
     if (generation !== this.generation) return;
@@ -327,43 +328,42 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
     this.busy = false;
     this.setPhase("flashable");
     const battery = report.battery === null ? "" : report.battery < 50
-      ? ` Their battery is at ${report.battery}%: charge them to at least 50% first.`
-      : ` Their battery is at ${report.battery}%.`;
+      ? trFormat(" Their battery is at {0}%: charge them to at least 50% first.", report.battery)
+      : trFormat(" Their battery is at {0}%.", report.battery);
     if (state === "stock") {
-      this.headline = "Ready to Install";
+      this.headline = tr("Ready to Install");
       // 1.0.5.12 → 1.0.4.12 was accepted on hardware: the glasses ask for the version but don't refuse an older one.
       const older = version && version !== RAYNEO_FIRMWARE.stockVersion
-        ? ` Faceclaw's firmware is built on RayNeo's ${RAYNEO_FIRMWARE.stockVersion}, so installing it also takes your glasses back to ` +
-          `that version; RayNeo's app can update them again if you return to its firmware.`
+        ? trFormat(" Faceclaw's firmware is built on RayNeo's {0}, so installing it also takes your glasses back to that version; RayNeo's app can update them again if you return to its firmware.", RAYNEO_FIRMWARE.stockVersion)
         : "";
-      this.status = `Your glasses run RayNeo's firmware${version ? ` ${version}` : ""}.${older}${battery}\n\n${RAYNEO_FLASH_INSTRUCTIONS}`;
+      this.status = trFormat("Your glasses run RayNeo's firmware{0}.{1}{2}\n\n{3}", version ? ` ${version}` : "", older, battery, tr(RAYNEO_FLASH_INSTRUCTIONS));
     } else if (state === "update-available") {
-      this.headline = "Firmware Update Available";
+      this.headline = tr("Firmware Update Available");
       const installed = rayneoCfwRevision(report.ident!);
-      this.status = `Your glasses run ${installed ? `build ${installed}` : "an earlier build"} of Faceclaw's firmware; this version of ` +
-        `Faceclaw has build ${RAYNEO_FIRMWARE.cfwRevision}.${battery}\n\n${RAYNEO_FLASH_INSTRUCTIONS}`;
+      this.status = trFormat("Your glasses run {0} of Faceclaw's firmware; this version of Faceclaw has build {1}.{2}\n\n{3}",
+        installed ? trFormat("build {0}", installed) : tr("an earlier build"), RAYNEO_FIRMWARE.cfwRevision, battery, tr(RAYNEO_FLASH_INSTRUCTIONS));
     } else if (state === "older-faceclaw") {
-      this.headline = "Firmware Update Available";
-      this.status = `Your glasses run Faceclaw's firmware revision ${report.ident!.faceclawRevision}, and this version of Faceclaw ` +
-        `needs revision ${REQUIRED_FACECLAW_FIRMWARE_VERSION}.${battery}\n\n${RAYNEO_FLASH_INSTRUCTIONS}`;
+      this.headline = tr("Firmware Update Available");
+      this.status = trFormat("Your glasses run Faceclaw's firmware revision {0}, and this version of Faceclaw needs revision {1}.{2}\n\n{3}",
+        report.ident!.faceclawRevision, REQUIRED_FACECLAW_FIRMWARE_VERSION, battery, tr(RAYNEO_FLASH_INSTRUCTIONS));
     } else {
-      this.headline = "Other Custom Firmware";
-      this.status = `Your glasses run ${report.ident!.name || "other custom firmware"}. Faceclaw needs its own firmware; installing ` +
-        `it replaces that one.${battery}\n\n${RAYNEO_FLASH_INSTRUCTIONS}`;
+      this.headline = tr("Other Custom Firmware");
+      this.status = trFormat("Your glasses run {0}. Faceclaw needs its own firmware; installing it replaces that one.{1}\n\n{2}",
+        report.ident!.name || tr("other custom firmware"), battery, tr(RAYNEO_FLASH_INSTRUCTIONS));
     }
   }
 
   private reportProbeState(state: DeviceInfoState, detail: string): void {
     // The probe brings up the right lens, then the left, and pairs with each
     // in turn (they are separate Bluetooth devices with separate bonds).
-    const lens = detail === "left" || detail === "right" ? `the ${detail} lens` : "your glasses";
+    const lens = detail === "left" || detail === "right" ? trFormat("the {0} lens", tr(detail)) : tr("your glasses");
     if (state === "connecting") {
-      this.status = `Connecting to ${lens}...`;
+      this.status = trFormat("Connecting to {0}...", lens);
     } else if (state === "authenticating") {
       // First-time connections pair here; the OS may show a Bluetooth dialog.
-      this.status = `Pairing with ${lens}... Each lens pairs separately; if your phone asks to pair, tap Pair.`;
+      this.status = trFormat("Pairing with {0}... Each lens pairs separately; if your phone asks to pair, tap Pair.", lens);
     } else if (state === "querying") {
-      this.status = "Reading the firmware version...";
+      this.status = tr("Reading the firmware version...");
     }
   }
 
@@ -388,50 +388,38 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
         break;
       case "older-faceclaw":
         this.setPhase("flashable");
-        this.headline = "Firmware Update Available";
-        this.status =
-          `Your glasses run ${describeFirmwareExtension(extension)}${version ? `, based on stock ${version}` : ""}. ` +
-          `This version of Faceclaw needs revision ${REQUIRED_FACECLAW_FIRMWARE_VERSION}. ` +
-          "Tap Install Firmware to update it.";
+        this.headline = tr("Firmware Update Available");
+        this.status = trFormat("Your glasses run {0}. This version of Faceclaw needs revision {1}. Tap Install Firmware to update it.",
+          firmwareDescription(extension, version), REQUIRED_FACECLAW_FIRMWARE_VERSION);
         break;
       case "other-custom":
         this.setPhase("flashable");
-        this.headline = "Other Custom Firmware";
-        this.status =
-          `Your glasses run ${describeFirmwareExtension(extension)}${version ? `, based on stock ${version}` : ""}. ` +
-          `Faceclaw needs its own custom firmware (revision ${REQUIRED_FACECLAW_FIRMWARE_VERSION}). ` +
-          "Tap Install Firmware to replace the current firmware with it.";
+        this.headline = tr("Other Custom Firmware");
+        this.status = trFormat("Your glasses run {0}. Faceclaw needs its own custom firmware (revision {1}). Tap Install Firmware to replace the current firmware with it.",
+          firmwareDescription(extension, version), REQUIRED_FACECLAW_FIRMWARE_VERSION);
         break;
       case "flashable-stock":
         this.setPhase("flashable");
-        this.headline = "Ready to Install";
-        this.status =
-          `Your glasses run stock firmware ${version}. This is compatible — tap Install Firmware to flash ` +
-          "Faceclaw's custom firmware.";
+        this.headline = tr("Ready to Install");
+        this.status = trFormat("Your glasses run stock firmware {0}. This is compatible — tap Install Firmware to flash Faceclaw's custom firmware.", version);
         break;
       case "newer-stock-validated":
         this.setPhase("newer-validated");
-        this.headline = "Ready to Install";
-        this.status =
-          `Your glasses run stock firmware ${version}, which is compatible. This version is newer than the ` +
-          `${BASE_STOCK_VERSION_TEXT} release Faceclaw's custom image is built from. You may not be able to ` +
-          `use the official Even app without upgrading back to ${version} first (the official Even app will ` +
-          `perform that upgrade for you if you re-pair it).`;
+        this.headline = tr("Ready to Install");
+        this.status = trFormat("Your glasses run stock firmware {0}, which is compatible. This version is newer than the {1} release Faceclaw's custom image is built from. You may not be able to use the official Even app without upgrading back to {2} first (the official Even app will perform that upgrade for you if you re-pair it).",
+          version, BASE_STOCK_VERSION_TEXT, version);
         break;
 
       case "newer-stock-unvalidated":
         this.setPhase("newer");
-        this.headline = "Unrecognized Firmware";
-        this.status =
-          `Your glasses run stock firmware ${version}, which is newer than the ${BASE_STOCK_VERSION_TEXT} ` +
-          "release Faceclaw's custom image is built from. Flashing may not work correctly and carries extra risk. " +
-          "You can proceed anyway, or go back.";
+        this.headline = tr("Unrecognized Firmware");
+        this.status = trFormat("Your glasses run stock firmware {0}, which is newer than the {1} release Faceclaw's custom image is built from. Flashing may not work correctly and carries extra risk. You can proceed anyway, or go back.",
+          version, BASE_STOCK_VERSION_TEXT);
         break;
       default:
         // "unknown" — connected but no version. Treat as a probe failure (hard block).
         this.toError(
-          "Connected, but couldn't read a firmware version. Make sure the glasses are on and the Even app is " +
-            "disconnected, then retry.",
+          tr("Connected, but couldn't read a firmware version. Make sure the glasses are on and the Even app is disconnected, then retry."),
         );
         break;
     }
@@ -440,11 +428,10 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
   private async extractFontsForCustomFirmware(version: string, extension: FirmwareExtension): Promise<void> {
     const generation = this.generation;
     this.setPhase("fonts");
-    this.headline = "Preparing G2 Fonts";
+    this.headline = tr("Preparing G2 Fonts");
     this.busy = true;
-    this.status =
-      "Custom firmware is already installed, but its phone-side fonts are missing. " +
-      "Downloading the official firmware to extract them; your glasses will not be reflashed.";
+    this.status = tr("Custom firmware is already installed, but its phone-side fonts are missing. " +
+      "Downloading the official firmware to extract them; your glasses will not be reflashed.");
     try {
       await downloadAndExtractEvenHubFonts((progress) => {
         if (generation === this.generation) this.reportFontProgress(progress);
@@ -454,8 +441,8 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
     } catch (error) {
       if (generation !== this.generation) return;
       this.toError(
-        `Custom firmware is installed, but the G2 fonts could not be prepared: ${this.formatError(error)}`,
-        "Couldn't Prepare Fonts",
+        trFormat("Custom firmware is installed, but the G2 fonts could not be prepared: {0}", this.formatError(error)),
+        tr("Couldn't Prepare Fonts"),
       );
     }
   }
@@ -463,13 +450,13 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
   private reportFontProgress(progress: FirmwareProgress): void {
     switch (progress.phase) {
       case "downloading":
-        this.status = "Downloading the official firmware from Even's CDN...";
+        this.status = tr("Downloading the official firmware from Even's CDN...");
         break;
       case "verifying-base":
-        this.status = "Verifying the downloaded firmware...";
+        this.status = tr("Verifying the downloaded firmware...");
         break;
       case "extracting-fonts":
-        this.status = "Extracting the G2 fonts for EvenHub apps...";
+        this.status = tr("Extracting the G2 fonts for EvenHub apps...");
         break;
       default:
         break;
@@ -479,16 +466,16 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
   private showCustomReady(version: string, extension: FirmwareExtension, extractedFonts: boolean): void {
     this.busy = false;
     this.setPhase("custom");
-    this.headline = extractedFonts ? "Fonts Ready" : "Custom Firmware Detected";
+    this.headline = tr(extractedFonts ? "Fonts Ready" : "Custom Firmware Detected");
     const details = glassesTypeSetting.get() === "g1" ? [version].filter(Boolean) : [
-      extension.kind === "faceclaw" ? `revision ${extension.version}` : "",
-      version ? `based on stock ${version}` : "",
+      extension.kind === "faceclaw" ? trFormat("revision {0}", extension.version) : "",
+      version ? trFormat("based on stock {0}", version) : "",
     ].filter(Boolean);
-    this.status =
-      `Your glasses already run Faceclaw's custom firmware${details.length ? ` (${details.join(", ")})` : ""}. ` +
-      (extractedFonts
+    this.status = trFormat("Your glasses already run Faceclaw's custom firmware{0}. {1}",
+      details.length ? ` (${details.join(", ")})` : "",
+      tr(extractedFonts
         ? "The phone-side G2 fonts were extracted successfully. No flashing was needed — you're all set."
-        : "The phone-side G2 fonts are present. No flashing needed — you're all set.");
+        : "The phone-side G2 fonts are present. No flashing needed — you're all set."));
   }
 
   // --- terminal actions ------------------------------------------------------
@@ -511,7 +498,7 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
     finishOnboardingNavigation();
   }
 
-  private toError(message: string, headline = "Couldn't Check Firmware"): void {
+  private toError(message: string, headline = tr("Couldn't Check Firmware")): void {
     this.disposeProbe();
     this.busy = false;
     this.status = message;
@@ -545,6 +532,11 @@ export class OnboardingFirmwareCheckViewModel extends Observable {
   }
 
   private formatError(error: unknown): string {
-    return formatErrorMessage(error);
+    return tr(formatErrorMessage(error));
   }
+}
+
+/** The extension slot's report plus the stock base, e.g. "Faceclaw firmware revision 45, based on stock 2.2.9.22". */
+function firmwareDescription(extension: FirmwareExtension, version: string): string {
+  return describeFirmwareExtension(extension, { tr, trFormat }) + (version ? trFormat(", based on stock {0}", version) : "");
 }

@@ -71,7 +71,14 @@ class IosDeviceInfoProbe(rightAddress: String, leftAddress: String) {
 }
 
 /** iOS host for the shared [FlashPromptFlow] (the on-glasses Yes/No confirmation before flashing). */
-class IosFlashPrompt(rightAddress: String, leftAddress: String, warningText: String, skipPrompt: Boolean) {
+class IosFlashPrompt(
+    rightAddress: String,
+    leftAddress: String,
+    warningText: String,
+    declineLabel: String,
+    approveLabel: String,
+    skipPrompt: Boolean,
+) {
     private val link = IosBleCentral()
     private val lock = IosProtocolPlatform.createLock()
     private var started = false
@@ -95,6 +102,7 @@ class IosFlashPrompt(rightAddress: String, leftAddress: String, warningText: Str
 
             override fun onResult(approved: Boolean) = post { it.onResult(approved) }
         },
+        items = arrayOf(declineLabel, approveLabel),
     )
 
     fun setListener(listener: FaceclawFlashPromptListener?) {

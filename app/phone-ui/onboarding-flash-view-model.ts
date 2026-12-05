@@ -24,6 +24,7 @@ import { resumeAutoReconnect, suppressAutoReconnect } from "../g2/reconnect-poli
 import { FlashDetailsViewModel } from "./flash-details-view-model";
 import { setOnboardingCompleted, setPreviewOnlyMode } from "./onboarding-state";
 import { formatErrorMessage } from "../util/format-error";
+import { tr, trFormat } from "../i18n/ko";
 
 type FlashPhase = "intro" | "prompt" | "building" | "flashing" | "flashed" | "error";
 
@@ -38,7 +39,7 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
   private readonly fromOnboarding: boolean;
 
   private _phase: FlashPhase = "intro";
-  private _headline = "Flash Custom Firmware";
+  private _headline = tr("Flash Custom Firmware");
   private _status = "";
   private _busy = false;
   private _progress = 0;
@@ -65,13 +66,13 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
     suppressAutoReconnect();
     this.mode = options?.mode ?? "install";
     this.fromOnboarding = options?.fromOnboarding ?? true;
-    this._headline = this.mode === "uninstall" ? "Uninstall Custom Firmware" : "Flash Custom Firmware";
+    this._headline = tr(this.mode === "uninstall" ? "Uninstall Custom Firmware" : "Flash Custom Firmware");
     this._status =
       this.mode === "uninstall"
-        ? "This connects to your glasses, asks for confirmation on the lens, checks the battery, then downloads " +
-          "and reflashes the official firmware — removing Faceclaw's custom features."
-        : "This connects to your glasses, asks for confirmation on the lens, checks the battery, then downloads, " +
-          "verifies, and flashes Faceclaw's custom firmware.";
+        ? tr("This connects to your glasses, asks for confirmation on the lens, checks the battery, then downloads " +
+          "and reflashes the official firmware — removing Faceclaw's custom features.")
+        : tr("This connects to your glasses, asks for confirmation on the lens, checks the battery, then downloads, " +
+          "verifies, and flashes Faceclaw's custom firmware.");
     if (options?.autoStart) {
       // Entered from a page that already explained what's about to happen
       // (the onboarding firmware check), so the intro/"Connect & Confirm"
@@ -82,13 +83,13 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
 
   // Kept short to fit the glasses' ~50-column text grid.
   private get glassesWarning(): string {
-    return this.mode === "uninstall"
+    return tr(this.mode === "uninstall"
       ? "Reinstalling the official firmware removes Faceclaw's custom features. Continue?"
-      : "Flashing custom firmware will void your warranty. Continue?";
+      : "Flashing custom firmware will void your warranty. Continue?");
   }
 
   private get noun(): string {
-    return this.mode === "uninstall" ? "official firmware" : "custom firmware";
+    return tr(this.mode === "uninstall" ? "official firmware" : "custom firmware");
   }
 
   // --- observable properties -------------------------------------------------
@@ -154,11 +155,11 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
   get primaryLabel(): string {
     switch (this._phase) {
       case "intro":
-        return "Connect & Confirm";
+        return tr("Connect & Confirm");
       case "flashed":
-        return "Finish";
+        return tr("Finish");
       case "error":
-        return "Retry";
+        return tr("Retry");
       default:
         return "";
     }
@@ -167,9 +168,9 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
   get secondaryLabel(): string {
     switch (this._phase) {
       case "prompt":
-        return "Cancel";
+        return tr("Cancel");
       default:
-        return "Back";
+        return tr("Back");
     }
   }
 
@@ -227,16 +228,16 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
     const generation = ++this.promptGeneration;
     const skipPrompt = Boolean(options?.skipPrompt);
     if (!global.isAndroid && !global.isIOS) {
-      this.toError("Flashing is only available on Android.", () => this.beginPrompt(options));
+      this.toError(tr("Flashing is only available on Android."), () => this.beginPrompt(options));
       return;
     }
     this.setPhase("prompt");
-    this.headline = skipPrompt ? "Checking Battery" : "Confirm On Your Glasses";
+    this.headline = tr(skipPrompt ? "Checking Battery" : "Confirm On Your Glasses");
     this.clearLog();
     this.setProgressDetail("");
     this.busy = true;
     this.promptBattery = null;
-    this.status = "Preparing to connect. Make sure your glasses are on and the Even app is disconnected.";
+    this.status = tr("Preparing to connect. Make sure your glasses are on and the Even app is disconnected.");
 
     try {
       await ensureBlePermissions();
@@ -246,16 +247,16 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
       if (!addresses) {
         this.busy = false;
         this.toError(
-          "Couldn't find both glasses arms. Make sure the glasses are powered on and the Even app is disconnected, then retry.",
+          tr("Couldn't find both glasses arms. Make sure the glasses are powered on and the Even app is disconnected, then retry."),
           () => this.beginPrompt(options),
         );
         return;
       }
       this.addresses = addresses;
 
-      this.status = skipPrompt
+      this.status = tr(skipPrompt
         ? "Connecting to your glasses to re-check the battery..."
-        : "Connecting to your glasses. Watch the lens for a Yes/No prompt.";
+        : "Connecting to your glasses. Watch the lens for a Yes/No prompt.");
       this.startCommunicator(addresses, skipPrompt);
     } catch (error) {
       if (this.disposed || generation !== this.promptGeneration) return;
@@ -266,7 +267,11 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
 
   private startCommunicator(addresses: { right: string; left: string }, skipPrompt: boolean): void {
     this.disposePrompt();
-    const prompt = new FlashPromptCommunicator(addresses, this.glassesWarning, { skipPrompt });
+    const prompt = new FlashPromptCommunicator(addresses, {
+      warning: this.glassesWarning,
+      decline: tr("No, cancel"),
+      approve: tr("Yes, flash"),
+    }, { skipPrompt });
     this.prompt = prompt;
 
     this.promptUnsubscribers.push(
@@ -283,38 +288,38 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
   private handlePromptState(state: FlashPromptState, detail: string, skipPrompt: boolean): void {
     switch (state) {
       case "connecting":
-        this.status = "Connecting to your glasses...";
+        this.status = tr("Connecting to your glasses...");
         break;
       case "connected":
-        this.status =
-          "Connected. Pairing with both lenses — if your phone asks to pair, accept it (once per lens)." +
-          (skipPrompt ? "" : " Then watch the lens for the confirmation.");
+        this.status = trFormat(
+          "Connected. Pairing with both lenses — if your phone asks to pair, accept it (once per lens).{0}",
+          skipPrompt ? "" : tr(" Then watch the lens for the confirmation."),
+        );
         break;
       case "battery":
-        this.status = "Checking the glasses' battery level...";
+        this.status = tr("Checking the glasses' battery level...");
         break;
       case "prompting":
-        this.status =
-          "Look at the lens and choose Yes to flash or No to cancel. (Use the ring or a temple tap to select.)";
+        this.status = tr("Look at the lens and choose Yes to flash or No to cancel. (Use the ring or a temple tap to select.)");
         break;
       case "result":
         // Handled by onResult.
         break;
       case "cancelled":
         this.busy = false;
-        this.toError("Cancelled.", () => this.beginPrompt());
+        this.toError(tr("Cancelled."), () => this.beginPrompt());
         break;
       case "timeout":
         this.busy = false;
-        this.toError(detail || "No response from the glasses.", () => this.beginPrompt());
+        this.toError(detail ? tr(detail) : tr("No response from the glasses."), () => this.beginPrompt());
         break;
       case "disconnected":
         this.busy = false;
-        this.toError(detail || "Lost connection to the glasses.", () => this.beginPrompt({ skipPrompt }));
+        this.toError(detail ? tr(detail) : tr("Lost connection to the glasses."), () => this.beginPrompt({ skipPrompt }));
         break;
       case "error":
         this.busy = false;
-        this.toError(detail || "Connection failed.", () => this.beginPrompt({ skipPrompt }));
+        this.toError(detail ? tr(detail) : tr("Connection failed."), () => this.beginPrompt({ skipPrompt }));
         break;
     }
   }
@@ -323,20 +328,20 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
     this.disposePrompt();
     if (!approved) {
       this.busy = false;
-      this.toError("You declined on the glasses. Firmware was not installed.", () => this.beginPrompt());
+      this.toError(tr("You declined on the glasses. Firmware was not installed."), () => this.beginPrompt());
       return;
     }
     const lowBattery = this.describeLowBattery(this.promptBattery);
     if (lowBattery) {
       this.busy = false;
       // The user already confirmed on the lens; a retry only re-checks the battery.
-      this.toError(lowBattery, () => this.beginPrompt({ skipPrompt: true }), "Charge Your Glasses");
+      this.toError(lowBattery, () => this.beginPrompt({ skipPrompt: true }), tr("Charge Your Glasses"));
       return;
     }
     if (!this.promptBattery || (this.promptBattery.right === null && this.promptBattery.left === null)) {
-      this.appendLog("battery level unknown; proceeding");
+      this.appendLog(tr("battery level unknown; proceeding"));
     }
-    this.appendLog(skipPrompt ? "battery ok; confirmed earlier on the lens" : "confirmed on the lens; battery ok");
+    this.appendLog(tr(skipPrompt ? "battery ok; confirmed earlier on the lens" : "confirmed on the lens; battery ok"));
     void this.buildFirmware();
   }
 
@@ -353,17 +358,16 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
     if (low.length === 0) {
       return null;
     }
-    const levels = readings.map((r) => `${r.arm} ${r.percent}%`).join(", ");
-    return (
-      `The glasses' battery is too low to flash safely (${levels}). ` +
-      `Charge both lenses to at least ${MIN_FLASH_BATTERY_PERCENT}%, then tap Retry to check again. ` +
-      "You won't need to confirm on the lens a second time."
+    const levels = readings.map((r) => `${tr(r.arm)} ${r.percent}%`).join(", ");
+    return trFormat(
+      "The glasses' battery is too low to flash safely ({0}). Charge both lenses to at least {1}%, then tap Retry to check again. You won't need to confirm on the lens a second time.",
+      levels, MIN_FLASH_BATTERY_PERCENT,
     );
   }
 
   private cancelPrompt(): void {
     ++this.promptGeneration;
-    this.status = "Cancelling...";
+    this.status = tr("Cancelling...");
     try {
       this.prompt?.cancel();
     } catch {
@@ -371,23 +375,23 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
     }
     this.disposePrompt();
     this.busy = false;
-    this.toError("Cancelled.", () => this.beginPrompt());
+    this.toError(tr("Cancelled."), () => this.beginPrompt());
   }
 
   // --- firmware build flow ---------------------------------------------------
 
   private async buildFirmware(): Promise<void> {
     this.setPhase("building");
-    this.headline = "Preparing Firmware";
+    this.headline = tr("Preparing Firmware");
     this.busy = true;
-    this.status = "Confirmed. Downloading the stock firmware...";
+    this.status = tr("Confirmed. Downloading the stock firmware...");
 
     try {
       const build = this.mode === "uninstall" ? buildStockFirmware : buildCustomFirmware;
       const result = await build((progress) => this.reportBuildProgress(progress));
       if (this.disposed) return;
       this.firmwarePath = result.path;
-      this.appendLog(`${this.noun} prepared and verified (${result.bytes.toLocaleString()} bytes), saved to ${result.path}`);
+      this.appendLog(trFormat("{0} prepared and verified ({1} bytes), saved to {2}", this.noun, result.bytes.toLocaleString(), result.path));
       // The user already said Yes on the lens; no second confirmation here.
       this.startFlashing();
     } catch (error) {
@@ -403,22 +407,22 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
     if (this.disposed) return;
     switch (progress.phase) {
       case "downloading":
-        this.status = "Downloading the stock firmware from Even's CDN...";
+        this.status = tr("Downloading the stock firmware from Even's CDN...");
         break;
       case "verifying-base":
-        this.status = "Verifying the downloaded firmware...";
+        this.status = tr("Verifying the downloaded firmware...");
         break;
       case "extracting-fonts":
-        this.status = "Extracting the glasses' fonts for EvenHub apps...";
+        this.status = tr("Extracting the glasses' fonts for EvenHub apps...");
         break;
       case "patching":
-        this.status = `Applying patches (${progress.applied}/${progress.total})...`;
+        this.status = trFormat("Applying patches ({0}/{1})...", progress.applied, progress.total);
         break;
       case "verifying-output":
-        this.status = "Verifying the patched firmware...";
+        this.status = tr("Verifying the patched firmware...");
         break;
       case "writing":
-        this.status = "Saving the prepared firmware...";
+        this.status = tr("Saving the prepared firmware...");
         break;
       case "done":
         break;
@@ -430,17 +434,16 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
   private startFlashing(): void {
     if (this.disposed) return;
     if (!this.addresses || !this.firmwarePath) {
-      this.toError("Missing glasses addresses or firmware; start over.", () => this.beginPrompt());
+      this.toError(tr("Missing glasses addresses or firmware; start over."), () => this.beginPrompt());
       return;
     }
     this.setPhase("flashing");
-    this.headline = "Flashing Firmware";
+    this.headline = tr("Flashing Firmware");
     this.busy = true;
     this.progress = 0;
     this.setProgressDetail("");
-    this.status =
-      "Starting. Keep both lenses powered on and nearby — each lens takes a few minutes, " +
-      "and the glasses will reboot when each lens finishes. Do not close the app during flashing.";
+    this.status = tr("Starting. Keep both lenses powered on and nearby — each lens takes a few minutes, " +
+      "and the glasses will reboot when each lens finishes. Do not close the app during flashing.");
 
     this.disposeFlasher();
     const flasher = new FirmwareFlasher(this.addresses, this.firmwarePath);
@@ -457,16 +460,16 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
   private handleFlashState(state: FlashState, detail: string): void {
     switch (state) {
       case "validating":
-        this.status = "Validating the firmware image...";
+        this.status = tr("Validating the firmware image...");
         break;
       case "connecting":
-        this.status = `Connecting to the ${detail || ""} lens...`.replace("  ", " ");
+        this.status = trFormat("Connecting to the {0} lens...", detail ? tr(detail) : "").replace("  ", " ");
         break;
       case "flashing":
-        this.status = `Flashing the ${detail || ""} lens. Keep the glasses on and nearby.`.replace("  ", " ");
+        this.status = trFormat("Flashing the {0} lens. Keep the glasses on and nearby.", detail ? tr(detail) : "").replace("  ", " ");
         break;
       case "rebooting":
-        this.status = detail || "Lenses rebooting; reconnecting...";
+        this.status = detail ? tr(detail) : tr("Lenses rebooting; reconnecting...");
         break;
       case "done":
       case "error":
@@ -483,11 +486,12 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
     this.progress = ((lensIndex + withinLens) / 2) * 100;
     // The block counter changes several times a second, so it lives behind Show Details; the line everyone sees
     // only changes with the lens.
-    this.status = `Flashing the ${progress.lens} lens. Keep the glasses on and nearby.`;
-    this.setProgressDetail(
-      `${progress.lens === "right" ? "Right" : "Left"} lens: part ${progress.componentIndex}/${progress.componentCount}, ` +
-      `block ${progress.blockIndex}/${progress.blockCount}`,
-    );
+    this.status = trFormat("Flashing the {0} lens. Keep the glasses on and nearby.", tr(progress.lens));
+    this.setProgressDetail(trFormat(
+      "{0} lens: part {1}/{2}, block {3}/{4}",
+      tr(progress.lens === "right" ? "Right" : "Left"),
+      progress.componentIndex, progress.componentCount, progress.blockIndex, progress.blockCount,
+    ));
   }
 
   private handleFlashComplete(success: boolean, detail: string): void {
@@ -504,15 +508,13 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
       this.progress = 100;
       this.setProgressDetail("");
       this.setPhase("flashed");
-      this.headline = "All Done";
-      this.status =
-        detail ||
-        (this.mode === "uninstall"
-          ? "Official firmware reinstalled. Your glasses are rebooting into the stock firmware."
-          : "Firmware installed. Your glasses are rebooting into Faceclaw's custom firmware.");
+      this.headline = tr("All Done");
+      this.status = detail ? tr(detail) : tr(this.mode === "uninstall"
+        ? "Official firmware reinstalled. Your glasses are rebooting into the stock firmware."
+        : "Firmware installed. Your glasses are rebooting into Faceclaw's custom firmware.");
       return;
     }
-    this.toError(detail || "Flashing failed.", () => this.startFlashing());
+    this.toError(detail ? tr(detail) : tr("Flashing failed."), () => this.startFlashing());
   }
 
   // --- helpers ---------------------------------------------------------------
@@ -523,7 +525,7 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
       return { right: stored.right, left: stored.left };
     }
 
-    this.status = "Scanning for your glasses...";
+    this.status = tr("Scanning for your glasses...");
     const candidates = await this.discovery.scanCandidates(8000);
     const found = buildAddressSet(candidates);
     if (isValidMacAddress(found.right) && isValidMacAddress(found.left)) {
@@ -560,7 +562,7 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
     });
   }
 
-  private toError(message: string, retry: () => void | Promise<void>, headline = "Something Went Wrong"): void {
+  private toError(message: string, retry: () => void | Promise<void>, headline = tr("Something Went Wrong")): void {
     this.retryAction = retry;
     this.status = message;
     this.setPhase("error");
@@ -623,6 +625,6 @@ export class OnboardingFlashViewModel extends FlashDetailsViewModel {
   }
 
   private formatError(error: unknown): string {
-    return formatErrorMessage(error);
+    return tr(formatErrorMessage(error));
   }
 }

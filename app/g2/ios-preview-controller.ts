@@ -1031,7 +1031,7 @@ export class IosPreviewController {
           (info.extension ? ` ext="${info.extension}"` : ' (no firmware extension string)'))
         // The shared session halts on incompatible firmware by itself ("incompatible-firmware"
         // phase, handled in handleSessionState); this only records why, for the warning.
-        const firmwareWarning = firmwareIncompatibilityMessage(info) ?? ''
+        const firmwareWarning = firmwareIncompatibilityMessage(info, WORDING) ?? ''
         if (firmwareWarning && firmwareWarning !== this.state.firmwareWarning) this.logBluetooth(`Firmware compatibility warning: ${firmwareWarning}`)
         this.firmwareCompatible = !firmwareWarning && hasCompatibleFirmware(info)
         this.syncKeyboardLink()

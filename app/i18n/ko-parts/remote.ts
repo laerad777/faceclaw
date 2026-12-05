@@ -11,5 +11,6 @@ export const ko: Record<string, string> = {
   "Faceclaw is not ready for input.": "Faceclaw가 아직 입력을 받을 수 없습니다.",
   "The foreground window does not accept text.": "앞에 있는 창은 텍스트를 받을 수 없습니다.",
   "Set up the voice assistant in Settings first.": "먼저 설정에서 음성 어시스턴트를 설정하세요.",
-  "Faceclaw could not deliver the request.": "Faceclaw가 요청을 전달하지 못했습니다."
+  "Faceclaw could not deliver the request.": "Faceclaw가 요청을 전달하지 못했습니다.",
+  "Listening on {0}.": "{0}에서 수신 중입니다."
 };
