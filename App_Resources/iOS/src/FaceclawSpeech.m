@@ -153,6 +153,13 @@ static NSData *resampleToPcm(AVAudioConverter *converter, AVAudioPCMBuffer *inpu
     if (![session setActive:YES error:&error])
         return [NSString stringWithFormat:FaceclawLocalized(@"Could not activate phone microphone: %@"), error.localizedDescription];
     self.phoneSessionActive = YES;
+    // Check the active route before AVAudioEngine touches inputNode: without an
+    // input route, there is no input to build the engine around. The caller also
+    // cancels on this error, but deactivate here so the failure is self-contained.
+    if (!session.inputAvailable) {
+        [self stopPhoneAudio];
+        return FaceclawLocalized(@"No phone microphone is available. Check your audio input and try again.");
+    }
     self.phoneEngine = [AVAudioEngine new];
     AVAudioInputNode *input = self.phoneEngine.inputNode;
     AVAudioFormat *format = [input outputFormatForBus:0];

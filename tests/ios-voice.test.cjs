@@ -183,6 +183,41 @@ test('phone microphone startup errors end capture with an actionable status', as
   await h.bridge.stopPushToTalk();
 });
 
+test('unavailable phone input ends both phone capture paths with the Korean no-input error', async () => {
+  const message = '쓸 수 있는 휴대폰 마이크가 없습니다. 오디오 입력을 확인한 뒤 다시 시도하세요.';
+  for (const path of ['onboard', 'pcm']) {
+    const h = harness(i18n('ko')); let ends = 0;
+    h.bridge.onSpeechEnd(() => ends++);
+    h.native.error = message;
+    await h.bridge.startPhoneCapture(path === 'onboard' ? h.onboard : h.cloud, () => {});
+    assert.equal(h.bridge.captureActive, false);
+    assert.equal(ends, 1);
+    assert.equal(h.bridge.statusText, message);
+    assert.ok(h.clouds.every(client => !client.started), 'no transcription starts without input');
+    if (path === 'onboard') assert.equal(h.native.phone, true);
+    else assert.deepEqual({ ...h.native.pcmCapture }, { endpointing: false, phone: true });
+  }
+});
+
+test('available phone input still starts capture, while permission denial still reports the microphone permission', async () => {
+  const available = harness(i18n('ko')); let ends = 0;
+  available.bridge.onSpeechEnd(() => ends++);
+  await available.bridge.startPhoneCapture(available.onboard, () => {});
+  assert.equal(available.native.phone, true);
+  assert.equal(available.bridge.captureActive, true);
+  assert.equal(ends, 0);
+  available.bridge.stop();
+
+  const denied = harness(i18n('ko')); let deniedEnds = 0;
+  denied.bridge.onSpeechEnd(() => deniedEnds++);
+  denied.microphoneAuthorization(2);
+  denied.native.error = '쓸 수 있는 휴대폰 마이크가 없습니다. 오디오 입력을 확인한 뒤 다시 시도하세요.';
+  assert.equal(await denied.bridge.prepare(true, true, denied.onboard), false);
+  assert.equal(denied.bridge.statusText, 'iPhone 설정에서 Faceclaw의 마이크 접근을 허용하세요.');
+  assert.equal(denied.native.phone, undefined);
+  assert.equal(deniedEnds, 0);
+});
+
 test('a cloud provider needs no Speech Recognition permission, but phone capture still needs the microphone', async () => {
   const h = harness(); h.authorization(0); h.microphoneAuthorization(0);
   assert.equal(await h.bridge.prepare(false, false, h.cloud), true);
