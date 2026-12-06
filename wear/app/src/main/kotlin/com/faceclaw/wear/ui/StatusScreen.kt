@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,18 +40,18 @@ fun StatusScreen(link: PhoneLink, haptics: Haptics, onOpenSettings: () -> Unit) 
         positionIndicator = { PositionIndicator(scalingLazyListState = listState) },
     ) {
         ScalingLazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-            item { ListHeader { Text("Glasses") } }
+            item { ListHeader { Text(stringResource(R.string.status_glasses)) } }
             item {
                 // Ordinarily the glasses' own top bar shows battery. While
                 // charging that screen is inside the case, so show it here.
                 val phaseLabel = when {
-                    state == null -> "No status yet"
+                    state == null -> stringResource(R.string.status_no_status)
                     state?.charging == true || state?.phase == "charging" ->
-                        state?.battery?.let { "Charging" } ?: "Charging"
-                    connected -> "Connected"
-                    state?.phase == "connecting" -> "Connecting…"
-                    state?.phase == "disconnecting" -> "Disconnecting…"
-                    else -> "Disconnected"
+                        stringResource(R.string.status_charging)
+                    connected -> stringResource(R.string.status_connected)
+                    state?.phase == "connecting" -> stringResource(R.string.status_connecting)
+                    state?.phase == "disconnecting" -> stringResource(R.string.status_disconnecting)
+                    else -> stringResource(R.string.status_disconnected)
                 }
                 Chip(
                     onClick = {
@@ -58,7 +59,13 @@ fun StatusScreen(link: PhoneLink, haptics: Haptics, onOpenSettings: () -> Unit) 
                         link.sendCommand(if (connected) Command.DISCONNECT else Command.CONNECT)
                     },
                     label = { Text(phaseLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    secondaryLabel = { Text(if (connected) "tap to disconnect" else "tap to connect") },
+                    secondaryLabel = {
+                        Text(
+                            stringResource(
+                                if (connected) R.string.status_disconnect_action else R.string.status_connect_action,
+                            ),
+                        )
+                    },
                     colors = if (connected) ChipDefaults.primaryChipColors() else ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = linkStatus.appRunning != false,
@@ -71,8 +78,8 @@ fun StatusScreen(link: PhoneLink, haptics: Haptics, onOpenSettings: () -> Unit) 
                         haptics.click()
                         link.sendCommand(if (on) Command.SLEEP else Command.WAKE)
                     },
-                    label = { Text(if (on) "Display on" else "Display off") },
-                    secondaryLabel = { Text(if (on) "tap to turn off" else "tap to wake") },
+                    label = { Text(stringResource(if (on) R.string.status_display_on else R.string.status_display_off)) },
+                    secondaryLabel = { Text(stringResource(if (on) R.string.status_turn_off_action else R.string.status_wake_action)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = connected && state?.locked != true,
@@ -85,13 +92,13 @@ fun StatusScreen(link: PhoneLink, haptics: Haptics, onOpenSettings: () -> Unit) 
                         haptics.click()
                         link.sendCommand(if (locked) Command.UNLOCK else Command.LOCK)
                     },
-                    label = { Text(if (locked) "Locked" else "Unlocked") },
+                    label = { Text(stringResource(if (locked) R.string.status_locked else R.string.status_unlocked)) },
                     secondaryLabel = {
                         Text(
                             when {
-                                locked && state?.canUnlock == false -> "unlock from the phone"
-                                locked -> "tap to unlock"
-                                else -> "tap to lock"
+                                locked && state?.canUnlock == false -> stringResource(R.string.status_unlock_from_phone)
+                                locked -> stringResource(R.string.status_unlock_action)
+                                else -> stringResource(R.string.status_lock_action)
                             },
                         )
                     },
@@ -104,8 +111,14 @@ fun StatusScreen(link: PhoneLink, haptics: Haptics, onOpenSettings: () -> Unit) 
                 item {
                     Chip(
                         onClick = { haptics.click(); link.sendCommand(Command.SIDEBAR) },
-                        label = { Text("On screen: ${foreground.title}", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        secondaryLabel = { Text("tap to open the sidebar") },
+                        label = {
+                            Text(
+                                stringResource(R.string.status_on_screen, foreground.title),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        secondaryLabel = { Text(stringResource(R.string.status_open_sidebar)) },
                         colors = ChipDefaults.secondaryChipColors(),
                         modifier = Modifier.fillMaxWidth(),
                         enabled = connected,
@@ -113,20 +126,21 @@ fun StatusScreen(link: PhoneLink, haptics: Haptics, onOpenSettings: () -> Unit) 
                 }
             }
 
-            item { ListHeader { Text("Phone") } }
+            item { ListHeader { Text(stringResource(R.string.status_phone)) } }
             item {
                 val phoneLabel = when {
-                    !linkStatus.phoneReachable -> "No phone connected"
-                    !linkStatus.phoneAppInstalled -> "Faceclaw not installed"
-                    linkStatus.appRunning == false -> "Faceclaw not running"
-                    else -> linkStatus.phoneName.ifBlank { "Phone" }
+                    !linkStatus.phoneReachable -> stringResource(R.string.status_no_phone_connected)
+                    !linkStatus.phoneAppInstalled -> stringResource(R.string.status_app_not_installed)
+                    linkStatus.appRunning == false -> stringResource(R.string.status_app_not_running)
+                    else -> linkStatus.phoneName.ifBlank { stringResource(R.string.status_phone) }
                 }
                 val detail = when {
-                    !linkStatus.phoneReachable -> "check Bluetooth"
-                    !linkStatus.phoneAppInstalled -> "install it on the phone"
-                    linkStatus.appRunning == false -> "open it on the phone"
-                    state?.version?.isNotBlank() == true -> "Faceclaw v${state?.version}"
-                    else -> "tap to refresh"
+                    !linkStatus.phoneReachable -> stringResource(R.string.status_check_bluetooth)
+                    !linkStatus.phoneAppInstalled -> stringResource(R.string.status_install_action)
+                    linkStatus.appRunning == false -> stringResource(R.string.status_open_action)
+                    state?.version?.isNotBlank() == true ->
+                        stringResource(R.string.status_phone_version, state?.version.orEmpty())
+                    else -> stringResource(R.string.status_refresh_action)
                 }
                 Chip(
                     onClick = { haptics.click(); link.refresh() },
@@ -140,7 +154,7 @@ fun StatusScreen(link: PhoneLink, haptics: Haptics, onOpenSettings: () -> Unit) 
             if (state?.remoteEnabled == false) {
                 item {
                     Text(
-                        "Watch control is turned off in Faceclaw's Settings > Watch.",
+                        stringResource(R.string.status_watch_control_off),
                         style = androidx.wear.compose.material.MaterialTheme.typography.caption2,
                     )
                 }
@@ -148,7 +162,7 @@ fun StatusScreen(link: PhoneLink, haptics: Haptics, onOpenSettings: () -> Unit) 
             item {
                 Chip(
                     onClick = onOpenSettings,
-                    label = { Text("Watch settings") },
+                    label = { Text(stringResource(R.string.status_watch_settings)) },
                     icon = { Icon(painterResource(R.drawable.ic_settings), contentDescription = null, modifier = Modifier.size(20.dp)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),

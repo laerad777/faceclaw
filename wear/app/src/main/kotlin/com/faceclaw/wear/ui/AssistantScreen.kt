@@ -74,7 +74,7 @@ fun AssistantScreen(link: PhoneLink, haptics: Haptics) {
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     Button(onClick = ask, modifier = Modifier.size(44.dp), enabled = available) {
-                        Icon(painterResource(R.drawable.ic_mic), contentDescription = "Ask by voice", modifier = Modifier.size(22.dp))
+                        Icon(painterResource(R.drawable.ic_mic), contentDescription = stringResource(R.string.assistant_ask_voice), modifier = Modifier.size(22.dp))
                     }
                     Spacer(modifier = Modifier.size(10.dp))
                     Button(
@@ -83,17 +83,19 @@ fun AssistantScreen(link: PhoneLink, haptics: Haptics) {
                         colors = ButtonDefaults.secondaryButtonColors(),
                         enabled = available,
                     ) {
-                        Icon(painterResource(R.drawable.ic_keyboard), contentDescription = "Ask by keyboard", modifier = Modifier.size(22.dp))
+                        Icon(painterResource(R.drawable.ic_keyboard), contentDescription = stringResource(R.string.assistant_ask_keyboard), modifier = Modifier.size(22.dp))
                     }
                 }
             }
             item {
                 val label = when (mirror.phase) {
-                    "thinking" -> "Thinking…"
-                    "streaming" -> "Replying…"
-                    "error" -> "Error"
-                    "done" -> "Reply"
-                    else -> if (available) "Ask something" else "Set up the assistant in Faceclaw's Settings"
+                    "thinking" -> stringResource(R.string.assistant_thinking)
+                    "streaming" -> stringResource(R.string.assistant_replying)
+                    "error" -> stringResource(R.string.assistant_error)
+                    "done" -> stringResource(R.string.assistant_reply)
+                    else -> stringResource(
+                        if (available) R.string.assistant_ask_something else R.string.assistant_setup,
+                    )
                 }
                 Text(
                     label,
@@ -118,8 +120,8 @@ fun AssistantScreen(link: PhoneLink, haptics: Haptics) {
                         haptics.click()
                         link.sendGesture(Gesture.WAKEWORD)
                     },
-                    label = { Text("“Hey Even” on glasses") },
-                    secondaryLabel = { Text("uses the glasses mic") },
+                    label = { Text(stringResource(R.string.assistant_wakeword)) },
+                    secondaryLabel = { Text(stringResource(R.string.assistant_wakeword_detail)) },
                     colors = ChipDefaults.secondaryChipColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -132,7 +134,17 @@ fun AssistantScreen(link: PhoneLink, haptics: Haptics) {
                             link.sendCommand(Command.CLOSE_ASSISTANT)
                             link.clearAssistant()
                         },
-                        label = { Text(if (mirror.phase == "thinking" || mirror.phase == "streaming") "Cancel" else "Dismiss") },
+                        label = {
+                            Text(
+                                stringResource(
+                                    when {
+                                        mirror.phase == "thinking" || mirror.phase == "streaming" ->
+                                            R.string.assistant_cancel
+                                        else -> R.string.assistant_dismiss
+                                    },
+                                ),
+                            )
+                        },
                         colors = ChipDefaults.secondaryChipColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )

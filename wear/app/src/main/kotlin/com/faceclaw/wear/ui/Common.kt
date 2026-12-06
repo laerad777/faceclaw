@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,6 +25,7 @@ import androidx.wear.compose.material.Text
 import com.faceclaw.wear.LinkStatus
 import com.faceclaw.wear.Notice
 import com.faceclaw.wear.PhoneState
+import com.faceclaw.wear.R
 import java.text.SimpleDateFormat
 import java.util.Locale
 
@@ -73,28 +75,31 @@ enum class StatusTone { GOOD, BUSY, OFF, PROBLEM }
  * is connected (the foreground app, or the screen/lock state in the way of
  * it), otherwise the connection problem to fix first.
  */
+@Composable
 fun padLine(state: PhoneState?, link: LinkStatus): StatusLine = when {
-    !link.phoneReachable -> StatusLine("No phone", StatusTone.PROBLEM)
-    !link.phoneAppInstalled -> StatusLine("Install Faceclaw on phone", StatusTone.PROBLEM)
-    link.appRunning == false -> StatusLine("Open Faceclaw on phone", StatusTone.PROBLEM)
-    state == null -> StatusLine("Waiting for phone", StatusTone.BUSY)
-    state.remoteEnabled == false -> StatusLine("Watch control off", StatusTone.PROBLEM)
+    !link.phoneReachable -> StatusLine(stringResource(R.string.pad_no_phone), StatusTone.PROBLEM)
+    !link.phoneAppInstalled -> StatusLine(stringResource(R.string.pad_install_on_phone), StatusTone.PROBLEM)
+    link.appRunning == false -> StatusLine(stringResource(R.string.pad_open_on_phone), StatusTone.PROBLEM)
+    state == null -> StatusLine(stringResource(R.string.pad_waiting_for_phone), StatusTone.BUSY)
+    state.remoteEnabled == false -> StatusLine(stringResource(R.string.pad_watch_control_off), StatusTone.PROBLEM)
     state.connected -> when {
         state.charging || state.phase == "charging" ->
             StatusLine(chargingLine(state), StatusTone.BUSY, caseLine(state))
-        state.silentMode -> StatusLine("Silent mode", StatusTone.OFF)
-        state.locked -> StatusLine("Locked", StatusTone.OFF)
-        !state.screenOn -> StatusLine("●● Wake", StatusTone.OFF)
-        state.listening -> StatusLine("Listening…", StatusTone.BUSY)
-        else -> StatusLine(state.foreground?.title ?: "Launcher", StatusTone.GOOD)
+        state.silentMode -> StatusLine(stringResource(R.string.pad_silent_mode), StatusTone.OFF)
+        state.locked -> StatusLine(stringResource(R.string.status_locked), StatusTone.OFF)
+        !state.screenOn -> StatusLine(stringResource(R.string.pad_screen_off), StatusTone.OFF)
+        state.listening -> StatusLine(stringResource(R.string.pad_listening), StatusTone.BUSY)
+        else -> StatusLine(state.foreground?.title ?: stringResource(R.string.title_launcher), StatusTone.GOOD)
     }
-    state.phase == "connecting" -> StatusLine("Connecting…", StatusTone.BUSY)
-    state.phase == "disconnecting" -> StatusLine("Disconnecting…", StatusTone.BUSY)
-    else -> StatusLine("Disconnected", StatusTone.OFF)
+    state.phase == "connecting" -> StatusLine(stringResource(R.string.status_connecting), StatusTone.BUSY)
+    state.phase == "disconnecting" -> StatusLine(stringResource(R.string.status_disconnecting), StatusTone.BUSY)
+    else -> StatusLine(stringResource(R.string.status_disconnected), StatusTone.OFF)
 }
 
+@Composable
 private fun chargingLine(state: PhoneState): String =
-    state.battery?.let { "Charging: ${state.glassesModel} $it%" } ?: "Charging"
+    state.battery?.let { stringResource(R.string.pad_charging_with_model, state.glassesModel, it) }
+        ?: stringResource(R.string.status_charging)
 
 /**
  * "Case 64%", with ⚡ while the case is on USB; null when the level is
@@ -102,8 +107,11 @@ private fun chargingLine(state: PhoneState): String =
  * only reported while the glasses are docked, so the line is only drawn while
  * they charge.
  */
+@Composable
 private fun caseLine(state: PhoneState): String? =
-    state.caseBattery?.let { "Case $it%" + if (state.caseCharging == true) " ⚡" else "" }
+    state.caseBattery?.let {
+        stringResource(R.string.pad_case_level, it) + if (state.caseCharging == true) " ⚡" else ""
+    }
 
 /**
  * [pad]'s status line, with its detail (if any) drawn under it. Only the

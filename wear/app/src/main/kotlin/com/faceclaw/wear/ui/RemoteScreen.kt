@@ -338,10 +338,10 @@ fun RemoteScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                PadButton(icon = R.drawable.ic_assistant, description = "Assistant", onClick = onOpenAssistant)
-                PadButton(icon = R.drawable.ic_keyboard, description = "Type into app", onClick = keyboardToApp)
-                PadButton(icon = R.drawable.ic_apps, description = "Apps", onClick = onOpenApps)
-                PadButton(icon = R.drawable.ic_more, description = "Status and settings", onClick = onOpenStatus)
+                PadButton(icon = R.drawable.ic_assistant, description = stringResource(R.string.remote_action_assistant), onClick = onOpenAssistant)
+                PadButton(icon = R.drawable.ic_keyboard, description = stringResource(R.string.remote_action_type), onClick = keyboardToApp)
+                PadButton(icon = R.drawable.ic_apps, description = stringResource(R.string.remote_action_apps), onClick = onOpenApps)
+                PadButton(icon = R.drawable.ic_more, description = stringResource(R.string.remote_action_status), onClick = onOpenStatus)
             }
         }
 
