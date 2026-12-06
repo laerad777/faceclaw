@@ -5,10 +5,9 @@ hardcoded in Kotlin. Every user-visible string now lives in
 `wear/app/src/main/res/values/strings.xml` (English base) and the Kotlin
 references it through `stringResource(...)` / `getString(...)`.
 
-This file is the hand-off to the translation step (4-channel): **no
-`values-ko` entries were added here**. Add each key below to
-`wear/app/src/main/res/values-ko/strings.xml`; until then the watch falls back
-to the English base.
+This file is the key-by-key reference for the Korean table in
+`wear/app/src/main/res/values-ko/strings.xml`, which carries all 89 keys below.
+The English base stays the fallback for locales without a translation.
 
 - 89 keys covering 95 hardcoded literal sites.
 - Keys shared by more than one screen: `status_locked`, `status_charging`,

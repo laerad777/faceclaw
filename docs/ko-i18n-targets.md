@@ -16,18 +16,17 @@ native sentences are in `App_Resources/iOS/ko.lproj/FaceclawNative.strings` and
 | Phone page markup | `app/phone-ui/*/…xml` via `app/i18n/phone-localize.ts` | English sweep |
 | iOS native alerts, permission text | `App_Resources/iOS/ko.lproj/` | `tests/ko-table.test.cjs` |
 | Android phone resources | `App_Resources/Android/src/main/res/values/strings.xml` (product names only) | none needed |
-| Wear OS speech prompt and keyboard labels | `wear/app/src/main/res/values-ko/strings.xml` (this batch) | XML parse, resource keys match `values/strings.xml` |
+| Wear OS watch screen copy and speech/keyboard labels | `wear/app/src/main/res/values-ko/strings.xml` | XML parse, resource keys match `values/strings.xml` |
 
-## Wear OS watch: extracted, Korean pending
+## Wear OS watch: extracted and Korean
 
 The watch remote's screen copy is no longer hardcoded in Kotlin. All 89 keys
 live in `wear/app/src/main/res/values/strings.xml` (English base), and Kotlin
 reads them through `stringResource(...)` / `getString(...)`.
 `docs/wear-i18n-targets.md` lists every key with its English text, original
-`file:line` and screen — that table is the translation hand-off. No Korean was
-written here: `values-ko/strings.xml` still holds only the speech and keyboard
-labels, so the new keys fall back to English until the translation step fills
-them.
+`file:line` and screen. `values-ko/strings.xml` translates all 89; the two
+English base keys without a Korean entry are `app_name` (a product name, also
+set by the manifest) and `speech_prompt_app` (unused speech-dialog label).
 
 `values-ko` is chosen by the watch's system language. Following the phone's
 `ui.language` instead needs a code change (read the setting and pick the table
@@ -48,14 +47,14 @@ the two health chart captions.
 ## Batch plan after this one
 
 - [x] Extraction 1: `wear/…/ui/Common.kt` + `StatusScreen.kt` status lines and
-  row labels (`pad_*`, `status_*`); Korean pending.
+  row labels (`pad_*`, `status_*`).
 - [x] Extraction 2: `wear/…/ui/SettingsScreen.kt` + `AssistantScreen.kt` +
   `AppsScreen.kt` + `RemoteScreen.kt` screen copy and accessibility labels
-  (`settings_*`, `assistant_*`, `apps_*`, `remote_action_*`); Korean pending.
+  (`settings_*`, `assistant_*`, `apps_*`, `remote_action_*`).
 - [x] Extraction 3: `wear/…/PhoneLink.kt` notices (`notice_*`) plus the
   `WatchPrefs` / `FingerTapDetector` sensitivity labels (`sensitivity_*`, the
-  enums now hold resource ids); Korean pending.
-- [ ] Translation: fill `wear/app/src/main/res/values-ko/strings.xml` from
+  enums now hold resource ids).
+- [x] Translation: fill `wear/app/src/main/res/values-ko/strings.xml` from
   `docs/wear-i18n-targets.md` (4-channel step).
 - [ ] `app/` remainder triage: add the real labels to their `ko-parts` table and
   mark units/notation as exceptions in `scripts/english-copy-scan.cjs`, then

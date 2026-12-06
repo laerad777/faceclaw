@@ -1,11 +1,116 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Korean for the strings the watch hands to Android's speech and keyboard
-     dialogs. Keys and file layout follow values/strings.xml; product names and
-     the "Hey Even" wakeword stay as they are. The rest of the watch's screen
-     copy is extracted into values/strings.xml and still needs Korean: the
-     hand-off table is docs/wear-i18n-targets.md. -->
+<!-- Korean for the watch remote. Keys follow values/strings.xml; product
+     names and the "Hey Even" wakeword stay as they are. The English base,
+     the original Kotlin locations and the screen for each key are in
+     docs/wear-i18n-targets.md. -->
 <resources>
+    <!-- Strings handed to Android's speech and keyboard dialogs. -->
     <string name="speech_prompt_assistant">어시스턴트에게 묻기</string>
     <string name="keyboard_label_assistant">어시스턴트에게 묻기</string>
     <string name="keyboard_label_app">앱에 입력</string>
+
+    <!-- Pad status line (RemoteScreen / AmbientScreen). -->
+    <string name="pad_no_phone">휴대폰 없음</string>
+    <string name="pad_install_on_phone">휴대폰에 Faceclaw 설치</string>
+    <string name="pad_open_on_phone">휴대폰에서 Faceclaw 열기</string>
+    <string name="pad_waiting_for_phone">휴대폰 대기 중</string>
+    <string name="pad_watch_control_off">워치 제어 꺼짐</string>
+    <string name="pad_silent_mode">무음 모드</string>
+    <string name="pad_screen_off">●● 깨우기</string>
+    <string name="pad_listening">듣는 중…</string>
+    <string name="pad_charging_with_model">충전 중: %1$s %2$d%%</string>
+    <string name="pad_case_level">케이스 %1$d%%</string>
+
+    <!-- Glasses / phone status screen. -->
+    <string name="status_locked">잠김</string>
+    <string name="status_unlocked">잠금 해제됨</string>
+    <string name="status_connecting">연결 중…</string>
+    <string name="status_disconnecting">연결 해제 중…</string>
+    <string name="status_disconnected">연결 안 됨</string>
+    <string name="status_charging">충전 중</string>
+    <string name="status_glasses">안경</string>
+    <string name="status_no_status">아직 상태 없음</string>
+    <string name="status_connected">연결됨</string>
+    <string name="status_disconnect_action">탭해서 연결 해제</string>
+    <string name="status_connect_action">탭해서 연결</string>
+    <string name="status_display_on">화면 켜짐</string>
+    <string name="status_display_off">화면 꺼짐</string>
+    <string name="status_turn_off_action">탭해서 끄기</string>
+    <string name="status_wake_action">탭해서 켜기</string>
+    <string name="status_unlock_from_phone">휴대폰에서 잠금 해제</string>
+    <string name="status_unlock_action">탭해서 잠금 해제</string>
+    <string name="status_lock_action">탭해서 잠금</string>
+    <string name="status_on_screen">표시 중: %1$s</string>
+    <string name="status_open_sidebar">탭해서 사이드바 열기</string>
+    <string name="status_phone">휴대폰</string>
+    <string name="status_no_phone_connected">연결된 휴대폰 없음</string>
+    <string name="status_app_not_installed">Faceclaw 설치 안 됨</string>
+    <string name="status_app_not_running">Faceclaw 실행 안 됨</string>
+    <string name="status_check_bluetooth">Bluetooth 확인</string>
+    <string name="status_install_action">휴대폰에 설치하세요</string>
+    <string name="status_open_action">휴대폰에서 여세요</string>
+    <string name="status_phone_version">Faceclaw v%1$s</string>
+    <string name="status_refresh_action">탭해서 새로 고침</string>
+    <string name="status_watch_control_off">Faceclaw 설정 &gt; 워치에서 워치 리모컨이 꺼져 있습니다.</string>
+    <string name="status_watch_settings">워치 설정</string>
+
+    <!-- Watch-local settings. -->
+    <string name="settings_touchpad">터치패드</string>
+    <string name="settings_vibrate">입력 시 진동</string>
+    <string name="settings_keep_screen_on">화면 켜 두기</string>
+    <string name="settings_keep_screen_on_detail">Faceclaw가 앞에 있는 동안</string>
+    <string name="settings_tip_taps">손끝 탭</string>
+    <string name="settings_finger_taps">손끝 탭 (실험 기능)</string>
+    <string name="settings_finger_taps_detail">손가락을 엄지에 대기: 선택 / 두 번 = 뒤로</string>
+    <string name="settings_tap_sensitivity">탭 감도</string>
+    <string name="settings_finger_taps_note">실험 기능입니다. 터치패드가 열려 있는 동안 모션 센서로 탭을 읽고, 팔이 움직이는 동안에는 무시합니다.</string>
+    <string name="settings_crown">크라운</string>
+    <string name="settings_sensitivity">감도</string>
+    <string name="settings_buttons">버튼</string>
+    <string name="settings_buttons_note">측면 버튼 1: 탭 = 선택, 길게 누르기 = 길게 누르기 입력.\n버튼 2: 뒤로.\n버튼 3: “Hey Even”.</string>
+    <string name="settings_version">Faceclaw 워치 v%1$s</string>
+
+    <!-- Sensitivity labels, shared by the tap and crown enums. -->
+    <string name="sensitivity_low">낮음</string>
+    <string name="sensitivity_normal">보통</string>
+    <string name="sensitivity_high">높음</string>
+
+    <!-- Open windows / app launcher. -->
+    <string name="title_launcher">런처</string>
+    <string name="apps_on_screen">화면에 표시 중</string>
+    <string name="apps_also_open">그 외 열린 앱</string>
+    <string name="apps_no_list">앱 목록 없음</string>
+    <string name="apps_launch">실행</string>
+    <string name="apps_empty_hint">휴대폰에서 Faceclaw를 열고 안경을 연결하세요.</string>
+    <string name="apps_takes_text">글자 입력 가능</string>
+    <string name="apps_close_window">%1$s 닫기</string>
+
+    <!-- Assistant screen. -->
+    <string name="assistant_ask_voice">음성으로 묻기</string>
+    <string name="assistant_ask_keyboard">키보드로 묻기</string>
+    <string name="assistant_thinking">생각하는 중…</string>
+    <string name="assistant_replying">답하는 중…</string>
+    <string name="assistant_error">오류</string>
+    <string name="assistant_reply">답변</string>
+    <string name="assistant_ask_something">질문해 보세요</string>
+    <string name="assistant_setup">Faceclaw 설정에서 어시스턴트를 설정하세요</string>
+    <string name="assistant_wakeword">안경에서 “Hey Even”</string>
+    <string name="assistant_wakeword_detail">안경 마이크를 씁니다</string>
+    <string name="assistant_cancel">취소</string>
+    <string name="assistant_dismiss">닫기</string>
+
+    <!-- Pad action buttons (content descriptions). -->
+    <string name="remote_action_assistant">어시스턴트</string>
+    <string name="remote_action_type">앱에 입력</string>
+    <string name="remote_action_apps">앱</string>
+    <string name="remote_action_status">상태와 설정</string>
+
+    <!-- Notice pill. -->
+    <string name="notice_no_phone">연결된 휴대폰이 없습니다.</string>
+    <string name="notice_not_installed">휴대폰에 Faceclaw가 설치되어 있지 않습니다.</string>
+    <string name="notice_no_reply">휴대폰이 응답하지 않습니다.</string>
+    <string name="notice_out_of_range">휴대폰이 범위를 벗어났습니다.</string>
+    <string name="notice_unreachable_code">휴대폰에 연결하지 못했습니다 (%1$d).</string>
+    <string name="notice_unreachable">휴대폰에 연결하지 못했습니다.</string>
+    <string name="notice_refused">휴대폰이 거부했습니다.</string>
 </resources>
