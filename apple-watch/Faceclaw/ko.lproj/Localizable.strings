@@ -1,0 +1,100 @@
+/* Faceclaw watch app Korean copy. Keys are the English source in en.lproj;
+   values keep the same positional specifiers as their keys. Product names
+   (Faceclaw, Even, iPhone, Bluetooth, Faceclaw) stay Latin. */
+
+/* Apps */
+"On screen" = "화면에 표시 중";
+"Also open" = "그 외 열린 창";
+"No app list yet" = "앱 목록 없음";
+"Launch" = "실행";
+"Open Faceclaw on the phone and connect the glasses." = "휴대폰에서 Faceclaw를 열고 안경을 연결하세요.";
+"Apps" = "앱";
+"Launcher" = "런처";
+"takes typed text" = "텍스트 입력 가능";
+"Close %@" = "%@ 닫기";
+
+/* Assistant */
+"Ask the assistant" = "어시스턴트에게 묻기";
+"Ask" = "묻기";
+"“Hey Even”" = "“Hey Even”";
+"uses the glasses mic" = "안경 마이크 사용";
+"Assistant" = "어시스턴트";
+"Cancel" = "취소";
+"Dismiss" = "닫기";
+"Thinking…" = "생각하는 중...";
+"Replying…" = "응답하는 중...";
+"Error" = "오류";
+"Reply" = "응답";
+"Ask something" = "질문을 입력하세요";
+"Set up the assistant in Faceclaw's Settings" = "Faceclaw 설정에서 어시스턴트를 설정하세요";
+
+/* Status */
+"Glasses" = "안경";
+"Phone" = "휴대폰";
+"No status yet" = "상태 없음";
+"Charging" = "충전 중";
+"Connected" = "연결됨";
+"Connecting…" = "연결하는 중...";
+"Reconnecting…" = "다시 연결하는 중...";
+"Disconnecting…" = "연결 해제 중...";
+"Phone preview" = "휴대폰 미리보기";
+"Disconnected" = "연결 안 됨";
+"tap to disconnect" = "탭하여 연결 해제";
+"tap to connect" = "탭하여 연결";
+"Display on" = "화면 켜짐";
+"Display off" = "화면 꺼짐";
+"tap to turn off" = "탭하여 화면 끄기";
+"tap to wake" = "탭하여 깨우기";
+"Locked" = "잠김";
+"Unlocked" = "잠금 해제됨";
+"unlock from the phone" = "휴대폰에서 잠금 해제";
+"tap to unlock" = "탭하여 잠금 해제";
+"tap to lock" = "탭하여 잠금";
+"On screen: %@" = "화면: %@";
+"tap to open the sidebar" = "탭하여 사이드바 열기";
+"Faceclaw not installed" = "Faceclaw 설치 안 됨";
+"No phone connected" = "휴대폰 연결 안 됨";
+"Faceclaw not running" = "Faceclaw 실행 중 아님";
+"iPhone" = "iPhone";
+"install it on the phone" = "휴대폰에 설치하세요";
+"check Bluetooth" = "Bluetooth 확인";
+"open it on the phone" = "휴대폰에서 여세요";
+"Faceclaw v%@" = "Faceclaw v%@";
+"tap to refresh" = "탭하여 새로 고침";
+"Watch control is turned off in Faceclaw's Settings > Watch." = "Faceclaw 설정 > 워치에서 워치 제어가 꺼져 있습니다.";
+"Watch settings" = "워치 설정";
+"Status" = "상태";
+
+/* Settings */
+"Crown sensitivity" = "크라운 감도";
+"Low" = "낮음";
+"Normal" = "보통";
+"High" = "높음";
+"Vibration and sound effects are in Settings > Watch on the glasses." = "진동과 소리 효과는 안경의 설정 > 워치에서 정합니다.";
+"To keep the remote open between glances, set Settings > General > Return to Clock > Faceclaw on the watch." = "화면을 볼 때마다 리모컨을 열어 두려면 워치에서 설정 > 일반 > 시계 화면 복귀 > Faceclaw를 선택하세요.";
+"Faceclaw watch v%@" = "Faceclaw 워치 v%@";
+"Settings" = "설정";
+
+/* Pad status */
+"Waiting for phone" = "휴대폰을 기다리는 중";
+"Install Faceclaw on phone" = "휴대폰에 Faceclaw 설치";
+"No phone" = "휴대폰 없음";
+"Open Faceclaw on phone" = "휴대폰에서 Faceclaw 열기";
+"Watch control off" = "워치 제어 꺼짐";
+"Silent mode" = "무음 모드";
+"●● Wake" = "●● 깨우기";
+"Listening…" = "듣는 중...";
+"Charging: %1$@ %2$d%%" = "%2$d%% %1$@ 충전 중";
+"Case %d%%" = "케이스 %d%%";
+
+/* Notices */
+"The phone is out of range." = "휴대폰이 범위를 벗어났습니다.";
+"Faceclaw isn't installed on the phone." = "휴대폰에 Faceclaw가 설치되어 있지 않습니다.";
+"No reply from the phone." = "휴대폰에서 응답이 없습니다.";
+"Couldn't reach the phone." = "휴대폰에 연결하지 못했습니다.";
+"The phone refused that." = "휴대폰이 요청을 거부했습니다.";
+
+/* The tray's accessibility labels; their identifiers stay English. */
+"Type into app" = "앱에 입력";
+"Status and settings" = "상태 및 설정";
+"Select" = "선택";

@@ -91,7 +91,7 @@ struct RemoteScreen: View {
     @ViewBuilder
     private var primaryActionShortcut: some View {
         if #available(watchOS 11.0, *) {
-            Button("Select") { pad.click() }
+            Button(L("Select")) { pad.click() }
                 .buttonStyle(.plain)
                 .handGestureShortcut(.primaryAction)
                 .frame(width: 1, height: 1)
@@ -145,13 +145,13 @@ struct RemoteScreen: View {
             Spacer()
             HStack(spacing: 6) {
                 TrayButton(symbol: "sparkles", label: "Assistant") { openFromTray(.assistant) }
-                TextFieldLink(prompt: Text("Type into app")) {
+                TextFieldLink(prompt: Text(L("Type into app"))) {
                     TrayIcon(symbol: "keyboard")
                 } onSubmit: { text in
                     send(typed: text)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Type into app")
+                .accessibilityLabel(L("Type into app"))
                 .accessibilityIdentifier("Type into app")
                 TrayButton(symbol: "square.grid.2x2", label: "Apps") { openFromTray(.apps) }
                 TrayButton(symbol: "ellipsis", label: "Status and settings") { openFromTray(.status) }
@@ -192,7 +192,7 @@ private struct TrayButton: View {
     var body: some View {
         Button(action: action) { TrayIcon(symbol: symbol) }
             .buttonStyle(.plain)
-            .accessibilityLabel(label)
+            .accessibilityLabel(L(label))
             .accessibilityIdentifier(label)
     }
 }

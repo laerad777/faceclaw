@@ -1394,6 +1394,54 @@ export function trFormat(source: string, ...values: (string | number)[]): string
   });
 }
 
+/**
+ * Runtime status lines the glasses session and the voice session compose with
+ * values in them (charging percentage, addresses, error messages). They cannot
+ * be table keys because the value changes on every call, so each is matched by
+ * shape here and its captured values are put back into the Korean sentence.
+ * tr() runs first, so a fixed line already in the table wins; unknown lines
+ * pass through unchanged, exactly as tr() does.
+ */
+const STATUS_TEMPLATES: ReadonlyArray<{ pattern: RegExp; korean: string }> = [
+  { pattern: /^Glasses charging\. Battery (\d+)%\.$/, korean: "안경 충전 중. 배터리 {1}%." },
+  { pattern: /^Voice control failed: ([\s\S]+)$/, korean: "음성 제어 실패: {1}" },
+  { pattern: /^Could not open the recording: ([\s\S]+)$/, korean: "녹음을 열지 못했습니다: {1}" },
+  {
+    pattern: /^The glasses are not paired with this phone\. Put them in their charging case with the lid open, then connect: they only pair in the case\. A fully charged arm can take up to 5 minutes to notice it's in the case\.$/,
+    korean: "안경이 이 휴대폰과 페어링되어 있지 않습니다. 안경을 충전 케이스에 넣고 뚜껑을 연 뒤 연결하세요."
+      + " 안경은 케이스에서만 페어링됩니다. 완전히 충전된 안경다리는 케이스에 있다는 것을 인식하는 데 최대 5분이 걸릴 수 있습니다.",
+  },
+  {
+    pattern: /^The glasses \(([^)]+)\) are not paired with this phone\. Use "Pair glasses" to pair them again, then connect\.$/,
+    korean: '안경({1})이 이 휴대폰과 페어링되어 있지 않습니다. "안경 페어링"으로 다시 페어링한 뒤 연결하세요.',
+  },
+  {
+    pattern: /^The glasses firmware is not compatible with this version of Faceclaw\. Install the custom firmware, then connect\.$/,
+    korean: "안경 펌웨어가 이 버전의 Faceclaw와 호환되지 않습니다. 커스텀 펌웨어를 설치한 뒤 연결하세요.",
+  },
+  {
+    pattern: /^The glasses aren't accepting this phone yet\. Put them in pairing mode: on the charger, hold the button about 5 seconds until the light blinks blue\.$/,
+    korean: "안경이 아직 이 휴대폰을 받아들이지 않습니다. 페어링 모드로 전환하세요. 충전기에 올려 두고"
+      + " 표시등이 파란색으로 깜박일 때까지 버튼을 약 5초간 누르세요.",
+  },
+  { pattern: /^Reconnecting after ([\s\S]+)$/, korean: "{1} 때문에 다시 연결하는 중" },
+];
+
+/** tr() for a status line, with the runtime-value forms above translated by shape. */
+export function trStatus(source: string): string {
+  if (uiLanguage() !== "ko") return source;
+  const translated = tr(source);
+  if (translated !== source) return translated;
+  for (const { pattern, korean } of STATUS_TEMPLATES) {
+    const match = pattern.exec(source);
+    if (match) return korean.replace(/\{(\d+)\}/g, (slot, index: string) => match[Number(index)] ?? slot);
+  }
+  // A retry prefixes whatever state it interrupted, which may itself be a table key.
+  const retry = /^(.+) Retrying in (\d+)s\.$/.exec(source);
+  if (retry) return `${tr(retry[1])} ${retry[2]}초 후 다시 시도합니다.`;
+  return source;
+}
+
 /** Weekday syllables, Sunday first, as Date.getDay() counts. */
 const KOREAN_WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 

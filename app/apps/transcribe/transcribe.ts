@@ -1,6 +1,6 @@
 import { GrayImage } from "../../graphics/image";
 import { getDefaultSmallFont } from "../../graphics/ui-fonts";
-import { tr, trFormat } from "../../i18n/ko";
+import { tr, trFormat, trStatus } from "../../i18n/ko";
 import { lineStep } from "../../ui/metrics";
 import { MicLevelMeter, paintListeningHeader, RECORDING_FAILED_NOTICE } from "../../ui/listening-header";
 import { writeTextToDownloads } from "../../native/file-access";
@@ -84,13 +84,13 @@ export class TranscribeLayer implements Layer {
 
   /** The header's status for a replay: where it is in the recording, and anything worth saying beside that. */
   private replayStatus(replay: VoiceReplay): string {
-    if (replay.state === "failed" || (replay.state === "opening" && replay.durationMs === 0)) return tr(this.status);
+    if (replay.state === "failed" || (replay.state === "opening" && replay.durationMs === 0)) return trStatus(this.status);
     const withHours = replay.durationMs >= 3_600_000;
     const clock = `${formatReplayTime(replay.positionMs, withHours)} / ${formatReplayTime(replay.durationMs, withHours)}`;
     if (replay.state === "paused") return clock + trFormat(" · {0}", tr("Paused"));
     if (replay.state === "ended") return clock + trFormat(" · {0}", tr("Finished"));
     // Anything but plain listening is worth showing: the model loading, a provider reconnecting.
-    return this.listening ? clock : clock + trFormat(" · {0}", tr(this.status));
+    return this.listening ? clock : clock + trFormat(" · {0}", trStatus(this.status));
   }
 
   paint(ctx: LayerContext): GrayImage {
@@ -101,7 +101,7 @@ export class TranscribeLayer implements Layer {
     const replay = this.replay;
     const status = replay
       ? this.replayStatus(replay)
-      : tr(this.source.recordingFailed ? RECORDING_FAILED_NOTICE : this.status);
+      : trStatus(this.source.recordingFailed ? tr(RECORDING_FAILED_NOTICE) : this.status);
     const playing = !replay || replay.state === "playing";
     const bodyTop = paintListeningHeader(
       image, font, "Transcribe", this.saveNotice?.() ?? status, this.listening && playing ? this.meter : null, viewport.padding,

@@ -34,38 +34,38 @@ struct StatusLine: Equatable {
  otherwise the connection problem to fix first.
  */
 func padLine(state: PhoneState?, link: LinkStatus) -> StatusLine {
-    guard link.activated else { return StatusLine(text: "Waiting for phone", tone: .busy) }
-    guard link.phoneAppInstalled else { return StatusLine(text: "Install Faceclaw on phone", tone: .problem) }
-    guard link.phoneReachable else { return StatusLine(text: "No phone", tone: .problem) }
-    if link.appRunning == false { return StatusLine(text: "Open Faceclaw on phone", tone: .problem) }
-    guard let state else { return StatusLine(text: "Waiting for phone", tone: .busy) }
-    if !state.remoteEnabled { return StatusLine(text: "Watch control off", tone: .problem) }
+    guard link.activated else { return StatusLine(text: L("Waiting for phone"), tone: .busy) }
+    guard link.phoneAppInstalled else { return StatusLine(text: L("Install Faceclaw on phone"), tone: .problem) }
+    guard link.phoneReachable else { return StatusLine(text: L("No phone"), tone: .problem) }
+    if link.appRunning == false { return StatusLine(text: L("Open Faceclaw on phone"), tone: .problem) }
+    guard let state else { return StatusLine(text: L("Waiting for phone"), tone: .busy) }
+    if !state.remoteEnabled { return StatusLine(text: L("Watch control off"), tone: .problem) }
     if state.connected {
         if state.charging || state.phase == "charging" {
             return StatusLine(text: chargingLine(state), tone: .busy, detail: caseLine(state))
         }
-        if state.silentMode { return StatusLine(text: "Silent mode", tone: .off) }
-        if state.locked { return StatusLine(text: "Locked", tone: .off) }
-        if !state.screenOn { return StatusLine(text: "●● Wake", tone: .off) }
-        if state.listening { return StatusLine(text: "Listening…", tone: .busy) }
-        return StatusLine(text: state.foreground?.title ?? "Launcher", tone: .good)
+        if state.silentMode { return StatusLine(text: L("Silent mode"), tone: .off) }
+        if state.locked { return StatusLine(text: L("Locked"), tone: .off) }
+        if !state.screenOn { return StatusLine(text: L("●● Wake"), tone: .off) }
+        if state.listening { return StatusLine(text: L("Listening…"), tone: .busy) }
+        return StatusLine(text: state.foreground?.title ?? L("Launcher"), tone: .good)
     }
     switch state.phase {
-    case "connecting": return StatusLine(text: "Connecting…", tone: .busy)
-    case "retrying": return StatusLine(text: "Reconnecting…", tone: .busy)
-    case "disconnecting": return StatusLine(text: "Disconnecting…", tone: .busy)
+    case "connecting": return StatusLine(text: L("Connecting…"), tone: .busy)
+    case "retrying": return StatusLine(text: L("Reconnecting…"), tone: .busy)
+    case "disconnecting": return StatusLine(text: L("Disconnecting…"), tone: .busy)
     default: break
     }
     if state.preview {
-        if state.locked { return StatusLine(text: "Locked", tone: .off) }
-        if !state.screenOn { return StatusLine(text: "●● Wake", tone: .off) }
-        return StatusLine(text: state.foreground?.title ?? "Launcher", tone: .good, detail: "Phone preview")
+        if state.locked { return StatusLine(text: L("Locked"), tone: .off) }
+        if !state.screenOn { return StatusLine(text: L("●● Wake"), tone: .off) }
+        return StatusLine(text: state.foreground?.title ?? L("Launcher"), tone: .good, detail: L("Phone preview"))
     }
-    return StatusLine(text: "Disconnected", tone: .off)
+    return StatusLine(text: L("Disconnected"), tone: .off)
 }
 
 private func chargingLine(_ state: PhoneState) -> String {
-    state.battery.map { "Charging: \(state.glassesModel) \($0)%" } ?? "Charging"
+    state.battery.map { Lf("Charging: %1$@ %2$d%%", state.glassesModel, $0) } ?? L("Charging")
 }
 
 /**
@@ -73,5 +73,5 @@ private func chargingLine(_ state: PhoneState) -> String {
  case only reports while the glasses are docked, so this is only drawn while they charge.
  */
 private func caseLine(_ state: PhoneState) -> String? {
-    state.caseBattery.map { "Case \($0)%" + (state.caseCharging == true ? " ⚡" : "") }
+    state.caseBattery.map { Lf("Case %d%%", $0) + (state.caseCharging == true ? " ⚡" : "") }
 }

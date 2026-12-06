@@ -1,0 +1,45 @@
+name: Firmware gate
+
+# A pull request must not change firmware. GitHub's `gh pr view --json files`
+# stops at 100 files, so a PR with more changes could hide a firmware edit past
+# that cap. This gate enumerates every changed file through the paginated REST
+# API instead, then classifies the full list in scripts/pr-file-gate.cjs.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  no-firmware-changes:
+    name: No firmware changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enumerate every changed file (paginated)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/${REPO}/pulls/${PR}/files" --jq '.[].filename' > pr-files.txt
+          echo "::notice::Changed files: $(wc -l < pr-files.txt | tr -d ' ')"
+          echo "pr files: $(wc -l < pr-files.txt | tr -d ' ')"
+
+      - name: Reject firmware diffs
+        run: node scripts/pr-file-gate.cjs pr-files.txt
+
+      - name: Upload the enumerated file list
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-files
+          if-no-files-found: error
+          retention-days: 7
+          path: pr-files.txt

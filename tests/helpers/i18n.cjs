@@ -4,6 +4,7 @@ const { loader } = require('./load-typescript.cjs');
 exports.englishCopy = {
   tr: (text) => text,
   trHints: (text) => text,
+  trStatus: (text) => text,
   trFormat: (text, ...values) => text.replace(/\{(\d+)\}/g, (slot, index) => (index < values.length ? String(values[index]) : slot)),
   uiLanguage: () => 'en',
 };
